@@ -1,13 +1,14 @@
 // Headless check: open the built game, play a little, screenshot desktop and phone.
 // Fails on any page error. Screenshots go to shots/.
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 // playwright isn't a dependency: use a global install (NODE_PATH=$(npm root -g)) or add it locally
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync } from 'node:fs';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 mkdirSync(root + 'shots', { recursive: true });
-const url = 'file://' + root + 'dist/index.html';
+const url = pathToFileURL(root + 'dist/index.html').href;
 const browser = await chromium.launch();
 const errors = [];
 

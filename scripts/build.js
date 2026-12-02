@@ -1,9 +1,10 @@
 // Builds dist/index.html: one self-contained file with the CSS and JS inlined.
 // Also copies the manifest and icon so the hosted game can be installed.
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 mkdirSync(root + 'dist', { recursive: true });
 
 const js = await build({
