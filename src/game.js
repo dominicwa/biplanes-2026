@@ -28,11 +28,12 @@ export function start(container, opts = {}) {
   root.append(canvas, pauseBtn, rotate);
   container.appendChild(root);
 
-  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, ...loadSettings() };
+  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, turnControls: 'plane', ...loadSettings() };
   const cfg = classicConfig();
   const applySettings = () => {
     for (const k of ['rotationSteps', 'ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
     if (settings.tuning) Object.assign(cfg, settings.tuning);
+    touch.el.classList.toggle('rel', settings.turnControls !== 'screen');
     audio.setVolume('master', settings.volMaster);
     audio.setVolume('engine', settings.volEngine);
     audio.setVolume('sfx', settings.volSfx);
@@ -45,7 +46,7 @@ export function start(container, opts = {}) {
   applySettings();
 
   let world, slots, pilots, mode = 'demo', screen = 'menu';
-  const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
+  const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false, sense: 1, facing: 1, held: false }));
 
   function newMatch(m) {
     mode = m;
@@ -82,6 +83,16 @@ export function start(container, opts = {}) {
     if (t) { if (Math.abs(t.throttle - hu.throttle) > 0.001) touch.setThrottle(hu.throttle); hu.lastTouch = t.throttle; }
 
     let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad : 0);
+    // Turn controls relative to the plane: the same button pulls the nose the same way
+    // whichever way the plane faces. The sense is fixed while the button is held, so
+    // holding it through the vertical flies a loop instead of wobbling at the top.
+    if (plane) {
+      const c = Math.cos(plane.a);
+      if (Math.abs(c) > 1e-6) hu.facing = c > 0 ? 1 : -1;
+      if (turn && !hu.held) hu.sense = settings.turnControls === 'screen' ? 1 : hu.facing;
+      hu.held = !!turn;
+      turn *= hu.sense;
+    }
     if (!turn && pad && pad.stick != null && plane) {
       const d = angleDiff(plane.a, pad.stick);
       const steps = Math.round(cfg.rotationSteps);

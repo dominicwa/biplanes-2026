@@ -55,6 +55,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .tc-btn::after { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: rgba(246,239,220,0.85); }
 .tc-left::after { content: '↺'; }
 .tc-right::after { content: '↻'; }
+.rel .tc-left::after { content: '▲'; font-size: 24px; }
+.rel .tc-right::after { content: '▼'; font-size: 24px; }
 .tc-fire { width: 84px; height: 84px; background: rgba(214,69,69,0.45); border-color: rgba(255,210,210,0.7); }
 .tc-fire::after { content: '●'; font-size: 22px; }
 .tc-throttle { width: 40px; height: 132px; border-radius: 20px; background: rgba(16,32,46,0.32); border: 2px solid rgba(246,239,220,0.45); position: relative; overflow: visible; }

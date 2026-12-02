@@ -18,13 +18,14 @@ file with no runtime dependencies.
 
 | | Player 1 | Player 2 |
 |---|---|---|
-| Rotate | A / D | ← / → |
+| Nose up / down | A / D | ← / → |
 | Throttle | W / S | ↑ / ↓ |
 | Fire | Space | Enter |
 | Pause | Esc | Esc |
 
-**Gamepad:** point the left stick where you want to fly (or use the d-pad), right trigger is the
-throttle, A or RB fires, Start pauses. **Touch:** rotate buttons on the left, throttle slider and
+Turn buttons follow the plane: the same button always pulls the nose up, whichever way the
+plane faces (a setting can fix them to the screen instead). **Gamepad:** point the left stick where you want to fly (or use the d-pad), right trigger is the
+throttle, A or RB fires, Start pauses. **Touch:** nose up and down buttons on the left, throttle slider and
 fire on the right. Play in landscape.
 
 ## Settings and tuning
