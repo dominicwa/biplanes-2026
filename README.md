@@ -32,7 +32,7 @@ fire on the right. Play in landscape.
 ## Settings and tuning
 
 Settings (rotation steps or smooth, match length, ceiling, balloons, computer level, volume) are
-saved in the browser. Every flight number lives in `src/config.js`; press <kbd>`</kbd> (or add
+saved in the browser. Every flight number lives in `src/config.js`; press \` (or add
 `?dev` to the URL, or use *Settings → Flight tuning*) to drag sliders while you fly, then
 *Copy changes* to get the values as JSON.
 
