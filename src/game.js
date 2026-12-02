@@ -81,9 +81,6 @@ export function start(container, opts = {}) {
     if (t) { if (Math.abs(t.throttle - hu.throttle) > 0.001) touch.setThrottle(hu.throttle); hu.lastTouch = t.throttle; }
 
     let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad || pad.stickX : 0);
-    // Turn buttons are relative to the pilot: the same button always pulls the nose
-    // towards the pilot's head. Planes never mirror mid-flight, so this never reverses.
-    if (plane) turn *= plane.spawn.facing;
     const fire = ks.fire || (t ? t.fire : false) || (pad ? pad.fire : false);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }
     return { turn, throttle: hu.throttle, fire };
@@ -126,7 +123,7 @@ export function start(container, opts = {}) {
   const onKey = (e) => {
     if (e.code === 'Backquote') { dev.toggle(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (screen === 'play' || screen === 'paused') { e.preventDefault(); togglePause(); }
+      if (screen === 'play' || (screen === 'paused' && menu.screen === 'pause')) { e.preventDefault(); togglePause(); }
     }
   };
   window.addEventListener('keydown', onKey);
@@ -148,7 +145,7 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    if (screen !== 'play') menuPadPrev = menu.pollPad(listPads()[0], menuPadPrev);
+    if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (running) {
       acc += dt;
@@ -179,7 +176,7 @@ export function start(container, opts = {}) {
   return {
     stop() {
       cancelAnimationFrame(raf);
-      keyboard.destroy(); touch.destroy(); audio.destroy(); ro.disconnect();
+      keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect();
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVis);
       root.remove();

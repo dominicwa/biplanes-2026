@@ -64,11 +64,11 @@ export function makeMenu(root, api) {
       h('h2', {}, 'Controls'),
       h('table', { class: 'bp-keys' },
         h('tr', {}, h('th', {}, ''), h('th', {}, 'Player 1'), h('th', {}, 'Player 2')),
-        h('tr', {}, h('td', {}, 'Nose up / down'), h('td', {}, 'A / D'), h('td', {}, '← / →')),
+        h('tr', {}, h('td', {}, 'Turn'), h('td', {}, 'A / D'), h('td', {}, '← / →')),
         h('tr', {}, h('td', {}, 'Throttle'), h('td', {}, 'W / S'), h('td', {}, '↑ / ↓')),
         h('tr', {}, h('td', {}, 'Fire'), h('td', {}, 'Space'), h('td', {}, 'Enter')),
       ),
-      h('p', { class: 'bp-note' }, 'Turning follows the plane: the same button always pulls the nose towards the pilot\'s head. After half a loop you fly upside down, and the controls never swap. Land the right way up. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
+      h('p', { class: 'bp-note' }, 'Planes never mirror mid-flight: after half a loop you fly upside down, so the turn buttons never swap. Land the right way up. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
       h('p', { class: 'bp-note' }, 'Climb too steeply for too long and the engine cuts out. Point the nose down, let it pick up speed and it will catch again. Then pull up!'),
       button('Back', back, 'primary'),
     ],
@@ -83,36 +83,83 @@ export function makeMenu(root, api) {
     box.replaceChildren(...screens[name]());
     box.dataset.screen = name;
     overlay.classList.remove('hidden');
-    const first = box.querySelector('button.primary, button, select, input');
-    if (first && !matchMedia('(pointer: coarse)').matches) first.focus({ preventScroll: true });
+    const list = items();
+    const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
+    if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
   }
   function hide() { overlay.classList.add('hidden'); if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); }
 
-  /** Menu navigation with a gamepad: d-pad or stick moves focus, A presses, B goes back. */
-  function pollPad(pad, prev) {
-    if (!pad || overlay.classList.contains('hidden')) return {};
-    const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
-    const ly = pad.axes[1] || 0;
-    const now = { up: b(12) || ly < -0.6, down: b(13) || ly > 0.6, a: b(0), b: b(1), left: b(14), right: b(15) };
-    const items = [...box.querySelectorAll('button, select, input')];
-    const i = items.indexOf(document.activeElement);
-    const focus = (j) => items[(j + items.length) % items.length]?.focus();
-    if (now.down && !prev.down) focus(i + 1);
-    if (now.up && !prev.up) focus(i - 1);
-    const el = document.activeElement;
-    if ((now.left && !prev.left) || (now.right && !prev.right)) {
-      const d = now.right ? 1 : -1;
-      if (el?.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); el.dispatchEvent(new Event('change')); }
-      else if (el?.type === 'range') { el.value = +el.value + d * 0.1; el.dispatchEvent(new Event('input')); }
+  // Keyboard and gamepad navigation. We track the selected item ourselves (and draw it
+  // with .sel) because browsers hide the focus ring after a mouse click.
+  let sel = 0;
+  const items = () => [...box.querySelectorAll('button, select, input')];
+  function pick(j) {
+    const list = items();
+    if (!list.length) return;
+    sel = (j + list.length) % list.length;
+    list.forEach((el, k) => el.classList.toggle('sel', k === sel));
+    list[sel].focus({ preventScroll: true });
+    list[sel].scrollIntoView({ block: 'nearest' });
+  }
+  const current_ = () => items()[sel];
+  function adjust(d) {
+    const el = current_();
+    if (el?.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); el.dispatchEvent(new Event('change')); api.onBlip(); }
+    else if (el?.type === 'range') { el.value = +el.value + d * 0.1; el.dispatchEvent(new Event('input')); api.onBlip(); }
+    else if (el?.type === 'checkbox') { el.checked = d > 0; el.dispatchEvent(new Event('change')); api.onBlip(); }
+  }
+  function activate() {
+    const el = current_();
+    if (el?.type === 'checkbox') { el.checked = !el.checked; el.dispatchEvent(new Event('change')); api.onBlip(); }
+    else if (el?.tagName === 'SELECT') adjust(el.selectedIndex === el.options.length - 1 ? -(el.options.length - 1) : 1);
+    else if (el?.tagName === 'BUTTON') el.click();
+  }
+  function cancel() { if (current === 'pause') api.onResume(); else if (current !== 'main') back(); }
+  const visible = () => !overlay.classList.contains('hidden');
+
+  box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
+  const onKey = (e) => {
+    if (!visible()) return;
+    const k = e.code;
+    if (k === 'Escape' && current === 'pause') return; // the game resumes
+    const act = {
+      ArrowUp: () => pick(sel - 1), KeyW: () => pick(sel - 1),
+      ArrowDown: () => pick(sel + 1), KeyS: () => pick(sel + 1), Tab: () => pick(sel + (e.shiftKey ? -1 : 1)),
+      ArrowLeft: () => adjust(-1), KeyA: () => adjust(-1), ArrowRight: () => adjust(1), KeyD: () => adjust(1),
+      Enter: activate, Space: activate, NumpadEnter: activate,
+      Escape: () => { if (current !== 'pause') cancel(); }, Backspace: cancel,
+    }[k];
+    if (!act) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat || /Arrow|Key[WSAD]/.test(k)) act();
+  };
+  window.addEventListener('keydown', onKey, true);
+
+  /** Gamepad navigation, from every connected pad: d-pad or stick moves, A selects, B goes back. */
+  function pollPad(pads, prev) {
+    if (!visible() || !pads.length) return {};
+    const now = { up: false, down: false, left: false, right: false, a: false, b: false };
+    for (const pad of pads) {
+      const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
+      now.up ||= b(12) || ly < -0.6; now.down ||= b(13) || ly > 0.6;
+      now.left ||= b(14) || lx < -0.6; now.right ||= b(15) || lx > 0.6;
+      now.a ||= b(0); now.b ||= b(1);
     }
-    if (now.a && !prev.a) {
-      if (el?.type === 'checkbox') { el.checked = !el.checked; el.dispatchEvent(new Event('change')); }
-      else if (el?.tagName === 'BUTTON') el.click();
-      else if (i < 0) focus(0);
-    }
-    if (now.b && !prev.b) { if (current === 'pause') api.onResume(); else if (current !== 'main') back(); }
+    if (now.down && !prev.down) pick(sel + 1);
+    if (now.up && !prev.up) pick(sel - 1);
+    if (now.left && !prev.left) adjust(-1);
+    if (now.right && !prev.right) adjust(1);
+    if (now.a && !prev.a) activate();
+    if (now.b && !prev.b) cancel();
     return now;
   }
 
-  return { show, hide, pollPad, get visible() { return !overlay.classList.contains('hidden'); } };
+  return {
+    show, hide, pollPad,
+    get visible() { return visible(); },
+    get screen() { return current; },
+    destroy() { window.removeEventListener('keydown', onKey, true); },
+  };
 }

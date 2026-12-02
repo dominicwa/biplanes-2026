@@ -18,14 +18,14 @@ file with no runtime dependencies.
 
 | | Player 1 | Player 2 |
 |---|---|---|
-| Nose up / down | A / D | ← / → |
+| Turn | A / D | ← / → |
 | Throttle | W / S | ↑ / ↓ |
 | Fire | Space | Enter |
 | Pause | Esc | Esc |
 
-Turning follows the plane: the same button always pulls the nose towards the pilot's head.
-Planes never mirror mid-flight, so after half a loop you're flying upside down, and the
-controls never swap. You can only land the right way up. **Gamepad:** left stick or d-pad left/right turns, right trigger is the
+Planes never mirror mid-flight: after half a loop you're flying upside down, so the turn
+buttons never swap. You can only land the right way up. Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
+**Gamepad:** left stick or d-pad left/right turns, right trigger is the
 throttle, A or RB fires, Start pauses. **Touch:** nose up and down buttons on the left, throttle slider and
 fire on the right. Play in landscape.
 
