@@ -44,7 +44,7 @@ export function start(container, opts = {}) {
   applySettings();
 
   let world, slots, pilots, mode = 'demo', screen = 'menu';
-  const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false, sense: 1, facing: 1, held: false }));
+  const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
 
   function newMatch(m) {
     mode = m;
@@ -81,16 +81,9 @@ export function start(container, opts = {}) {
     if (t) { if (Math.abs(t.throttle - hu.throttle) > 0.001) touch.setThrottle(hu.throttle); hu.lastTouch = t.throttle; }
 
     let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad || pad.stickX : 0);
-    // Turn controls relative to the plane: the same button pulls the nose the same way
-    // whichever way the plane faces. The sense is fixed while the button is held, so
-    // holding it through the vertical flies a loop instead of wobbling at the top.
-    if (plane) {
-      const c = Math.cos(plane.a);
-      if (Math.abs(c) > 1e-6) hu.facing = c > 0 ? 1 : -1;
-      if (turn && !hu.held) hu.sense = hu.facing;
-      hu.held = !!turn;
-      turn *= hu.sense;
-    }
+    // Turn buttons are relative to the pilot: the same button always pulls the nose
+    // towards the pilot's head. Planes never mirror mid-flight, so this never reverses.
+    if (plane) turn *= plane.spawn.facing;
     const fire = ks.fire || (t ? t.fire : false) || (pad ? pad.fire : false);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }
     return { turn, throttle: hu.throttle, fire };

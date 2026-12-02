@@ -68,7 +68,7 @@ export function makeMenu(root, api) {
         h('tr', {}, h('td', {}, 'Throttle'), h('td', {}, 'W / S'), h('td', {}, '↑ / ↓')),
         h('tr', {}, h('td', {}, 'Fire'), h('td', {}, 'Space'), h('td', {}, 'Enter')),
       ),
-      h('p', { class: 'bp-note' }, 'Turning follows the plane: the same button always pulls the nose up, whichever way you face. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
+      h('p', { class: 'bp-note' }, 'Turning follows the plane: the same button always pulls the nose towards the pilot\'s head. After half a loop you fly upside down, and the controls never swap. Land the right way up. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
       h('p', { class: 'bp-note' }, 'Climb too steeply for too long and the engine cuts out. Point the nose down, let it pick up speed and it will catch again. Then pull up!'),
       button('Back', back, 'primary'),
     ],

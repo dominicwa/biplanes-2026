@@ -173,7 +173,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         ctx.save();
         ctx.translate(x, p.y);
         ctx.rotate(-p.a + cough);
-        if (Math.cos(p.a) < -1e-6) ctx.scale(1, -1);
+        // each plane is drawn one way round for good (player 2 mirrored), never flipped
+        // mid-flight, so it flies upside down after half a loop, as a real plane would
+        if (p.spawn.facing < 0) ctx.scale(1, -1);
         drawPlane(ctx, col, { prop: props[p.id], engine: p.engine && p.state !== 'falling', throttle: p.throttle, damaged: p.state === 'falling' });
         ctx.restore();
       }

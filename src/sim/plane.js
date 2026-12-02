@@ -121,7 +121,10 @@ export function stepPlane(p, inp, cfg, dt, ev) {
   const grip = Math.max(0, Math.min(1, (sp - cfg.stallSpeed) / span));
   const gAlong = cfg.gravity * hy;
   const gx = gAlong * hx, gy = gAlong * hy;
-  const lift = grip * (p.vx * hx + p.vy * hy > 0 ? 1 : 0);
+  // lift needs the air flowing along the wings: it fades as the nose points away from
+  // the direction of travel, so a stalled plane falls rather than floating nose-high
+  const align = sp > 0 ? (p.vx * hx + p.vy * hy) / sp : 0;
+  const lift = grip * (align > 0 ? align * align : 0);
   p.vx += (gx + (0 - gx) * (1 - lift)) * dt;
   p.vy += (gy + (cfg.gravity - gy) * (1 - lift)) * dt;
   sp = Math.hypot(p.vx, p.vy);
@@ -132,7 +135,7 @@ export function stepPlane(p, inp, cfg, dt, ev) {
   // wings: swing the velocity towards the nose, keeping its size
   const along = p.vx * hx + p.vy * hy;
   if (grip > 0 && along > 0 && sp > 0) {
-    const k = 1 - Math.exp(-cfg.grip * grip * dt);
+    const k = 1 - Math.exp(-cfg.grip * grip * Math.min(1, 0.2 + along / sp) * dt);
     let nx = p.vx + (hx * sp - p.vx) * k, ny = p.vy + (hy * sp - p.vy) * k;
     const n = Math.hypot(nx, ny) || 1;
     p.vx = nx / n * sp; p.vy = ny / n * sp;
@@ -170,7 +173,8 @@ export function stepPlane(p, inp, cfg, dt, ev) {
   if (p.y >= g - WHEEL_DROP) {
     const facing = hx >= 0 ? 1 : -1;
     const off = Math.abs(facing > 0 ? angleDiff(0, p.a) : angleDiff(Math.PI, p.a)) / DEG;
-    if (p.vy <= cfg.landMaxVy && off <= cfg.landMaxPitch && p.vx * facing >= 0) {
+    // wheels down only: the plane must be the right way up (facing its home direction)
+    if (facing === p.spawn.facing && p.vy <= cfg.landMaxVy && off <= cfg.landMaxPitch && p.vx * facing >= 0) {
       p.state = 'ground'; p.facing = facing; p.y = g - WHEEL_DROP; p.vy = 0;
       p.a = facing > 0 ? 0 : Math.PI; p.engine = true; p.strain = 0;
       ev.push({ type: 'land', id: p.id, x: p.x, y: p.y });

@@ -23,8 +23,9 @@ file with no runtime dependencies.
 | Fire | Space | Enter |
 | Pause | Esc | Esc |
 
-Turning follows the plane: the same button always pulls the nose up, whichever way the plane
-faces. **Gamepad:** left stick or d-pad left/right turns, right trigger is the
+Turning follows the plane: the same button always pulls the nose towards the pilot's head.
+Planes never mirror mid-flight, so after half a loop you're flying upside down, and the
+controls never swap. You can only land the right way up. **Gamepad:** left stick or d-pad left/right turns, right trigger is the
 throttle, A or RB fires, Start pauses. **Touch:** nose up and down buttons on the left, throttle slider and
 fire on the right. Play in landscape.
 

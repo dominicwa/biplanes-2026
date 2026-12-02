@@ -28,10 +28,16 @@ function timeToCrash(p, goal, cfg, horizon) {
   const q = clonePlane(p);
   const ev = [];
   const dt = 1 / 30;
+  let restarted = false;
   for (let t = 0; t < horizon; t += dt) {
-    stepPlane(q, { turn: steer(q, goal, cfg), throttle: 1, fire: false }, cfg, dt, ev);
+    // engine out: nose down until it catches, then pull out level
+    let g = goal;
+    if (!q.engine) { g = -Math.PI / 2; restarted = true; }
+    else if (restarted) g = Math.cos(q.a) >= 0 ? 0 : Math.PI;
+    stepPlane(q, { turn: steer(q, g, cfg), throttle: 1, fire: false }, cfg, dt, ev);
     if (q.state === 'dead') return t;
     if (q.state === 'ground') return Infinity; // landed safely
+    if (p.engine && !q.engine && q.y > WORLD.groundY - 70) return t; // stalling this low is as bad
   }
   // still very low and sinking at the end counts as risky
   if (q.y > WORLD.groundY - 14 && q.vy > 10) return horizon;
