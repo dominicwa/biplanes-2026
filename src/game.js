@@ -3,7 +3,6 @@
 
 import { WORLD, classicConfig } from './config.js';
 import { createWorld, stepWorld, TICK } from './sim/world.js';
-import { angleDiff, DEG } from './sim/plane.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
 import { makeRenderer } from './render/render.js';
@@ -28,12 +27,11 @@ export function start(container, opts = {}) {
   root.append(canvas, pauseBtn, rotate);
   container.appendChild(root);
 
-  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, turnControls: 'plane', ...loadSettings() };
+  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, ...loadSettings() };
   const cfg = classicConfig();
   const applySettings = () => {
     for (const k of ['rotationSteps', 'ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
     if (settings.tuning) Object.assign(cfg, settings.tuning);
-    touch.el.classList.toggle('rel', settings.turnControls !== 'screen');
     audio.setVolume('master', settings.volMaster);
     audio.setVolume('engine', settings.volEngine);
     audio.setVolume('sfx', settings.volSfx);
@@ -82,23 +80,16 @@ export function start(container, opts = {}) {
     if (pad) hu.lastPad = pad.throttle;
     if (t) { if (Math.abs(t.throttle - hu.throttle) > 0.001) touch.setThrottle(hu.throttle); hu.lastTouch = t.throttle; }
 
-    let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad : 0);
+    let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad || pad.stickX : 0);
     // Turn controls relative to the plane: the same button pulls the nose the same way
     // whichever way the plane faces. The sense is fixed while the button is held, so
     // holding it through the vertical flies a loop instead of wobbling at the top.
     if (plane) {
       const c = Math.cos(plane.a);
       if (Math.abs(c) > 1e-6) hu.facing = c > 0 ? 1 : -1;
-      if (turn && !hu.held) hu.sense = settings.turnControls === 'screen' ? 1 : hu.facing;
+      if (turn && !hu.held) hu.sense = hu.facing;
       hu.held = !!turn;
       turn *= hu.sense;
-    }
-    if (!turn && pad && pad.stick != null && plane) {
-      const d = angleDiff(plane.a, pad.stick);
-      const steps = Math.round(cfg.rotationSteps);
-      const tol = steps > 0 ? Math.PI / steps : 3 * DEG;
-      turn = Math.abs(d) < tol ? 0 : Math.max(-1, Math.min(1, d / (25 * DEG)));
-      if (steps > 0 && turn) turn = Math.sign(turn);
     }
     const fire = ks.fire || (t ? t.fire : false) || (pad ? pad.fire : false);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }

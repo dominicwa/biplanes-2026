@@ -4,7 +4,6 @@ import { h } from './dom.js';
 
 const ROTATION = [[16, '16 steps (classic)'], [8, '8 steps'], [32, '32 steps'], [0, 'Smooth']];
 const TARGET = [[0, 'Endless'], [5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15']];
-const TURNS = [['plane', 'Follow the plane'], ['screen', 'Fixed to the screen']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
 export function makeMenu(root, api) {
@@ -52,7 +51,6 @@ export function makeMenu(root, api) {
     settings: () => [
       h('h2', {}, 'Settings'),
       select('Rotation', 'rotationSteps', ROTATION, 16),
-      select('Turn buttons', 'turnControls', TURNS, 'plane'),
       select('Match', 'targetScore', TARGET, 0),
       select('Computer pilot', 'aiLevel', LEVEL, 1),
       toggle('Ceiling', 'ceiling', false),
@@ -70,7 +68,7 @@ export function makeMenu(root, api) {
         h('tr', {}, h('td', {}, 'Throttle'), h('td', {}, 'W / S'), h('td', {}, '↑ / ↓')),
         h('tr', {}, h('td', {}, 'Fire'), h('td', {}, 'Space'), h('td', {}, 'Enter')),
       ),
-      h('p', { class: 'bp-note' }, 'Gamepad: point the left stick where you want to fly (or use the d-pad), squeeze the right trigger for throttle, A or RB to fire, Start to pause. Turn buttons follow the plane: the same button always pulls the nose up, whichever way you face (Settings can fix them to the screen instead). Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
+      h('p', { class: 'bp-note' }, 'Turning follows the plane: the same button always pulls the nose up, whichever way you face. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
       h('p', { class: 'bp-note' }, 'Climb too steeply for too long and the engine cuts out. Point the nose down, let it pick up speed and it will catch again. Then pull up!'),
       button('Back', back, 'primary'),
     ],

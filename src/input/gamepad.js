@@ -1,5 +1,5 @@
-// Gamepad API, standard mapping. Left stick points the plane (it turns towards
-// the stick), the d-pad rotates it, the right trigger is analog throttle,
+// Gamepad API, standard mapping. Left stick or d-pad left/right pulls the nose
+// up/down (following the plane, like the keys), the right trigger is analog throttle,
 // A / RB / X fire and Start pauses.
 
 const DEAD = 0.35;
@@ -16,9 +16,8 @@ export function readPad(pad) {
   const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
   const mag = Math.hypot(lx, ly);
   return {
-    stick: mag > DEAD ? Math.atan2(-ly, lx) : null,
+    stickX: Math.abs(lx) > DEAD ? -Math.sign(lx) * Math.min(1, (Math.abs(lx) - DEAD) / (1 - DEAD) * 1.25) : 0,
     dpad: (b(14) > 0.5 ? 1 : 0) - (b(15) > 0.5 ? 1 : 0),
-    bumperTurn: 0,
     throttle: b(7),
     brake: b(6),
     fire: b(0) > 0.5 || b(5) > 0.5 || b(2) > 0.5,

@@ -16,8 +16,8 @@ export function makeTouch(root) {
     return el;
   };
   const sync = () => { state.turn = (held.l.size ? 1 : 0) - (held.r.size ? 1 : 0); };
-  const left = btn('tc-left', 'Rotate anticlockwise', (id) => { held.l.add(id); sync(); }, (id) => { held.l.delete(id); sync(); });
-  const right = btn('tc-right', 'Rotate clockwise', (id) => { held.r.add(id); sync(); }, (id) => { held.r.delete(id); sync(); });
+  const left = btn('tc-left', 'Nose up', (id) => { held.l.add(id); sync(); }, (id) => { held.l.delete(id); sync(); });
+  const right = btn('tc-right', 'Nose down', (id) => { held.r.add(id); sync(); }, (id) => { held.r.delete(id); sync(); });
   const fire = btn('tc-fire', 'Fire', () => { state.fire = true; }, () => { state.fire = false; });
 
   const knob = h('div', { class: 'tc-knob' });
