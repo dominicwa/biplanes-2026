@@ -1,0 +1,16 @@
+{
+  "name": "biplanes-2026",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A two-player biplane dogfight for the browser.",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
+    "smoke": "npm run build && node scripts/smoke.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

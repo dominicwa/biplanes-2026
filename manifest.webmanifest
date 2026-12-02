@@ -1,0 +1,10 @@
+{
+  "name": "Biplanes 2026",
+  "short_name": "Biplanes",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#10202e",
+  "theme_color": "#10202e",
+  "start_url": "./",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
