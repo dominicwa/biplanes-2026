@@ -1,0 +1,165 @@
+// Title screen, settings, controls help and the pause menu. Plain DOM over the canvas.
+
+import { h } from './dom.js';
+
+const ROTATION = [[16, '16 steps (classic)'], [8, '8 steps'], [32, '32 steps'], [0, 'Smooth']];
+const TARGET = [[0, 'Endless'], [5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15']];
+const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
+
+export function makeMenu(root, api) {
+  const { settings } = api;
+  const box = h('div', { class: 'bp-menu' });
+  const overlay = h('div', { class: 'bp-overlay hidden' }, box);
+  root.appendChild(overlay);
+  let current = 'main';
+
+  const button = (label, onclick, cls = '') => h('button', { class: 'bp-btn ' + cls, onclick: () => { api.onBlip(); onclick(); } }, label);
+
+  const select = (label, key, options, fallback) => {
+    const sel = h('select', { onchange: () => { settings[key] = JSON.parse(sel.value); api.onSettings(); } },
+      options.map(([v, text]) => h('option', { value: JSON.stringify(v) }, text)));
+    sel.value = JSON.stringify(key in settings ? settings[key] : fallback);
+    return h('label', { class: 'bp-row' }, h('span', {}, label), sel);
+  };
+  const toggle = (label, key, fallback) => {
+    const cb = h('input', { type: 'checkbox', onchange: () => { settings[key] = cb.checked; api.onSettings(); } });
+    cb.checked = key in settings ? settings[key] : fallback;
+    return h('label', { class: 'bp-row' }, h('span', {}, label), cb);
+  };
+  const slider = (label, key) => {
+    const r = h('input', { type: 'range', min: 0, max: 1, step: 0.05, oninput: () => { settings[key] = +r.value; api.onSettings(); } });
+    r.value = settings[key];
+    return h('label', { class: 'bp-row' }, h('span', {}, label), r);
+  };
+
+  const screens = {
+    main: () => [
+      h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
+      h('p', { class: 'bp-sub' }, 'Classic'),
+      button('1 player vs computer', () => api.onStart('1p'), 'primary'),
+      button('2 players', () => api.onStart('2p')),
+      button('Watch the computer', () => api.onStart('demo')),
+      h('div', { class: 'bp-split' }, button('Settings', () => show('settings')), button('Controls', () => show('controls'))),
+    ],
+    pause: () => [
+      h('h2', {}, 'Paused'),
+      button('Resume', () => api.onResume(), 'primary'),
+      button('Settings', () => show('settings', 'pause')),
+      button('Controls', () => show('controls', 'pause')),
+      button('Quit to title', () => api.onQuit()),
+    ],
+    settings: () => [
+      h('h2', {}, 'Settings'),
+      select('Rotation', 'rotationSteps', ROTATION, 16),
+      select('Match', 'targetScore', TARGET, 0),
+      select('Computer pilot', 'aiLevel', LEVEL, 1),
+      toggle('Ceiling', 'ceiling', false),
+      toggle('Balloons', 'balloons', true),
+      slider('Volume', 'volMaster'),
+      slider('Engines', 'volEngine'),
+      slider('Effects', 'volSfx'),
+      h('div', { class: 'bp-split' }, button('Flight tuning', () => api.onTuning()), button('Back', back)),
+    ],
+    controls: () => [
+      h('h2', {}, 'Controls'),
+      h('table', { class: 'bp-keys' },
+        h('tr', {}, h('th', {}, ''), h('th', {}, 'Player 1'), h('th', {}, 'Player 2')),
+        h('tr', {}, h('td', {}, 'Turn'), h('td', {}, 'A / D'), h('td', {}, '← / →')),
+        h('tr', {}, h('td', {}, 'Throttle'), h('td', {}, 'W / S'), h('td', {}, '↑ / ↓')),
+        h('tr', {}, h('td', {}, 'Fire'), h('td', {}, 'Space'), h('td', {}, 'Enter')),
+      ),
+      h('p', { class: 'bp-note' }, 'Planes never mirror mid-flight: after half a loop you fly upside down, so the turn buttons never swap. Land the right way up. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
+      h('p', { class: 'bp-note' }, 'Climb too steeply for too long and the engine cuts out. Point the nose down, let it pick up speed and it will catch again. Then pull up!'),
+      button('Back', back, 'primary'),
+    ],
+  };
+
+  let backTo = 'main';
+  function back() { show(backTo === current ? 'main' : backTo); }
+
+  function show(name, from) {
+    if (from) backTo = from; else if (name === 'main' || name === 'pause') backTo = name;
+    current = name;
+    box.replaceChildren(...screens[name]());
+    box.dataset.screen = name;
+    overlay.classList.remove('hidden');
+    const list = items();
+    const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
+    if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
+  }
+  function hide() { overlay.classList.add('hidden'); if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); }
+
+  // Keyboard and gamepad navigation. We track the selected item ourselves (and draw it
+  // with .sel) because browsers hide the focus ring after a mouse click.
+  let sel = 0;
+  const items = () => [...box.querySelectorAll('button, select, input')];
+  function pick(j) {
+    const list = items();
+    if (!list.length) return;
+    sel = (j + list.length) % list.length;
+    list.forEach((el, k) => el.classList.toggle('sel', k === sel));
+    list[sel].focus({ preventScroll: true });
+    list[sel].scrollIntoView({ block: 'nearest' });
+  }
+  const current_ = () => items()[sel];
+  function adjust(d) {
+    const el = current_();
+    if (el?.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); el.dispatchEvent(new Event('change')); api.onBlip(); }
+    else if (el?.type === 'range') { el.value = +el.value + d * 0.1; el.dispatchEvent(new Event('input')); api.onBlip(); }
+    else if (el?.type === 'checkbox') { el.checked = d > 0; el.dispatchEvent(new Event('change')); api.onBlip(); }
+  }
+  function activate() {
+    const el = current_();
+    if (el?.type === 'checkbox') { el.checked = !el.checked; el.dispatchEvent(new Event('change')); api.onBlip(); }
+    else if (el?.tagName === 'SELECT') adjust(el.selectedIndex === el.options.length - 1 ? -(el.options.length - 1) : 1);
+    else if (el?.tagName === 'BUTTON') el.click();
+  }
+  function cancel() { if (current === 'pause') api.onResume(); else if (current !== 'main') back(); }
+  const visible = () => !overlay.classList.contains('hidden');
+
+  box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
+  const onKey = (e) => {
+    if (!visible()) return;
+    const k = e.code;
+    if (k === 'Escape' && current === 'pause') return; // the game resumes
+    const act = {
+      ArrowUp: () => pick(sel - 1), KeyW: () => pick(sel - 1),
+      ArrowDown: () => pick(sel + 1), KeyS: () => pick(sel + 1), Tab: () => pick(sel + (e.shiftKey ? -1 : 1)),
+      ArrowLeft: () => adjust(-1), KeyA: () => adjust(-1), ArrowRight: () => adjust(1), KeyD: () => adjust(1),
+      Enter: activate, Space: activate, NumpadEnter: activate,
+      Escape: () => { if (current !== 'pause') cancel(); }, Backspace: cancel,
+    }[k];
+    if (!act) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat || /Arrow|Key[WSAD]/.test(k)) act();
+  };
+  window.addEventListener('keydown', onKey, true);
+
+  /** Gamepad navigation, from every connected pad: d-pad or stick moves, A selects, B goes back. */
+  function pollPad(pads, prev) {
+    if (!visible() || !pads.length) return {};
+    const now = { up: false, down: false, left: false, right: false, a: false, b: false };
+    for (const pad of pads) {
+      const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const lx = pad.axes[0] || 0, ly = pad.axes[1] || 0;
+      now.up ||= b(12) || ly < -0.6; now.down ||= b(13) || ly > 0.6;
+      now.left ||= b(14) || lx < -0.6; now.right ||= b(15) || lx > 0.6;
+      now.a ||= b(0); now.b ||= b(1);
+    }
+    if (now.down && !prev.down) pick(sel + 1);
+    if (now.up && !prev.up) pick(sel - 1);
+    if (now.left && !prev.left) adjust(-1);
+    if (now.right && !prev.right) adjust(1);
+    if (now.a && !prev.a) activate();
+    if (now.b && !prev.b) cancel();
+    return now;
+  }
+
+  return {
+    show, hide, pollPad,
+    get visible() { return visible(); },
+    get screen() { return current; },
+    destroy() { window.removeEventListener('keydown', onKey, true); },
+  };
+}
