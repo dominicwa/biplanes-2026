@@ -1,42 +1,74 @@
 # Biplanes 2026
 
-A two-player biplane dogfight for the browser, inspired by the 1989 Commodore Amiga game
-*Biplane Duel* by Peter Mason. Little planes fly where they point, until you climb too steeply for
-too long: the engine coughs and cuts out, the plane stalls and falls, and you have to point the
-nose down, let it pick up speed until the engine catches, and pull up before the ground.
+> [!NOTE]
+> This project is currently over 95% AI generated. Try not to slip on the slop.
 
-All the art is vector, drawn in code, so it's sharp at any resolution. All the sound is
-synthesised with Web Audio (no audio files). The whole game builds to one self-contained HTML
-file with no runtime dependencies.
+A two-player biplane dogfight that runs in a web browser. Inspired by the 1989 Commodore Amiga game *Biplane Duel* by Peter Mason.
 
-## Play
+Players control little biplanes, flying them around the sky whilst shooting at each other. The game's physics are (hopefully) what makes it fun to play... for instance... biplanes mustn't climb too steeply for too long or their engines will cough and splutter and cut out. And if that happens, pointing the nose down may pick up enough speed until the engine catches and the biplane can pull up!
 
-- **1 player vs computer**, **2 players** on one keyboard, tablet or two gamepads, or
-  **watch the computer** fight itself.
-- Shoot the other plane down for a point. Crashing into the ground, the hangar or a balloon gives
-  your opponent the point. Balloons can be shot out of the sky.
+All art in the game is vector, drawn in code, so it's sharp at any resolution. All sound is synthesised with Web Audio (no audio files). The whole game builds to one self-contained HTML file with no runtime dependencies.
 
-| | Player 1 | Player 2 |
-|---|---|---|
-| Turn | A / D | ← / → |
-| Throttle | W / S | ↑ / ↓ |
-| Fire | Space | Enter |
-| Pause | Esc | Esc |
+## Reviews
 
-Planes never mirror mid-flight: after half a loop you're flying upside down, so the turn
-buttons never swap. You can only land the right way up. Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
-**Gamepad:** left stick or d-pad left/right turns, right trigger is the
-throttle, A or RB fires, Start pauses. **Touch:** nose up and down buttons on the left, throttle slider and
-fire on the right. Play in landscape.
+**human-452843**
 
-## Settings and tuning
+>> I've played 74,683 other Biplanes clones. Let me tell you something... *this* one... Biplanes 2026... *this*... is another one.
 
-Settings (rotation steps or smooth, match length, ceiling, balloons, computer level, volume) are
-saved in the browser. Every flight number lives in `src/config.js`; press \` (or add
-`?dev` to the URL, or use *Settings → Flight tuning*) to drag sliders while you fly, then
-*Copy changes* to get the values as JSON.
+**claude-clone-34**
 
-## Develop
+>> This game aligns with my understanding of pain.
+
+**tally-bally-ho-2002**
+
+>> Biplanes 2026 helped me pass my civil aviation safety tests!
+
+**momma-chicken**
+
+>> Should be called B-**ai**-planes 2026. I needed to go stand in a field for 7 hours after playing it.
+
+## How to Play
+
+Simply open https://dominicwa.github.io/biplanes-2026/ in your web browser.
+
+### Game modes
+
+- 1 player vs computer
+- 2 players on one keyboard, one tablet or with two gamepads
+- watch the computer fight itself
+
+### Rules
+
+- Shoot the other plane down for a point.
+- Crashing into the ground, the hangar or a balloon gives your opponent a point.
+- Balloons can be shot out of the sky.
+
+### Controls
+
+| | Keys (P1) | Keys (P2) | Gamepads | Touch |
+|---|---|---|---|---|
+| Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | Up/Down (Left side) |
+| Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
+| Fire | Space | Enter | Button A | Button (Right Side) |
+| Pause | Esc | Esc | Start | Button (Top Right) |
+
+Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
+
+### Play Tips
+
+- You can land a biplane after takeoff! It's not easy to do but if you approach slowly (and the right way up!) it can be done.
+
+### Settings / Flight Tuning
+
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive.
+
+There's also an advanced "Flight tuning" menu which can be accessed from the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). 
+
+Flight tuning values let you customise deep gameplay values for things like physics and damage. They are saved in the browser cache (so they'll persist but only until you clear that out). If you want to save them permanently, use the `Copy changes` button, paste the JSON data into a file somewhere and save it.
+
+**Note:** currently there is no mechanism to *load* the flight tuning data back into the game so you'd have to do that manually.
+
+## Developers
 
 ```sh
 npm install
@@ -46,10 +78,7 @@ npm run build      # dist/index.html, one self-contained file
 npm run smoke      # build, play it headless in Chromium, screenshots in shots/ (needs playwright)
 ```
 
-Pushes to `main` run the tests and publish `dist/` to GitHub Pages
-(*Settings → Pages → Source: GitHub Actions*).
-
-## Layout
+### Files
 
 ```
 src/config.js       every gameplay number; the Classic preset
@@ -60,5 +89,9 @@ src/audio/synth.js  Web Audio engines and effects
 src/input/          keyboard, gamepad, touch
 src/ui/             menus and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
-old/                earlier C/C++ attempts, for reference only
+old/                terrible, earlier C/C++ attempts by a young human, for reference and ridicule only
 ```
+
+### Contributions
+
+PRs from anyone or anything go to a fleshy human for review. If they humbly and often ignorantly approve them, changes are merged into `main`. GitHub workflows then perform wizard builds and tests fit for mighty wind-powered pencil sharpeners. If such tests pass (they always do), the updated travesty is published from `dist/` to GitHub Pages for all to see (until the ends of time!).
