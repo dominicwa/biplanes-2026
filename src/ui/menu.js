@@ -1,9 +1,13 @@
 // Title screen, settings, controls help and the pause menu. Plain DOM over the canvas.
 
 import { h } from './dom.js';
+import { VERSION } from '../version.js';
+import { listPads } from '../input/gamepad.js';
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
+
+const isTouch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
 export function makeMenu(root, api) {
   const { settings } = api;
@@ -33,6 +37,7 @@ export function makeMenu(root, api) {
 
   const screens = {
     main: () => [
+      h('span', { class: 'bp-version' }, 'v' + VERSION),
       h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
       h('p', { class: 'bp-sub' }, 'Classic'),
       button('1 player vs computer', () => api.onStart('1p'), 'primary'),
@@ -49,8 +54,8 @@ export function makeMenu(root, api) {
     ],
     settings: () => [
       h('h2', {}, 'Settings'),
-      select('Game length', 'targetScore', TARGET, 0),
-      select('Computer skill level', 'aiLevel', LEVEL, 1),
+      select('Computer skill', 'aiLevel', LEVEL, 1),
+      select('Game length', 'targetScore', TARGET, 10),
       toggle('Ceiling', 'ceiling', false),
       toggle('Balloons', 'balloons', true),
       slider('Volume', 'volMaster'),
@@ -58,18 +63,19 @@ export function makeMenu(root, api) {
       slider('Effects', 'volSfx'),
       h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
     ],
-    controls: () => [
-      h('h2', {}, 'Controls'),
-      h('table', { class: 'bp-keys' },
-        h('tr', {}, h('th', {}, ''), h('th', {}, 'Player 1'), h('th', {}, 'Player 2')),
-        h('tr', {}, h('td', {}, 'Turn'), h('td', {}, 'A / D'), h('td', {}, '← / →')),
-        h('tr', {}, h('td', {}, 'Throttle'), h('td', {}, 'W / S'), h('td', {}, '↑ / ↓')),
-        h('tr', {}, h('td', {}, 'Fire'), h('td', {}, 'Space'), h('td', {}, 'Enter')),
-      ),
-      h('p', { class: 'bp-note' }, 'Planes never mirror mid-flight: after half a loop you fly upside down, so the turn buttons never swap. Land the right way up. Gamepad: left stick or d-pad left/right to turn, right trigger for throttle, A or RB to fire, Start to pause. Touch: nose up and down buttons on the left, throttle slider and fire on the right.'),
-      h('p', { class: 'bp-note' }, 'Climb too steeply for too long and the engine cuts out. Point the nose down, let it pick up speed and it will catch again. Then pull up!'),
-      button('Back', back, 'primary'),
-    ],
+    controls: () => {
+      // keys always; gamepad and touch columns only when they're there
+      const cols = [['Keys (P1)', 'A / D', 'W / S', 'Space', 'Esc'], ['Keys (P2)', '← / →', '↑ / ↓', 'Enter', 'Esc']];
+      if (listPads().length) cols.push(['Gamepad', 'Left stick or d-pad', 'Right trigger', 'A', 'Start']);
+      if (isTouch()) cols.push(['Touch', '← / → buttons', 'Slider', 'Fire button', '❚❚ button']);
+      const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
+      return [
+        h('h2', {}, 'Controls'),
+        h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys' },
+          rows.map((label, r) => h('tr', {}, (r ? h('td', {}, label) : h('th', {}, '')), cols.map((c) => h(r ? 'td' : 'th', {}, c[r])))))),
+        button('Back', back, 'primary'),
+      ];
+    },
   };
 
   let backTo = 'main';
@@ -133,6 +139,10 @@ export function makeMenu(root, api) {
     if (!e.repeat || /Arrow|Key[WSAD]/.test(k)) act();
   };
   window.addEventListener('keydown', onKey, true);
+  // the controls screen shows a gamepad column once a pad is connected
+  const onPads = () => { if (visible() && current === 'controls') show('controls'); };
+  window.addEventListener('gamepadconnected', onPads);
+  window.addEventListener('gamepaddisconnected', onPads);
 
   /** Gamepad navigation, from every connected pad: d-pad or stick moves, A selects, B goes back. */
   function pollPad(pads, prev) {
@@ -158,6 +168,10 @@ export function makeMenu(root, api) {
     show, hide, pollPad,
     get visible() { return visible(); },
     get screen() { return current; },
-    destroy() { window.removeEventListener('keydown', onKey, true); },
+    destroy() {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('gamepadconnected', onPads);
+      window.removeEventListener('gamepaddisconnected', onPads);
+    },
   };
 }

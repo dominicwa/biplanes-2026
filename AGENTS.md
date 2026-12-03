@@ -23,7 +23,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/audio/synth.js` | Synthesised engines and effects |
 | `src/input/` | Keyboard, gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
-| `scripts/` | Build, dev server, zip, smoke test and screenshots |
+| `scripts/` | Build, dev server, zip, icons, smoke test and screenshots |
+| `icons/` | Favicon (inlined by the build), home-screen and manifest icons, drawn from the plane art |
 | `test/` | `node:test` tests of the simulation and the computer pilot |
 
 ## Rules that will bite you
@@ -59,6 +60,7 @@ npm run build        # dist/index.html
 npm run smoke        # build, play headless in Chromium, screenshots in shots/ (needs playwright)
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run zip          # dist/biplanes-2026-v<version>.zip
+npm run icons        # redraw icons/ from the plane art (needs playwright)
 ```
 
 Playwright isn't a dependency: use a global install (`NODE_PATH=$(npm root -g) npm run smoke`)
@@ -70,7 +72,7 @@ Every push to `main` runs the tests and publishes `dist/` to GitHub Pages
 (`.github/workflows/pages.yml`). A new `version` in `package.json` also creates a GitHub release
 `v<version>` with the zip attached. So, in the release PR:
 
-1. Bump `version` in `package.json`.
+1. Bump `version` in `package.json` and `VERSION` in `src/version.js` (a test checks they match).
 2. Run `npm test` and `npm run smoke`.
 3. Refresh the screenshots: `npm run screenshots`, then check them and commit `docs/screenshots/`.
 4. Update `README.md`, `PLAN.md` (tick off what shipped) and these notes for anything that changed.

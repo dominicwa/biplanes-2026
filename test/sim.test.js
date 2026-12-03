@@ -5,6 +5,8 @@ import { createWorld, stepWorld, TICK } from '../src/sim/world.js';
 import { pitchOf, placeOnRunway, DEG } from '../src/sim/plane.js';
 import { makePilot, think } from '../src/ai/pilot.js';
 import { makeRng } from '../src/sim/rng.js';
+import { VERSION } from '../src/version.js';
+import { readFileSync } from 'node:fs';
 
 const quiet = () => { const c = classicConfig(); c.balloons = false; return c; };
 
@@ -146,4 +148,9 @@ test('respawn puts the plane back on its runway', () => {
   assert.equal(p.state, 'ground');
   assert.equal(p.facing, -1);
   placeOnRunway(p, cfg);
+});
+
+test('src/version.js matches package.json', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(VERSION, pkg.version);
 });

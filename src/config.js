@@ -49,7 +49,7 @@ export function classicConfig() {
     clouds: 5,
     // Rules
     crashGivesPoint: true,  // crashing on your own gives the other player a point
-    targetScore: 0,         // 0 = play on forever
+    targetScore: 10,        // first to this many points wins (0 = play on forever)
     respawnDelay: 2.2,
     // Computer pilot
     aiLevel: 1,             // 0 easy, 1 normal, 2 hard

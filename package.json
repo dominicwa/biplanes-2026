@@ -10,7 +10,8 @@
     "test": "node --test test/*.test.js",
     "smoke": "npm run build && node scripts/smoke.js",
     "screenshots": "npm run build && node scripts/screenshots.js",
-    "zip": "npm run build && node scripts/zip.js"
+    "zip": "npm run build && node scripts/zip.js",
+    "icons": "node scripts/icons.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

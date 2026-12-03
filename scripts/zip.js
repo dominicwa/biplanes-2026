@@ -10,7 +10,7 @@ const folder = `biplanes-2026-v${version}/`;
 const files = [
   ['index.html', root + 'dist/index.html'],
   ['manifest.webmanifest', root + 'dist/manifest.webmanifest'],
-  ['icon.svg', root + 'dist/icon.svg'],
+  ...['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'favicon.png'].map((f) => ['icons/' + f, root + 'dist/icons/' + f]),
   ['README.md', root + 'README.md'],
 ];
 

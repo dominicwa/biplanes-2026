@@ -47,7 +47,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 
 | | Keys (P1) | Keys (P2) | Gamepads | Touch |
 |---|---|---|---|---|
-| Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | Up/Down (Left side) |
+| Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A | Button (Right Side) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
@@ -92,6 +92,7 @@ src/input/          keyboard, gamepad, touch
 src/ui/             menus and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
 docs/screenshots/   screenshots used in this README
+icons/              favicon and home-screen icons, drawn from the game's own plane
 PLAN.md             what's being worked on now, next and later
 AGENTS.md           technical notes and the release checklist
 old/                terrible, earlier C/C++ attempts by a young human, for reference and ridicule only
