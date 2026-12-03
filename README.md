@@ -36,7 +36,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **2026 Special Edition**: Classic, plus new things. So far: goats.
+- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a magnificent eagle, a hook to throw, day and night, and weather.
 
 Then play:
 
@@ -49,7 +49,12 @@ Then play:
 - Shoot the other plane down for a point.
 - Crashing into the ground, the hangar or a balloon gives your opponent a point.
 - Balloons can be shot out of the sky.
-- 2026 Special Edition: goats wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
+- 2026 Special Edition:
+  - Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
+  - Chickens come out of the hangar. They're no threat, and worth nothing.
+  - Don't get close to the eagle.
+  - Press B for the hook. Hold it longer for more rope, press again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane.
+  - Lightning burns whatever it hits.
 
 ### Controls
 
@@ -58,13 +63,14 @@ Then play:
 | Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A | Button (Right Side) |
+| Hook (2026 SE) | E | Right Ctrl | Button B | J Button (Right Side) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). On the title menu, left and right change the mode.
 
 ### Settings & Advanced Settings
 
-A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive.
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition it also has a grid of the animals to switch on and off, the secondary weapon, and switches for day and night and the weather.
 
 There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 
@@ -92,10 +98,10 @@ npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 
 ```
 src/config.js       every gameplay number; the Classic and 2026 Special Edition presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), goats.js, rng.js
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, eagle.js, hook.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer and the vector art
-src/audio/synth.js  Web Audio engines and effects
+src/render/         canvas renderer, the vector art (shapes.js, critters.js) and the sky (sky.js)
+src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }

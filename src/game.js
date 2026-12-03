@@ -1,7 +1,7 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById } from './config.js';
+import { WORLD, modeById, ANIMALS } from './config.js';
 import { createWorld, stepWorld, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
@@ -27,17 +27,24 @@ export function start(container, opts = {}) {
   root.append(canvas, pauseBtn, rotate);
   container.appendChild(root);
 
-  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, ...loadSettings() };
+  const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, volMusic: 0.6, ...loadSettings() };
   // the mode's preset, then the player's settings on top
   const cfg = modeById(settings.mode).config();
   const applySettings = () => {
     for (const k of Object.keys(cfg)) delete cfg[k];
     Object.assign(cfg, modeById(settings.mode).config());
     for (const k of ['ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
+    if (modeById(settings.mode).id === 'se') {
+      // 2026 SE: animals, the secondary weapon and the sky, all on unless switched off
+      for (const [k] of ANIMALS) cfg[k] = !(settings.animals && settings.animals[k] === false);
+      if (settings.secondary) cfg.secondary = settings.secondary;
+      for (const k of ['dayNight', 'weather']) if (k in settings) cfg[k] = settings[k];
+    }
     if (settings.tuning) Object.assign(cfg, settings.tuning);
     audio.setVolume('master', settings.volMaster);
     audio.setVolume('engine', settings.volEngine);
     audio.setVolume('sfx', settings.volSfx);
+    audio.setVolume('music', settings.volMusic);
   };
 
   const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3 });
@@ -69,10 +76,10 @@ export function start(container, opts = {}) {
 
   function humanInput(slot, plane, dt) {
     const hu = humans[slot];
-    const ks = { turn: 0, throttleDelta: 0, fire: false };
-    const ks2 = { turn: 0, throttleDelta: 0, fire: false };
+    const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false };
+    const ks2 = { turn: 0, throttleDelta: 0, fire: false, alt: false };
     keyboard.read(slot, dt, ks);
-    if (mode === '1p') { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; }
+    if (mode === '1p') { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; ks.alt ||= ks2.alt; }
     const pad = readPad(padFor(slot));
     const t = slot === 0 ? touch.state : null;
 
@@ -85,8 +92,9 @@ export function start(container, opts = {}) {
 
     let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad || pad.stickX : 0);
     const fire = ks.fire || (t ? t.fire : false) || (pad ? pad.fire : false);
+    const alt = ks.alt || (t ? t.alt : false) || (pad ? pad.alt : false);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }
-    return { turn, throttle: hu.throttle, fire };
+    return { turn, throttle: hu.throttle, fire, alt };
   }
 
   function togglePause() {
@@ -153,6 +161,7 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
+    touch.secondary(cfg.secondary !== 'none');
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (running) {
@@ -191,6 +200,8 @@ export function start(container, opts = {}) {
     },
     get world() { return world; },
     cfg,
+    audio,
+    renderer,
     newMatch,
   };
 }

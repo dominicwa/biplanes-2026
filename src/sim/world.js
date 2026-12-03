@@ -4,7 +4,10 @@
 import { WORLD } from '../config.js';
 import { makeRng } from './rng.js';
 import { makePlane, placeOnRunway, stepPlane, crash, inHut, HUT, PLANE_RADIUS } from './plane.js';
-import { stepGoats, splat, goatAt, GOAT_RADIUS } from './goats.js';
+import { stepAnimals, animalAt, splat, KINDS } from './animals.js';
+import { stepEagles, eagleAt } from './eagle.js';
+import { stepHooks } from './hook.js';
+import { stepWeather, makeWeather } from './weather.js';
 
 export const TICK = 1 / 120;
 
@@ -30,7 +33,8 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    goats: [], nextGoat: cfg.goats ? rng.range(2, 5) : 0, nextGoatId: 0,
+    animals: [], eagles: [], hooks: [], altHeld: [], spawnT: {}, nextAnimalId: 0,
+    weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
   };
 }
@@ -52,6 +56,16 @@ function penalty(w, id) {
   if (!p || p.score <= 0) return;
   p.score -= 1;
   w.events.push({ type: 'penalty', id, x: p.x, y: Math.min(p.y, WORLD.groundY - 2) });
+}
+
+/** Set a plane on fire: the eagle's light or lightning. Nobody scores. */
+function burnPlane(w, p) {
+  if (p.state === 'dead') return;
+  w.events.push({ type: 'burnPlane', id: p.id, x: p.x, y: p.y });
+  if (p.state === 'ground') { crash(p, 'burn', w.events); p.respawnT = w.cfg.respawnDelay; return; }
+  if (p.state === 'falling' && p.burning) return;
+  p.state = 'falling'; p.engine = false; p.burning = true; p.lastHitBy = -1;
+  p.spin = (w.rng() < 0.5 ? -1 : 1) * (1.5 + w.rng() * 2);
 }
 
 /** Who gets the point when plane p goes down without being shot. */
@@ -118,8 +132,15 @@ export function stepWorld(w, inputs, dt = TICK) {
     b.vy += cfg.bulletGravity * dt;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (cfg.wrap) b.x = ((b.x % WORLD.w) + WORLD.w) % WORLD.w;
-    const goat = goatAt(w, b.x, b.y, GOAT_RADIUS + 0.5);
-    if (goat) { b.life = 0; splat(w, goat, b.owner, b.vx); score(w, b.owner); continue; }
+    if (eagleAt(w, b.x, b.y)) { b.life = 0; w.events.push({ type: 'fizzle', x: b.x, y: b.y }); continue; }
+    const beast = animalAt(w, b.x, b.y, 0.5);
+    if (beast) {
+      b.life = 0;
+      beast.hp -= cfg.bulletDamage;
+      if (beast.hp <= 1e-6) { splat(w, beast, b.owner, b.vx); if (KINDS[beast.kind].points) score(w, b.owner, KINDS[beast.kind].points); }
+      else w.events.push({ type: 'wound', kind: beast.kind, x: b.x, y: b.y, id: beast.id });
+      continue;
+    }
     if (b.y >= WORLD.groundY || inHut(b.x, b.y)) { b.life = 0; w.events.push({ type: 'thud', x: b.x, y: Math.min(b.y, WORLD.groundY) }); continue; }
     for (const p of w.planes) {
       if (p.id === b.owner || (p.state !== 'air' && p.state !== 'ground')) continue;
@@ -159,7 +180,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   for (const bl of w.balloons) {
     bl.y -= cfg.balloonSpeed * dt;
     bl.phase += dt;
-    bl.x += (bl.vx + Math.sin(bl.phase * 0.8) * 3) * dt;
+    bl.x += (bl.vx + Math.sin(bl.phase * 0.8) * 3 + w.weather.wind * 0.4) * dt;
     if (cfg.wrap) bl.x = ((bl.x % WORLD.w) + WORLD.w) % WORLD.w;
     if (bl.hp <= 0) continue;
     for (const p of w.planes) {
@@ -175,20 +196,36 @@ export function stepWorld(w, inputs, dt = TICK) {
   }
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
 
-  // goats: anything that runs into one goes up with it
-  stepGoats(w, dt);
+  // animals, the eagle, hooks and the weather
+  const burnIt = (p) => burnPlane(w, p);
+  const before = w.events.length;
+  stepAnimals(w, dt);
+  // a goat or cow flung off a hook that splats on landing scores like shooting one
+  for (const e of w.events.slice(before)) if (e.type === 'splat' && e.landed && e.by >= 0 && KINDS[e.kind].points) score(w, e.by, KINDS[e.kind].points);
+  stepEagles(w, dt, { burnPlane: burnIt });
+  stepHooks(w, inputs, dt);
+  stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
     if (p.state === 'dead' || (p.state === 'ground' && Math.abs(p.vx) <= 3)) continue;
-    const g = goatAt(w, p.x, p.y, PLANE_RADIUS + GOAT_RADIUS - 1);
-    if (g) {
-      splat(w, g, -1, p.vx);
-      const wasShot = p.state === 'falling';
-      crash(p, wasShot ? 'shot' : 'goat', w.events);
-      p.respawnT = cfg.respawnDelay;
-      if (!wasShot) penalty(w, p.id);
+    const a = animalAt(w, p.x, p.y, PLANE_RADIUS - 1, (b) => b.state !== 'hooked');
+    if (!a) continue;
+    const flung = a.state === 'flung';
+    splat(w, a, flung ? a.flungBy : -1, p.vx);
+    // goats and cows (and anything flying at you) take the plane down with them
+    if (!flung && !KINDS[a.kind].deadly) continue;
+    const wasShot = p.state === 'falling';
+    crash(p, wasShot ? 'shot' : 'animal', w.events);
+    p.respawnT = cfg.respawnDelay;
+    if (wasShot) continue;
+    if (flung && a.flungBy >= 0 && a.flungBy !== p.id) score(w, a.flungBy);
+    else penalty(w, p.id);
+  }
+  w.animals = w.animals.filter((a) => a.state !== 'dead');
+  for (const e of w.eagles) {
+    for (const p of w.planes) {
+      if ((p.state === 'air' || p.state === 'falling') && Math.hypot(p.x - e.x, p.y - e.y) < PLANE_RADIUS + 7) { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; }
     }
   }
-  w.goats = w.goats.filter((g) => g.state !== 'dead');
 
   for (const c of w.clouds) {
     c.x += c.v * dt;

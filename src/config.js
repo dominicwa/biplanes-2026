@@ -52,7 +52,37 @@ export function classicConfig() {
     goatSpeed: 16,          // running speed, units/s
     goatGraze: [3, 8],      // seconds a goat stays on the runway (min, max)
     maxGoats: 3,
-    goatSpray: 1,           // how much of a mess a goat makes (0 = none)
+    goatSpray: 1,           // how much of a mess animals make when they splat (0 = none)
+    chickens: false,        // barn chickens (and the odd chick) come out of the hangar
+    chickenEvery: [8, 18],
+    maxChickens: 4,
+    chickSpawn: 0.3,        // chance a chicken brings a chick
+    cows: false,            // a big cow that wanders on, mooing and squirting milk
+    cowEvery: [25, 50],
+    cowSpeed: 7,
+    cowHp: 2,
+    eagle: false,           // a magnificent eagle crosses now and then
+    eagleEvery: [45, 90],
+    eagleSpeed: 24,
+    eagleSense: 42,         // a plane this close makes it stop and blast
+    eagleBlast: 56,         // radius of its blast of light
+    splatSpeed: 45,         // a flung animal landing faster than this splats
+    // Secondary weapon (button B)
+    secondary: 'none',      // 'none' or 'hook'
+    hookMaxLen: 48,         // rope length at most, units
+    hookPayRate: 40,        // rope paid out per second while the button is held
+    hookReelRate: 90,
+    hookDrag: 1.6,          // how hard the air pushes the hook about (1/s)
+    hookHold: 0.7,          // seconds a hooked plane stays hooked
+    hookPull: 7,            // how hard a hooked plane is dragged along (1/s)
+    hookCarry: [0.8, 1.6],  // seconds an animal is carried before it flies off
+    // Sky
+    dayNight: false,        // the sun sets, the stars come out, the moon rises
+    dayLength: 420,         // seconds for a whole day and night
+    dayStart: 0.38,         // where the day starts (0 midnight, 0.25 dawn, 0.5 noon, 0.75 dusk)
+    weather: false,         // clear spells, rain, storms with lightning, snow
+    windMax: 26,            // strongest wind, units/s
+    singer: true,           // someone always runs out to sing to a big storm
     // Rules
     crashGivesPoint: true,  // crashing on your own gives the other player a point
     targetScore: 10,        // first to this many points wins (0 = play on forever)
@@ -64,8 +94,16 @@ export function classicConfig() {
 
 /** 2026 Special Edition: Classic plus the new features, one at a time. */
 export function seConfig() {
-  return { ...classicConfig(), goats: true };
+  return {
+    ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
+    secondary: 'hook', dayNight: true, weather: true,
+  };
 }
+
+/** The animals that can be switched on and off in 2026 Special Edition settings. */
+export const ANIMALS = [['goats', 'Goats'], ['chickens', 'Chickens'], ['cows', 'Cow'], ['eagle', 'Eagle']];
+/** Secondary weapons (button B). */
+export const SECONDARY = [['hook', 'Hook'], ['none', 'None']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
@@ -85,4 +123,7 @@ export const TUNING = [
   ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
   ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
   ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
+  ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1],
+  ['splatSpeed', 10, 120, 1], ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
+  ['hookHold', 0.1, 3, 0.05], ['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1],
 ];

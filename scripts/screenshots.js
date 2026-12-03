@@ -45,9 +45,26 @@ async function page(opts) {
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.keyboard.press('ArrowRight');
   await p.getByText('Watch the computer').click();
-  await p.waitForFunction(() => window.biplanes.world.goats.filter((g) => g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
+  await p.waitForFunction(() => window.biplanes.world.animals.filter((g) => g.kind === 'goat' && g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
   await p.waitForTimeout(600);
   await p.screenshot({ path: out + 'goats.png' });
+  await ctx.close();
+}
+
+// 2026 Special Edition: a storm at night, with the singer
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
+  await p.keyboard.press('ArrowRight');
+  await p.getByText('Watch the computer').click();
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    const w = window.biplanes.world;
+    w.cfg.dayStart = (1 - (w.t / w.cfg.dayLength) % 1 + 0.95) % 1;
+    Object.assign(w.weather, { kind: 'storm', t: 60, storm: 1, rain: 1, dark: 0.85, wind: 14, windTarget: 14, sang: false, boltT: 3 });
+  });
+  await p.waitForFunction(() => { const s = window.biplanes.world.singer; return s && s.state === 'sing' && s.age > 4; }, null, { timeout: 60000, polling: 50 });
+  await p.screenshot({ path: out + 'storm.png' });
   await ctx.close();
 }
 
@@ -61,6 +78,12 @@ async function page(opts) {
   await p.getByRole('button', { name: 'Advanced...' }).click();
   await p.waitForTimeout(300);
   await p.screenshot({ path: out + 'advanced.jpg', quality: 85 });
+  await p.getByRole('button', { name: 'Close' }).click();
+  await p.getByRole('button', { name: 'Back' }).click();
+  await p.keyboard.press('ArrowRight');
+  await p.getByRole('button', { name: 'Settings', exact: true }).click();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: out + 'settings-se.jpg', quality: 85 });
   await ctx.close();
 }
 

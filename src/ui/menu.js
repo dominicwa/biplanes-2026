@@ -3,7 +3,17 @@
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
-import { MODES, modeById } from '../config.js';
+import { MODES, modeById, ANIMALS, SECONDARY } from '../config.js';
+import { drawGoat } from '../render/shapes.js';
+import { drawChicken, drawChick, drawCow, drawEagle } from '../render/critters.js';
+
+/** Little pictures for the animal tiles, drawn with the game's own art. */
+const PORTRAITS = {
+  goats: (ctx) => { ctx.translate(36, 42); ctx.scale(4.4, 4.4); drawGoat(ctx, { phase: 0.7, run: 0.4 }); },
+  chickens: (ctx) => { ctx.translate(30, 42); ctx.scale(5, 5); drawChicken(ctx, { mode: 'idle' }); ctx.translate(5.2, 0); ctx.scale(0.9, 0.9); drawChick(ctx); },
+  cows: (ctx) => { ctx.translate(34, 44); ctx.scale(2.1, 2.1); drawCow(ctx, { mode: 'chew', phase: 0.4 }); },
+  eagle: (ctx) => { ctx.translate(36, 30); ctx.scale(1.25, 1.25); drawEagle(ctx, { flap: 0.75 }); },
+};
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
@@ -51,6 +61,34 @@ export function makeMenu(root, api) {
       arrow(1, 'Next mode', '›'));
   };
 
+  // 2026 SE: a grid of animals, each switched on or off
+  const animalGrid = () => {
+    const on = (k) => !(settings.animals && settings.animals[k] === false);
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Animals' }, ANIMALS.map(([k, label]) => {
+      const cv = h('canvas', { width: 144, height: 104, 'aria-hidden': 'true' });
+      const g = cv.getContext('2d');
+      if (g) { g.scale(2, 2); PORTRAITS[k](g); }
+      const tile = h('button', {
+        class: 'bp-tile', 'aria-pressed': String(on(k)),
+        onclick: () => {
+          api.onBlip();
+          settings.animals = { ...(settings.animals || {}), [k]: !on(k) };
+          tile.setAttribute('aria-pressed', String(on(k)));
+          api.onSettings();
+        },
+      }, cv, h('span', {}, label));
+      return tile;
+    }));
+  };
+  const seOnly = () => (modeById(settings.mode).id === 'se' ? [
+    h('p', { class: 'bp-group' }, '2026 Special Edition'),
+    animalGrid(),
+    select('Secondary weapon (B)', 'secondary', SECONDARY, 'hook'),
+    toggle('Day and night', 'dayNight', true),
+    toggle('Weather', 'weather', true),
+    h('p', { class: 'bp-group' }, 'Everything'),
+  ] : []);
+
   const screens = {
     main: () => [
       h('span', { class: 'bp-version' }, 'v' + VERSION),
@@ -72,11 +110,13 @@ export function makeMenu(root, api) {
       h('h2', {}, 'Settings'),
       select('Computer skill', 'aiLevel', LEVEL, 1),
       select('Game length', 'targetScore', TARGET, 10),
+      ...seOnly(),
       toggle('Ceiling', 'ceiling', false),
       toggle('Balloons', 'balloons', true),
       slider('Volume', 'volMaster'),
       slider('Engines', 'volEngine'),
       slider('Effects', 'volSfx'),
+      slider('Music', 'volMusic'),
       h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
     ],
     controls: () => {
@@ -85,6 +125,12 @@ export function makeMenu(root, api) {
       if (listPads().length) cols.push(['Gamepad', 'Left stick or d-pad', 'Right trigger', 'A', 'Start']);
       if (isTouch()) cols.push(['Touch', '← / → buttons', 'Slider', 'Fire button', '❚❚ button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
+      if (modeById(settings.mode).id === 'se') {
+        // the secondary weapon (2026 SE)
+        const alt = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'J button' };
+        rows.splice(4, 0, 'Hook');
+        cols.forEach((c) => c.splice(4, 0, alt[c[0]]));
+      }
       return [
         h('h2', {}, 'Controls'),
         h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys' },

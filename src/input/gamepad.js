@@ -1,6 +1,6 @@
 // Gamepad API, standard mapping. Left stick or d-pad left/right pulls the nose
 // up/down (following the plane, like the keys), the right trigger is analog throttle,
-// A / RB / X fire and Start pauses.
+// A / RB / X fire, B is the secondary weapon and Start pauses.
 
 const DEAD = 0.35;
 
@@ -21,6 +21,7 @@ export function readPad(pad) {
     throttle: b(7),
     brake: b(6),
     fire: b(0) > 0.5 || b(5) > 0.5 || b(2) > 0.5,
+    alt: b(1) > 0.5,
     start: b(9) > 0.5,
     any: mag > DEAD || pad.buttons.some((x) => x.pressed),
   };

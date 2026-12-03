@@ -35,7 +35,7 @@ export function placeOnRunway(p, cfg) {
   Object.assign(p, {
     x, y: WORLD.groundY - WHEEL_DROP, vx: 0, vy: 0, a: facing > 0 ? 0 : Math.PI,
     state: 'ground', facing, throttle: 0, engine: true, strain: 0, restartT: 0,
-    turnAcc: 0, lastTurn: 0, hp: cfg.planeHp, cooldown: 0, spin: 0, lastHitBy: -1,
+    turnAcc: 0, lastTurn: 0, hp: cfg.planeHp, cooldown: 0, spin: 0, lastHitBy: -1, burning: false,
   });
 }
 

@@ -17,10 +17,10 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | Path | What |
 |---|---|
 | `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the list of Advanced settings sliders (`TUNING`) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `goats.js`, `rng.js` |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js`, `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
-| `src/render/` | Canvas renderer (`render.js`) and the vector art (`shapes.js`) |
-| `src/audio/synth.js` | Synthesised engines and effects |
+| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`) and the sky and weather (`sky.js`) |
+| `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
 | `src/input/` | Keyboard, gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
 | `scripts/` | Build, dev server, zip, icons, smoke test and screenshots |
@@ -32,14 +32,19 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 1. **The simulation is deterministic.** It runs at a fixed 120 Hz (`TICK`) with a seeded RNG.
    Never use `Math.random()`, `Date.now()` or wall-clock time inside `src/sim/` or `src/ai/`;
    use the world's `rng`. Renderer effects and audio may use `Math.random()`.
-2. **Every player and the computer drive the same input record**: `{ turn, throttle, fire }`.
+2. **Every player and the computer drive the same input record**: `{ turn, throttle, fire, alt }`
+   (`alt` is the secondary weapon, button B).
    The computer pilot never touches physics directly; it predicts by stepping a cloned plane.
 3. **Planes never mirror mid-flight.** Each plane is drawn one way round for the whole game
    (player 2 mirrored) and flies upside down after half a loop, so the turn controls never swap.
    Only a plane the right way up (facing its home direction) can land.
 4. **Modes are presets.** A mode is a function in `src/config.js` that returns a full config
    (`seConfig()` is `classicConfig()` plus its features). New 2026 features go behind a config
-   flag that is off in Classic, so Classic never changes. The chosen mode is `settings.mode`.
+   flag that is off in Classic, so Classic never changes (Classic also keeps its fixed sky). The
+   chosen mode is `settings.mode`; the 2026 SE choices are `settings.animals`, `settings.secondary`,
+   `settings.dayNight` and `settings.weather`.
+   The simulation decides what happens (where lightning strikes, when it snows); the renderer
+   and audio only decide how it looks and sounds, from world events and state.
 5. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to
    `TUNING` when it's worth tuning by hand.
 6. **Settings are saved in `localStorage`**, wrapped in try/catch (it can be unavailable).

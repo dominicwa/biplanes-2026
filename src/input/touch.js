@@ -4,7 +4,7 @@
 import { h } from '../ui/dom.js';
 
 export function makeTouch(root) {
-  const state = { turn: 0, throttle: 0, fire: false, used: false };
+  const state = { turn: 0, throttle: 0, fire: false, alt: false, used: false };
   const held = { l: new Set(), r: new Set() };
 
   const btn = (cls, label, onDown, onUp) => {
@@ -19,6 +19,7 @@ export function makeTouch(root) {
   const left = btn('tc-left', 'Turn left', (id) => { held.l.add(id); sync(); }, (id) => { held.l.delete(id); sync(); });
   const right = btn('tc-right', 'Turn right', (id) => { held.r.add(id); sync(); }, (id) => { held.r.delete(id); sync(); });
   const fire = btn('tc-fire', 'Fire', () => { state.fire = true; }, () => { state.fire = false; });
+  const alt = btn('tc-alt', 'Hook', () => { state.alt = true; }, () => { state.alt = false; });
 
   const knob = h('div', { class: 'tc-knob' });
   const fill = h('div', { class: 'tc-fill' });
@@ -40,7 +41,7 @@ export function makeTouch(root) {
 
   const el = h('div', { class: 'touch hidden' },
     h('div', { class: 'tc-pad tc-l' }, left, right),
-    h('div', { class: 'tc-pad tc-r' }, slider, fire));
+    h('div', { class: 'tc-pad tc-r' }, slider, h('div', { class: 'tc-fires' }, alt, fire)));
   root.appendChild(el);
 
   const onFirstTouch = (e) => { if (e.pointerType === 'touch') { state.used = true; el.classList.remove('hidden'); } };
@@ -51,6 +52,8 @@ export function makeTouch(root) {
     el,
     setThrottle(v) { state.throttle = v; paint(); },
     show(on) { el.classList.toggle('hidden', !on || !state.used); },
+    /** Show the secondary weapon button only when there is one. */
+    secondary(on) { alt.classList.toggle('hidden', !on); if (!on) state.alt = false; },
     destroy() { window.removeEventListener('pointerdown', onFirstTouch, true); el.remove(); },
   };
 }

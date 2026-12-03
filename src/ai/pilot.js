@@ -80,9 +80,9 @@ export function think(pilot, w) {
   if (me.state === 'ground') {
     const towardHut = Math.sign(HUT.x - me.x) === me.facing && Math.abs(HUT.x - me.x) < 70;
     out.turn = sp > cfg.stallSpeed * 0.9 || towardHut ? me.facing : 0;
-    // a goat on the runway ahead: wait a few seconds for it to move, unless we're
+    // a goat or cow on the runway ahead: wait a few seconds for it to move, unless we're
     // already fast enough to hop it
-    const goat = (w.goats || []).some((g) => g.state !== 'dead' && (g.x - me.x) * me.facing > 0 && Math.abs(g.x - me.x) < 70);
+    const goat = (w.animals || []).some((g) => (g.kind === 'goat' || g.kind === 'cow') && g.state !== 'dead' && g.state !== 'flung' && g.y > WORLD.groundY - 12 && (g.x - me.x) * me.facing > 0 && Math.abs(g.x - me.x) < 70);
     if (!goat) pilot.goatWait = 0;
     else if (!pilot.goatWait) pilot.goatWait = w.t;
     if (goat && sp < cfg.stallSpeed * 0.6 && w.t - pilot.goatWait < 5) out.throttle = 0;
@@ -125,6 +125,11 @@ export function think(pilot, w) {
       ...w.planes.filter((q) => q.id !== me.id && (q.state === 'air' || q.state === 'falling')),
       ...w.balloons.map((b) => ({ x: b.x, y: b.y - 4, vx: 0, vy: -cfg.balloonSpeed })),
     ];
+    // keep well clear of the eagle
+    for (const e of w.eagles || []) {
+      const dx = wrapDx(me.x, e.x), dy = e.y - me.y;
+      if (Math.hypot(dx, dy) < cfg.eagleSense + 30) goal = Math.atan2(dy, -dx);
+    }
     for (const o of obstacles) {
       let hit = false;
       for (let t = 0.1; t <= 0.7 && !hit; t += 0.1) {

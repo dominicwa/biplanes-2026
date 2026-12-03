@@ -9,10 +9,22 @@ as plans change, and tick them off when they ship.
 
 - [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
 - [x] Goats: they prance onto the runways and bleat. Shoot one for a point; hit one on the runway and you both explode, and you lose a point
+- [x] More animals
+  - [x] Barn chickens from the hangar: cluck, peck, panic and flap; goats butt them away; the odd chick
+  - [x] A big cow: moos, drags her udders squirting milk, chews while looking out at you, unimpressed
+  - [x] A magnificent eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
+  - [x] Settings: a grid of the animals to switch on and off (2026 SE only)
+- [x] Secondary weapon on B, chosen in settings: the hook
+  - [x] Rope pays out while held (to a maximum), swings with gravity, air, wind and loops; press again to reel in
+  - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat
+- [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
+- [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles
+- [x] Storm music, generated, and a singer who runs out to sing to the storm (until the lightning finds her)
 
 ## Next
 
-Whatever comes next for the 2026 Special Edition (see the Backlog).
+- Computer pilot uses the hook
+- Penguins in the snow
 
 ## Done
 

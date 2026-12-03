@@ -4,10 +4,33 @@
 import { WORLD } from '../config.js';
 import { HUT, pitchOf } from '../sim/plane.js';
 import { drawPlane, drawHangar, drawWindsock, drawBalloon, drawCloud, drawGoat, PLAYER_COLORS } from './shapes.js';
+import { drawChicken, drawChick, drawCow, drawEagle, drawSinger, drawSingerHead, drawHook } from './critters.js';
+import { KINDS } from '../sim/animals.js';
+import { makeSky } from './sky.js';
+
+const G = WORLD.groundY;
+const BLOOD = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
+const MILK = ['#ffffff', '#f4f6f8', '#e9edf2'];
+const FLAME = ['#ffd166', '#ff9f1c', '#ff6b35', '#e63946'];
+// how big a mess each animal makes, and what flies off it
+const MESS = {
+  goat: { size: 1, bits: ['#f7f5ef', '#e7e1d3', '#cfc9bd'] },
+  cow: { size: 2.2, bits: ['#f4f1ea', '#26221f', '#eda3a8'] },
+  chicken: { size: 0.45, bits: ['#c0703a', '#9c5228', '#d7261e'], feathers: true },
+  chick: { size: 0.2, bits: ['#ffd93b', '#f6c624'], feathers: true },
+};
+const SOOTY = { body: '#2a2420', trim: '#0e0c0b', wing: '#3a322c', name: '' };
+const mixHex = (a, b, t) => {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+};
+const wrapDx = (a, b) => { let d = b - a; if (d > WORLD.w / 2) d -= WORLD.w; if (d < -WORLD.w / 2) d += WORLD.w; return d; };
 
 export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const ctx = canvas.getContext('2d');
-  const fx = { parts: [], stains: [], texts: [], shake: 0, flash: 0 };
+  const fx = { parts: [], stains: [], texts: [], rays: [], shake: 0, flash: 0, flashCol: '255,255,255' };
+  const sky = makeSky();
   const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
   const props = [];
   let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };
@@ -60,21 +83,48 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         fx.shake = Math.max(fx.shake, 3);
       } else if (e.type === 'hit') {
         burst(e.x, e.y, 10, { col: ['#ffd166', '#ffffff'], speed: 35, life: 0.4, r: 0.8, g: 0 });
-        fx.flash = 0.08;
+        fx.flash = 0.08; fx.flashCol = '255,255,255';
       } else if (e.type === 'pop') {
         burst(e.x, e.y - 3, 18, { col: ['#f2c14e', '#e4572e', '#f7f3e3'], speed: 30, life: 1.4, r: 1.3, kind: 'chunk', g: 50 });
-      } else if (e.type === 'goatSplat') {
-        const k = e.spray ?? 1, push = Math.max(-40, Math.min(40, (e.vx || 0) * 0.3));
+      } else if (e.type === 'splat') {
+        const m = MESS[e.kind] || MESS.goat;
+        const k = (e.spray ?? 1) * m.size, push = Math.max(-40, Math.min(40, (e.vx || 0) * 0.3));
         if (k > 0) {
-          const blood = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
-          burst(e.x, e.y, Math.round(70 * k), { col: blood, speed: 60 * Math.sqrt(k), up: 50, life: 1.6, r: 0.9, g: 140, kind: 'blood', push });
-          burst(e.x, e.y, Math.round(20 * k), { col: blood, speed: 22, up: 20, life: 0.9, r: 2.2, g: 0, kind: 'smoke', push });
-          fx.stains.push({ x: e.x, r: 5 + 4 * k, life: 14, max: 14 });
+          burst(e.x, e.y, Math.round(70 * k), { col: BLOOD, speed: 60 * Math.sqrt(k), up: 50, life: 1.6, r: 0.9, g: 140, kind: 'blood', push });
+          burst(e.x, e.y, Math.round(20 * k), { col: BLOOD, speed: 22 * Math.sqrt(k), up: 20, life: 0.9, r: 2.2, g: 0, kind: 'smoke', push });
+          fx.stains.push({ x: e.x, r: 4 + 4 * k, life: 14, max: 14 });
         }
-        burst(e.x, e.y, 16, { col: ['#f7f5ef', '#e7e1d3', '#cfc9bd'], speed: 45, up: 40, life: 1.4, r: 0.9, kind: 'chunk', g: 110, push });
-        burst(e.x, e.y, 2, { col: ['#8d8272'], speed: 35, up: 55, life: 2, r: 1.1, kind: 'chunk', g: 110, push });
-        fx.shake = Math.max(fx.shake, 2.5);
-        if (e.by >= 0) fx.texts.push({ x: e.x, y: e.y - 8, text: '+1', col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 1.4 });
+        if (e.kind === 'cow') burst(e.x, e.y, 90, { col: MILK, speed: 80, up: 60, life: 1.8, r: 1, g: 130, kind: 'milk', push });
+        burst(e.x, e.y, Math.round(10 + 10 * m.size), { col: m.bits, speed: 45, up: 40, life: 1.4, r: m.feathers ? 0.7 : 0.9 * Math.sqrt(m.size), kind: 'chunk', g: m.feathers ? 25 : 110, push });
+        fx.shake = Math.max(fx.shake, 1 + 1.5 * m.size);
+        if (e.by >= 0 && KINDS[e.kind]?.points) fx.texts.push({ x: e.x, y: e.y - 8, text: '+1', col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 1.4 });
+      } else if (e.type === 'wound') {
+        burst(e.x, e.y, 14, { col: BLOOD, speed: 30, up: 20, life: 1, r: 0.8, g: 140, kind: 'blood' });
+        if (e.kind === 'cow') burst(e.x, e.y, 20, { col: MILK, speed: 40, up: 30, life: 1.2, r: 0.8, g: 130, kind: 'milk' });
+      } else if (e.type === 'burn' || e.type === 'burnPlane') {
+        burst(e.x, e.y, 24, { col: FLAME, speed: 25, up: 30, life: 0.8, r: 1.2, g: -20 });
+        for (let i = 0; i < 4; i++) puff(e.x, e.y, 'rgba(25,20,20,0.7)', 2.4);
+      } else if (e.type === 'crumble') {
+        burst(e.x, e.y - 2, 22, { col: ['#1b1715', '#2a2420', '#3a322c'], speed: 12, up: 6, life: 1.6, r: 0.8, kind: 'chunk', g: 60 });
+        for (let i = 0; i < 3; i++) puff(e.x + (Math.random() - 0.5) * 4, e.y - 2, 'rgba(30,30,30,0.5)', 2);
+      } else if (e.type === 'fizzle' || e.type === 'hookSnap') {
+        burst(e.x, e.y, 8, { col: ['#fff3b0', '#ffd166'], speed: 25, life: 0.35, r: 0.6, g: 0 });
+      } else if (e.type === 'eagleBlast') {
+        fx.rays.push({ x: e.x, y: e.y, r: e.r, life: 0.7, max: 0.7, spin: Math.random() * 6 });
+        fx.flash = 0.25; fx.flashCol = '255,236,150'; fx.shake = Math.max(fx.shake, 4);
+      } else if (e.type === 'lightning') {
+        sky.addBolt(e);
+        fx.flash = 0.3; fx.flashCol = '235,240,255';
+        if (e.ground) {
+          fx.shake = Math.max(fx.shake, 4);
+          burst(e.x, G - 1, 30, { col: ['#ffffff', '#cfe0ff', '#ffd166'], speed: 50, up: 30, life: 0.6, r: 0.6, g: 80 });
+          fx.stains.push({ x: e.x, r: 6, life: 20, max: 20, col: '#1b1715' });
+        }
+      } else if (e.type === 'singerZapped') {
+        burst(e.x, e.y, 40, { col: ['#ffffff', '#cfe0ff', '#ffd166'], speed: 40, up: 30, life: 0.9, r: 0.6, g: 60 });
+        for (let i = 0; i < 6; i++) puff(e.x, e.y, 'rgba(40,40,45,0.6)', 2.2);
+      } else if (e.type === 'hooked' || e.type === 'fling') {
+        burst(e.x, e.y, 6, { col: ['rgba(180,150,100,0.7)'], speed: 12, up: 6, life: 0.5, r: 1, g: 0, kind: 'smoke' });
       } else if (e.type === 'penalty') {
         fx.texts.push({ x: e.x, y: e.y - 10, text: '-1', col: '#ff6b6b', life: 1.6 });
       } else if (e.type === 'thud') {
@@ -90,17 +140,35 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   }
 
   function stepFx(w, dt) {
+    sky.step(w, dt);
+    for (const a of w.animals || []) {
+      // the cow squirts milk from her udders as she goes, and everywhere when she's flying
+      if (a.kind === 'cow') {
+        const rate = a.state === 'flung' || a.state === 'hooked' ? 60 : a.state === 'in' || a.state === 'out' ? 22 : a.state === 'eat' ? 5 : 0;
+        if (Math.random() < rate * dt * 3) {
+          const air = a.state === 'flung' || a.state === 'hooked';
+          const ang = air ? Math.random() * Math.PI * 2 : Math.PI + (Math.random() - 0.5) * 1.4;
+          const sp = air ? 40 + Math.random() * 40 : 12 + Math.random() * 18;
+          fx.parts.push({ x: a.x + a.dir * 0.6, y: a.y - (air ? 6 : 0.6), vx: Math.cos(ang) * sp * (air ? 1 : a.dir), vy: Math.sin(ang) * sp - 8, life: 1, max: 1, r: 0.45, col: MILK[Math.floor(Math.random() * 3)], g: 120, kind: 'milk', spin: 0 });
+        }
+      }
+      if (a.state === 'burnt' && Math.random() < 0.35) puff(a.x, a.y - 2, 'rgba(30,28,28,0.55)', 1.4);
+      if (a.state === 'flung' && Math.random() < 0.3) puff(a.x, a.y - 2, 'rgba(230,230,230,0.35)', 0.8);
+    }
     for (const p of w.planes) {
-      if (p.state === 'falling' && Math.random() < 0.7) puff(p.x, p.y, 'rgba(35,35,35,0.7)', 2);
+      if (p.burning && p.state === 'falling') {
+        burst(p.x, p.y, 2, { col: FLAME, speed: 10, life: 0.4, r: 1.1, g: -30 });
+        puff(p.x, p.y, 'rgba(20,18,18,0.75)', 2.2);
+      } else if (p.state === 'falling' && Math.random() < 0.7) puff(p.x, p.y, 'rgba(35,35,35,0.7)', 2);
       else if (p.state === 'air' && !p.engine && Math.random() < 0.12) puff(p.x, p.y, 'rgba(90,90,90,0.4)', 1.2);
       else if (p.state === 'air' && p.engine && p.strain > w.cfg.climbLimit * 0.55 && Math.random() < 0.25) puff(p.x - Math.cos(p.a) * 6, p.y + Math.sin(p.a) * 6, 'rgba(70,70,70,0.45)', 1.1);
     }
     for (const q of fx.parts) {
       q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
       if (q.grow) q.r += q.grow * dt;
-      if (q.y > WORLD.groundY && q.kind === 'blood') {
-        // blood that lands soaks into the grass
-        fx.stains.push({ x: q.x, r: q.r * (1 + Math.random()), life: 10, max: 10 });
+      if (q.y > WORLD.groundY && (q.kind === 'blood' || q.kind === 'milk')) {
+        // blood (and milk) that lands soaks into the grass
+        fx.stains.push({ x: q.x, r: q.r * (1 + Math.random()), life: q.kind === 'milk' ? 4 : 10, max: q.kind === 'milk' ? 4 : 10, col: q.kind === 'milk' ? '#f4f6f8' : undefined });
         q.life = 0;
       } else if (q.y > WORLD.groundY && q.kind !== 'smoke') { q.y = WORLD.groundY; q.vy *= -0.3; q.vx *= 0.6; }
     }
@@ -108,6 +176,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const st of fx.stains) st.life -= dt;
     fx.stains = fx.stains.filter((st) => st.life > 0);
     if (fx.stains.length > 300) fx.stains.splice(0, fx.stains.length - 300);
+    fx.rays = fx.rays.filter((r) => (r.life -= dt) > 0);
     for (const t of fx.texts) { t.life -= dt; t.y -= 8 * dt; }
     fx.texts = fx.texts.filter((t) => t.life > 0);
     fx.shake = Math.max(0, fx.shake - dt * 8);
@@ -124,37 +193,48 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, WORLD.w, WORLD.h); ctx.clip();
 
-    // sky
-    const sky = ctx.createLinearGradient(0, 0, 0, WORLD.groundY);
-    sky.addColorStop(0, '#3d7fc9'); sky.addColorStop(0.55, '#8cc3ea'); sky.addColorStop(1, '#f6e4c3');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, WORLD.w, WORLD.groundY);
-    // sun
-    ctx.fillStyle = 'rgba(255,248,220,0.9)';
-    ctx.beginPath(); ctx.arc(262, 44, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,248,220,0.18)';
-    ctx.beginPath(); ctx.arc(262, 44, 16, 0, Math.PI * 2); ctx.fill();
+    // sky: Classic keeps its one sunny afternoon; 2026 SE turns day to night with weather
+    const living = w.cfg.dayNight || w.cfg.weather;
+    let light = { night: 0, dark: 0, depth: 0 };
+    if (living) light = sky.drawBack(ctx, w, frameT);
+    else {
+      const grad = ctx.createLinearGradient(0, 0, 0, G);
+      grad.addColorStop(0, '#3d7fc9'); grad.addColorStop(0.55, '#8cc3ea'); grad.addColorStop(1, '#f6e4c3');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, WORLD.w, G);
+      ctx.fillStyle = 'rgba(255,248,220,0.9)';
+      ctx.beginPath(); ctx.arc(262, 44, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,248,220,0.18)';
+      ctx.beginPath(); ctx.arc(262, 44, 16, 0, Math.PI * 2); ctx.fill();
+    }
 
-    // hills
+    // hills, whitened by settled snow
     hills ||= makeHills();
-    const hillCols = ['#9cc5a1', '#6fa877'];
+    const snowy = Math.min(1, light.depth / 1.5) * 0.75;
+    const hillCols = snowy ? [mixHex('#9cc5a1', '#eef3f6', snowy), mixHex('#6fa877', '#e3eaee', snowy)] : ['#9cc5a1', '#6fa877'];
     hills.forEach((pts, i) => {
       ctx.fillStyle = hillCols[i];
-      ctx.beginPath(); ctx.moveTo(-10, WORLD.groundY);
+      ctx.beginPath(); ctx.moveTo(-10, G);
       for (const [x, y] of pts) ctx.lineTo(x, y);
-      ctx.lineTo(WORLD.w + 10, WORLD.groundY); ctx.closePath(); ctx.fill();
+      ctx.lineTo(WORLD.w + 10, G); ctx.closePath(); ctx.fill();
     });
     // trees along the field edge
     ctx.fillStyle = '#4b8653';
+    const trees = [];
     for (let x = 6; x < WORLD.w; x += 23) {
       if (Math.abs(x - HUT.x) < 26) continue;
       const hgt = 5 + ((x * 7) % 5);
-      ctx.beginPath(); ctx.ellipse(x, WORLD.groundY - hgt * 0.7, 3.2, hgt * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+      trees.push([x, hgt]);
+      ctx.beginPath(); ctx.ellipse(x, G - hgt * 0.7, 3.2, hgt * 0.7, 0, 0, Math.PI * 2); ctx.fill();
     }
 
-    // clouds (behind everything that flies)
+    // clouds (behind everything that flies), fainter at night
+    const cl = Math.round(255 * (1 - light.night * 0.55 - light.dark * 0.35));
+    const cloudCol = living ? `rgba(${cl},${cl},${Math.min(255, cl + 12)},0.85)` : undefined;
+    ctx.globalAlpha = 1 - light.night * 0.4;
     for (const c of w.clouds) {
-      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s); drawCloud(ctx, c.seed); ctx.restore();
+      ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s); drawCloud(ctx, c.seed, cloudCol); ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
     // balloons rise from behind the hangar, so draw them first
     for (const b of w.balloons) {
@@ -163,34 +243,65 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
     // ground
     ctx.fillStyle = '#5c9a45';
-    ctx.fillRect(0, WORLD.groundY, WORLD.w, WORLD.h - WORLD.groundY);
+    ctx.fillRect(0, G, WORLD.w, WORLD.h - G);
     ctx.fillStyle = '#4b833a';
-    ctx.fillRect(0, WORLD.groundY, WORLD.w, 1.2);
+    ctx.fillRect(0, G, WORLD.w, 1.2);
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    for (let x = 4; x < WORLD.w; x += 12) ctx.fillRect(x, WORLD.groundY + 4, 6, 0.8);
+    for (let x = 4; x < WORLD.w; x += 12) ctx.fillRect(x, G + 4, 6, 0.8);
 
-    // blood soaked into the grass
+    // blood (and milk, and scorch marks) soaked into the grass
     for (const st of fx.stains) {
       ctx.globalAlpha = Math.min(1, st.life / st.max * 2) * 0.75;
-      ctx.fillStyle = '#8a0f14';
-      ctx.beginPath(); ctx.ellipse(st.x, WORLD.groundY + 0.6, st.r, Math.max(0.5, st.r * 0.22), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = st.col || '#8a0f14';
+      ctx.beginPath(); ctx.ellipse(st.x, G + 0.6, st.r, Math.max(0.5, st.r * 0.22), 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
     // hangar
-    ctx.save(); ctx.translate(HUT.x, WORLD.groundY); drawHangar(ctx); drawWindsock(ctx, frameT); ctx.restore();
+    ctx.save(); ctx.translate(HUT.x, G); drawHangar(ctx); drawWindsock(ctx, frameT, w.weather ? w.weather.wind : 0); ctx.restore();
+    if (living) { sky.drawSnow(ctx, trees, HUT); sky.shadeLand(ctx, light, hills[0]); }
 
-    // goats
-    for (const g of w.goats || []) {
-      if (g.state === 'dead') continue;
-      const down = g.state === 'graze' && g.hop === 0 ? 1 : 0;
-      const head = (grazing.get(g.id) ?? 0) + (down - (grazing.get(g.id) ?? 0)) * 0.08;
-      grazing.set(g.id, head);
-      ctx.save(); ctx.translate(g.x, WORLD.groundY - g.hop); ctx.scale(g.dir * 1.2, 1.2);
-      drawGoat(ctx, { phase: g.phase, run: g.hop > 0 ? 1 : 0, graze: head });
+    // the eagle, and the rays of its blast
+    for (const e of w.eagles || []) {
+      const flap = e.flapping ? Math.sin(e.phase) : 0.15;
+      const glow = e.state === 'hover' ? 1 - e.t / 1.1 : 0;
+      ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.dir * 1.15, 1.15);
+      drawEagle(ctx, { flap: e.state === 'hover' ? Math.sin(e.phase) : flap, glow });
       ctx.restore();
     }
-    if (grazing.size > 16) for (const id of grazing.keys()) if (!(w.goats || []).some((g) => g.id === id)) grazing.delete(id);
+    for (const r of fx.rays) {
+      const t = 1 - r.life / r.max, n = 20;
+      ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.spin + t * 0.4);
+      ctx.globalAlpha = Math.min(1, r.life / r.max * 1.6);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r.r);
+      g.addColorStop(0, 'rgba(255,250,200,0.9)'); g.addColorStop(0.4, 'rgba(255,220,90,0.5)'); g.addColorStop(1, 'rgba(255,200,60,0)');
+      ctx.fillStyle = g;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, len = r.r * (0.4 + 0.6 * t) * (i % 2 ? 0.75 : 1);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - 0.07) * len, Math.sin(a - 0.07) * len); ctx.lineTo(Math.cos(a + 0.07) * len, Math.sin(a + 0.07) * len); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, r.r * 0.3 * (1 - t), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // animals
+    for (const a of w.animals || []) drawAnimal(a);
+    if (grazing.size > 16) for (const id of grazing.keys()) if (!(w.animals || []).some((g) => g.id === id)) grazing.delete(id);
+
+    // the singer
+    if (w.singer) drawTheSinger(w.singer);
+
+    // hooks on their ropes
+    for (const k of w.hooks || []) {
+      if (!k) continue;
+      const p = w.planes[k.owner];
+      const hx = p.x + wrapDx(p.x, k.x), hy = k.y;
+      for (const dx of [0, -WORLD.w, WORLD.w]) {
+        ctx.strokeStyle = '#6b5233'; ctx.lineWidth = 0.4;
+        ctx.beginPath(); ctx.moveTo(p.x + dx, p.y); ctx.lineTo(hx + dx, hy); ctx.stroke();
+        ctx.save(); ctx.translate(hx + dx, hy); ctx.rotate(Math.atan2(-(hx - p.x), hy - p.y)); drawHook(ctx); ctx.restore();
+      }
+    }
 
     // bullets
     for (const b of w.bullets) {
@@ -220,7 +331,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         // each plane is drawn one way round for good (player 2 mirrored), never flipped
         // mid-flight, so it flies upside down after half a loop, as a real plane would
         if (p.spawn.facing < 0) ctx.scale(1, -1);
-        drawPlane(ctx, col, { prop: props[p.id], engine: p.engine && p.state !== 'falling', throttle: p.throttle, damaged: p.state === 'falling' });
+        drawPlane(ctx, p.burning ? SOOTY : col, { prop: props[p.id], engine: p.engine && p.state !== 'falling', throttle: p.throttle, damaged: p.state === 'falling' });
         ctx.restore();
       }
       // off the top of the screen: a marker with the height
@@ -237,6 +348,12 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     // sparks and debris on top
     for (const q of fx.parts) if (q.kind !== 'smoke') drawPart(q);
 
+    // rain, snow, storm clouds and lightning over everything; a little night over it all
+    if (living) {
+      sky.drawFront(ctx, w, drawCloud);
+      if (light.night > 0.01) { ctx.fillStyle = `rgba(6,12,38,${light.night * 0.18})`; ctx.fillRect(0, 0, WORLD.w, WORLD.h); }
+    }
+
     // +1 / -1 floating up from goats
     ctx.font = '800 7px system-ui, sans-serif'; ctx.textAlign = 'center';
     for (const t of fx.texts) {
@@ -249,8 +366,83 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     // scores along the bottom: player 1 left, player 2 right
     drawHud(w);
 
-    if (fx.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${fx.flash * 2})`; ctx.fillRect(0, 0, WORLD.w, WORLD.h); }
+    if (fx.flash > 0) { ctx.fillStyle = `rgba(${fx.flashCol},${Math.min(0.8, fx.flash * 2)})`; ctx.fillRect(0, 0, WORLD.w, WORLD.h); }
     ctx.restore();
+  }
+
+  function drawAnimal(a) {
+    if (a.state === 'dead') return;
+    const soot = a.state === 'burnt';
+    const flying = a.state === 'flung' || a.state === 'hooked';
+    const cy = KINDS[a.kind].cy;
+    ctx.save();
+    ctx.translate(a.x, a.y - (a.hop || 0));
+    if (flying || a.rot) { ctx.translate(0, -cy); ctx.rotate(a.rot || 0); ctx.translate(0, cy); }
+    const s = a.kind === 'goat' ? 1.2 : 1;
+    ctx.scale((a.dir || 1) * s, s);
+    if (a.kind === 'goat') {
+      const down = a.state === 'graze' && !a.hop ? 1 : 0;
+      const head = (grazing.get(a.id) ?? 0) + (down - (grazing.get(a.id) ?? 0)) * 0.08;
+      grazing.set(a.id, head);
+      drawGoat(ctx, { phase: a.phase, run: a.hop > 0 || flying ? 1 : 0, graze: head, soot });
+    } else if (a.kind === 'chicken') {
+      const mode = flying || a.state === 'panic' ? 'panic' : a.state === 'peck' ? 'peck' : a.state === 'dazed' || soot ? 'idle' : 'walk';
+      drawChicken(ctx, { phase: flying ? a.phase += 0.4 : a.phase, mode, soot });
+    } else if (a.kind === 'chick') drawChick(ctx, { phase: a.phase, soot });
+    else if (a.kind === 'cow') {
+      const mode = a.state === 'eat' ? 'eat' : a.state === 'chew' ? 'chew' : 'walk';
+      drawCow(ctx, { phase: flying ? a.phase += 0.5 : a.phase, mode, soot });
+    }
+    ctx.restore();
+    if (a.state === 'dazed') {
+      // seeing stars
+      const t = performance.now() / 300;
+      ctx.fillStyle = '#ffd166';
+      for (let i = 0; i < 3; i++) {
+        const ang = t + (i * Math.PI * 2) / 3;
+        ctx.beginPath(); ctx.arc(a.x + Math.cos(ang) * 3, a.y - cy * 2 - 2 + Math.sin(ang) * 0.8, 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawTheSinger(s) {
+    const t = s.age;
+    if (s.state !== 'down') {
+      ctx.save(); ctx.translate(s.x, G); ctx.scale(s.dir, 1);
+      drawSinger(ctx, { t, mode: s.state === 'run' ? 'run' : 'sing' });
+      ctx.restore();
+      // notes drift up while she sings
+      if (s.state === 'sing') {
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '700 5px system-ui, sans-serif'; ctx.textAlign = 'center';
+        for (let i = 0; i < 3; i++) {
+          const k = ((t * 0.6 + i / 3) % 1);
+          ctx.globalAlpha = 1 - k;
+          ctx.fillText(i % 2 ? '♪' : '♫', s.x + Math.sin(k * 6 + i) * 6 + (i - 1) * 4, G - 22 - k * 30);
+        }
+        ctx.globalAlpha = 1;
+      }
+      return;
+    }
+    // zapped: her head pops off and rolls away; a moment later she drops the mic and keels over
+    const fall = Math.max(0, Math.min(1, (s.t - 0.5) * 1.6));
+    ctx.save(); ctx.translate(s.x, G); ctx.scale(s.dir, 1);
+    drawSinger(ctx, { t: 0, mode: 'down', head: false, fall: fall * fall });
+    ctx.restore();
+    // the mic on the grass
+    ctx.fillStyle = '#888'; ctx.strokeStyle = '#333'; ctx.lineWidth = 0.45;
+    const mx = s.x + s.dir * 3.5;
+    ctx.beginPath(); ctx.moveTo(mx, G - 0.5); ctx.lineTo(mx + 1.4, G - 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(mx + 1.7, G - 0.9, 0.55, 0, Math.PI * 2); ctx.fill();
+    // the head: up, down, bounce, roll
+    const up = Math.min(s.t, 0.9);
+    let hx = s.x + s.headVx * up, hy = G - 16 - 55 * up + 0.5 * 150 * up * up;
+    if (hy > G - 2) hy = G - 2;
+    if (s.t > 0.9) {
+      const roll = s.t - 0.9, dist = s.headVx * (1 - Math.exp(-roll * 0.8)) / 0.8;
+      hx += dist; hy = G - 2;
+    }
+    const rot = (hx - s.x) / 2;
+    drawSingerHead(ctx, hx, hy, 0, rot);
   }
 
   function drawPart(q) {
