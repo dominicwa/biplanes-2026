@@ -1,7 +1,7 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, classicConfig } from './config.js';
+import { WORLD, modeById } from './config.js';
 import { createWorld, stepWorld, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
@@ -28,8 +28,11 @@ export function start(container, opts = {}) {
   container.appendChild(root);
 
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, ...loadSettings() };
-  const cfg = classicConfig();
+  // the mode's preset, then the player's settings on top
+  const cfg = modeById(settings.mode).config();
   const applySettings = () => {
+    for (const k of Object.keys(cfg)) delete cfg[k];
+    Object.assign(cfg, modeById(settings.mode).config());
     for (const k of ['ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
     if (settings.tuning) Object.assign(cfg, settings.tuning);
     audio.setVolume('master', settings.volMaster);
@@ -108,6 +111,11 @@ export function start(container, opts = {}) {
     onQuit() { newMatch('demo'); screen = 'menu'; menu.show('main'); },
     onSettings() { applySettings(); saveSettings(settings); },
     onTuning() { dev.toggle(true); },
+    onMode(id) {
+      settings.mode = id; applySettings(); saveSettings(settings);
+      dev.refresh();
+      if (screen === 'menu') newMatch('demo');
+    },
     onBlip() { audio.blip(); },
   });
 
@@ -115,7 +123,7 @@ export function start(container, opts = {}) {
     cfg,
     getPlane: () => world && world.planes[0],
     onChange(k, v) { settings.tuning = { ...(settings.tuning || {}), [k]: v }; saveSettings(settings); },
-    onReset() { delete settings.tuning; saveSettings(settings); Object.assign(cfg, classicConfig()); applySettings(); },
+    onReset() { delete settings.tuning; saveSettings(settings); applySettings(); },
   });
   if (/[?&]dev\b/.test(location.search)) dev.toggle(true);
 

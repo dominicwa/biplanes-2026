@@ -144,6 +144,89 @@ export function makeAudio() {
     }
   }
 
+  function panner(x) {
+    const p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+    if (p.pan) p.pan.value = pan(x);
+    p.connect(sfx);
+    return p;
+  }
+
+  /**
+   * A voice through two vowel formants, with a quavering vibrato: goats.
+   * `pitch` is [start, peak, end] Hz over `len` seconds.
+   */
+  function goatVoice(x, { pitch, len, quaver, depth, formants, level, breath }) {
+    const t = ac.currentTime;
+    const out = panner(x);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.06);
+    g.gain.setValueAtTime(level, t + len * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(out);
+    const o = ac.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(pitch[0], t);
+    o.frequency.linearRampToValueAtTime(pitch[1], t + len * 0.25);
+    o.frequency.linearRampToValueAtTime(pitch[2], t + len);
+    // the quaver: wobble both pitch and loudness
+    const lfo = ac.createOscillator(); lfo.frequency.value = quaver;
+    const fm = ac.createGain(); fm.gain.value = pitch[1] * depth;
+    const am = ac.createGain(); am.gain.value = 0.35;
+    const trem = ac.createGain(); trem.gain.value = 0.65;
+    lfo.connect(fm); fm.connect(o.frequency); lfo.connect(am); am.connect(trem.gain);
+    // mouth: closed (m) opening to the vowel
+    const mouth = ac.createBiquadFilter(); mouth.type = 'lowpass';
+    mouth.frequency.setValueAtTime(350, t); mouth.frequency.exponentialRampToValueAtTime(4000, t + 0.12);
+    o.connect(mouth); mouth.connect(trem);
+    for (const [f, q, gain] of formants) {
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+      const fg = ac.createGain(); fg.gain.value = gain;
+      trem.connect(bp); bp.connect(fg); fg.connect(g);
+    }
+    o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
+    if (breath) {
+      // the breathy "hh" at the end
+      const n = noise(); const hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1800; hp.Q.value = 0.8;
+      const ng = ac.createGain();
+      const tb = t + len * 0.7;
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.setValueAtTime(0.0001, tb);
+      ng.gain.exponentialRampToValueAtTime(breath, tb + 0.05); ng.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.15);
+      n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); n.stop(t + len + 0.2);
+    }
+  }
+
+  /** A relaxed "maghh". */
+  function bleat(x) {
+    const f = 230 + Math.random() * 70;
+    goatVoice(x, {
+      pitch: [f * 1.05, f * 1.15, f * 0.9], len: 0.65 + Math.random() * 0.25, quaver: 9 + Math.random() * 4, depth: 0.035,
+      formants: [[750, 5, 1.6], [1250, 7, 1], [2600, 8, 0.4]], level: 0.32, breath: 0.08,
+    });
+  }
+
+  /** A high, horrified scream. */
+  function scream(x) {
+    const f = 900 + Math.random() * 250;
+    goatVoice(x, {
+      pitch: [f * 0.8, f * 1.45, f * 1.05], len: 0.75, quaver: 24, depth: 0.06,
+      formants: [[1100, 4, 1.2], [2400, 5, 1.2], [3600, 6, 0.6]], level: 0.45, breath: 0.15,
+    });
+  }
+
+  /** A wet splat. */
+  function squelch(x) {
+    const t = ac.currentTime;
+    const out = panner(x);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(160, t + 0.22);
+    const g = ac.createGain(); env(g, t, 0.9, 0.003, 0.3);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.4);
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.2);
+    const og = ac.createGain(); env(og, t, 0.6, 0.003, 0.25);
+    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.3);
+  }
+
   function onEvents(events) {
     if (!ac || ac.state !== 'running') return;
     for (const e of events) {
@@ -154,6 +237,9 @@ export function makeAudio() {
       else if (e.type === 'engineCut') sputter(e.x, false);
       else if (e.type === 'engineStart') sputter(e.x, true);
       else if (e.type === 'score') tone([660, 880], 'square', 0.08, 0.08, 0.08);
+      else if (e.type === 'penalty') tone([440, 294], 'square', 0.12, 0.1, 0.08);
+      else if (e.type === 'bleat') bleat(e.x);
+      else if (e.type === 'goatSplat') { scream(e.x); squelch(e.x); }
       else if (e.type === 'win') tone([523, 659, 784, 1046], 'square', 0.16, 0.14, 0.12);
     }
   }

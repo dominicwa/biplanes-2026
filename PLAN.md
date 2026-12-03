@@ -5,18 +5,18 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.1.0: Classic mode** (released, live on GitHub Pages)
+**v0.3.0: 2026 Special Edition**
 
-- [x] Flight model: rotation steps, analog throttle, climb strain, engine cut-out, stall, dive to restart
-- [x] Dogfight rules: single-shot guns, one-hit kills, hangar, balloons, clouds, scores, no ceiling, screen wrap
-- [x] Computer pilot (easy, normal, hard)
-- [x] Vector art and synthesised sound
-- [x] Keyboard, gamepad and touch controls; mobile layout
-- [x] Menus, settings and the tuning panel
+- [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
+- [x] Goats: they prance onto the runways and bleat. Shoot one for a point; hit one on the runway and you both explode, and you lose a point
 
 ## Next
 
-**v0.2.0**
+Whatever comes next for the 2026 Special Edition (see the Backlog).
+
+## Done
+
+**v0.2.0** (released)
 
 - [x] Settings menu tweaks
   - [x] "Match" moved to the top and relabelled "Game length", with "Endless" last in the list (still the default)
@@ -35,10 +35,19 @@ as plans change, and tick them off when they ship.
   - [x] Version shown on the title screen
   - [x] Touch turn buttons are ← / → arrows
 
+**v0.1.0: Classic mode** (released)
+
+- [x] Flight model: rotation steps, analog throttle, climb strain, engine cut-out, stall, dive to restart
+- [x] Dogfight rules: single-shot guns, one-hit kills, hangar, balloons, clouds, scores, no ceiling, screen wrap
+- [x] Computer pilot (easy, normal, hard)
+- [x] Vector art and synthesised sound
+- [x] Keyboard, gamepad and touch controls; mobile layout
+- [x] Menus, settings and the tuning panel
+
 ## Backlog
 
 - Mix file support
-- **2026 mode**
+- **2026 Special Edition**
   - More players
   - More weapons (machine guns, maybe lasers for a "3099" mode), bullets that drop with gravity
   - Power-ups

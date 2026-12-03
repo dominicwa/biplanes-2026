@@ -4,6 +4,7 @@
 import { WORLD } from '../config.js';
 import { makeRng } from './rng.js';
 import { makePlane, placeOnRunway, stepPlane, crash, inHut, HUT, PLANE_RADIUS } from './plane.js';
+import { stepGoats, splat, goatAt, GOAT_RADIUS } from './goats.js';
 
 export const TICK = 1 / 120;
 
@@ -29,6 +30,7 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
+    goats: [], nextGoat: cfg.goats ? rng.range(2, 5) : 0, nextGoatId: 0,
     events: [], winner: -1,
   };
 }
@@ -42,6 +44,14 @@ function score(w, id, pts = 1) {
     w.winner = id;
     w.events.push({ type: 'win', id });
   }
+}
+
+/** A plane that hits a goat loses a point (never below zero). */
+function penalty(w, id) {
+  const p = w.planes[id];
+  if (!p || p.score <= 0) return;
+  p.score -= 1;
+  w.events.push({ type: 'penalty', id, x: p.x, y: Math.min(p.y, WORLD.groundY - 2) });
 }
 
 /** Who gets the point when plane p goes down without being shot. */
@@ -108,6 +118,8 @@ export function stepWorld(w, inputs, dt = TICK) {
     b.vy += cfg.bulletGravity * dt;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (cfg.wrap) b.x = ((b.x % WORLD.w) + WORLD.w) % WORLD.w;
+    const goat = goatAt(w, b.x, b.y, GOAT_RADIUS + 0.5);
+    if (goat) { b.life = 0; splat(w, goat, b.owner, b.vx); score(w, b.owner); continue; }
     if (b.y >= WORLD.groundY || inHut(b.x, b.y)) { b.life = 0; w.events.push({ type: 'thud', x: b.x, y: Math.min(b.y, WORLD.groundY) }); continue; }
     for (const p of w.planes) {
       if (p.id === b.owner || (p.state !== 'air' && p.state !== 'ground')) continue;
@@ -162,6 +174,21 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
   }
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
+
+  // goats: anything that runs into one goes up with it
+  stepGoats(w, dt);
+  for (const p of w.planes) {
+    if (p.state === 'dead' || (p.state === 'ground' && Math.abs(p.vx) <= 3)) continue;
+    const g = goatAt(w, p.x, p.y, PLANE_RADIUS + GOAT_RADIUS - 1);
+    if (g) {
+      splat(w, g, -1, p.vx);
+      const wasShot = p.state === 'falling';
+      crash(p, wasShot ? 'shot' : 'goat', w.events);
+      p.respawnT = cfg.respawnDelay;
+      if (!wasShot) penalty(w, p.id);
+    }
+  }
+  w.goats = w.goats.filter((g) => g.state !== 'dead');
 
   for (const c of w.clouds) {
     c.x += c.v * dt;

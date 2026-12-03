@@ -3,11 +3,12 @@
 
 import { WORLD } from '../config.js';
 import { HUT, pitchOf } from '../sim/plane.js';
-import { drawPlane, drawHangar, drawWindsock, drawBalloon, drawCloud, PLAYER_COLORS } from './shapes.js';
+import { drawPlane, drawHangar, drawWindsock, drawBalloon, drawCloud, drawGoat, PLAYER_COLORS } from './shapes.js';
 
 export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const ctx = canvas.getContext('2d');
-  const fx = { parts: [], shake: 0, flash: 0 };
+  const fx = { parts: [], stains: [], texts: [], shake: 0, flash: 0 };
+  const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
   const props = [];
   let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };
   let hills = null;
@@ -37,7 +38,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = (opts.speed || 30) * (0.3 + Math.random());
       fx.parts.push({
-        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (opts.up || 0), life: (opts.life || 1) * (0.6 + Math.random() * 0.6),
+        x, y, vx: Math.cos(a) * sp + (opts.push || 0), vy: Math.sin(a) * sp - (opts.up || 0), life: (opts.life || 1) * (0.6 + Math.random() * 0.6),
         max: 1, r: (opts.r || 1.2) * (0.6 + Math.random() * 0.8), col: opts.col[Math.floor(Math.random() * opts.col.length)],
         g: opts.g ?? 40, kind: opts.kind || 'dot', spin: Math.random() * 6,
       });
@@ -62,6 +63,20 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         fx.flash = 0.08;
       } else if (e.type === 'pop') {
         burst(e.x, e.y - 3, 18, { col: ['#f2c14e', '#e4572e', '#f7f3e3'], speed: 30, life: 1.4, r: 1.3, kind: 'chunk', g: 50 });
+      } else if (e.type === 'goatSplat') {
+        const k = e.spray ?? 1, push = Math.max(-40, Math.min(40, (e.vx || 0) * 0.3));
+        if (k > 0) {
+          const blood = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
+          burst(e.x, e.y, Math.round(70 * k), { col: blood, speed: 60 * Math.sqrt(k), up: 50, life: 1.6, r: 0.9, g: 140, kind: 'blood', push });
+          burst(e.x, e.y, Math.round(20 * k), { col: blood, speed: 22, up: 20, life: 0.9, r: 2.2, g: 0, kind: 'smoke', push });
+          fx.stains.push({ x: e.x, r: 5 + 4 * k, life: 14, max: 14 });
+        }
+        burst(e.x, e.y, 16, { col: ['#f7f5ef', '#e7e1d3', '#cfc9bd'], speed: 45, up: 40, life: 1.4, r: 0.9, kind: 'chunk', g: 110, push });
+        burst(e.x, e.y, 2, { col: ['#8d8272'], speed: 35, up: 55, life: 2, r: 1.1, kind: 'chunk', g: 110, push });
+        fx.shake = Math.max(fx.shake, 2.5);
+        if (e.by >= 0) fx.texts.push({ x: e.x, y: e.y - 8, text: '+1', col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 1.4 });
+      } else if (e.type === 'penalty') {
+        fx.texts.push({ x: e.x, y: e.y - 10, text: '-1', col: '#ff6b6b', life: 1.6 });
       } else if (e.type === 'thud') {
         burst(e.x, e.y, 4, { col: ['#a0845c', '#7d6a4f'], speed: 14, up: 12, life: 0.5, r: 0.7, g: 60 });
       } else if (e.type === 'engineCut') {
@@ -83,9 +98,18 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const q of fx.parts) {
       q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
       if (q.grow) q.r += q.grow * dt;
-      if (q.y > WORLD.groundY && q.kind !== 'smoke') { q.y = WORLD.groundY; q.vy *= -0.3; q.vx *= 0.6; }
+      if (q.y > WORLD.groundY && q.kind === 'blood') {
+        // blood that lands soaks into the grass
+        fx.stains.push({ x: q.x, r: q.r * (1 + Math.random()), life: 10, max: 10 });
+        q.life = 0;
+      } else if (q.y > WORLD.groundY && q.kind !== 'smoke') { q.y = WORLD.groundY; q.vy *= -0.3; q.vx *= 0.6; }
     }
     fx.parts = fx.parts.filter((q) => q.life > 0);
+    for (const st of fx.stains) st.life -= dt;
+    fx.stains = fx.stains.filter((st) => st.life > 0);
+    if (fx.stains.length > 300) fx.stains.splice(0, fx.stains.length - 300);
+    for (const t of fx.texts) { t.life -= dt; t.y -= 8 * dt; }
+    fx.texts = fx.texts.filter((t) => t.life > 0);
     fx.shake = Math.max(0, fx.shake - dt * 8);
     fx.flash = Math.max(0, fx.flash - dt);
   }
@@ -145,8 +169,28 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     for (let x = 4; x < WORLD.w; x += 12) ctx.fillRect(x, WORLD.groundY + 4, 6, 0.8);
 
+    // blood soaked into the grass
+    for (const st of fx.stains) {
+      ctx.globalAlpha = Math.min(1, st.life / st.max * 2) * 0.75;
+      ctx.fillStyle = '#8a0f14';
+      ctx.beginPath(); ctx.ellipse(st.x, WORLD.groundY + 0.6, st.r, Math.max(0.5, st.r * 0.22), 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     // hangar
     ctx.save(); ctx.translate(HUT.x, WORLD.groundY); drawHangar(ctx); drawWindsock(ctx, frameT); ctx.restore();
+
+    // goats
+    for (const g of w.goats || []) {
+      if (g.state === 'dead') continue;
+      const down = g.state === 'graze' && g.hop === 0 ? 1 : 0;
+      const head = (grazing.get(g.id) ?? 0) + (down - (grazing.get(g.id) ?? 0)) * 0.08;
+      grazing.set(g.id, head);
+      ctx.save(); ctx.translate(g.x, WORLD.groundY - g.hop); ctx.scale(g.dir * 1.2, 1.2);
+      drawGoat(ctx, { phase: g.phase, run: g.hop > 0 ? 1 : 0, graze: head });
+      ctx.restore();
+    }
+    if (grazing.size > 16) for (const id of grazing.keys()) if (!(w.goats || []).some((g) => g.id === id)) grazing.delete(id);
 
     // bullets
     for (const b of w.bullets) {
@@ -192,6 +236,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
     // sparks and debris on top
     for (const q of fx.parts) if (q.kind !== 'smoke') drawPart(q);
+
+    // +1 / -1 floating up from goats
+    ctx.font = '800 7px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const t of fx.texts) {
+      ctx.globalAlpha = Math.min(1, t.life * 1.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillText(t.text, t.x + 0.5, t.y + 0.5);
+      ctx.fillStyle = t.col; ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
 
     // scores along the bottom: player 1 left, player 2 right
     drawHud(w);

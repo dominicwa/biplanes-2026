@@ -194,3 +194,46 @@ export function drawCloud(ctx, seed) {
   }
   ctx.fill();
 }
+
+/**
+ * A little white bearded goat, facing +x, standing on y = 0. `run` (0..1) swings the
+ * legs with `phase`; `graze` (0..1) lowers the head to the grass.
+ */
+export function drawGoat(ctx, { phase = 0, run = 0, graze = 0 } = {}) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // legs: front and back pairs swing against each other when running
+  const swing = Math.sin(phase) * 0.6 * run;
+  ctx.strokeStyle = '#cfc9bd'; ctx.lineWidth = 0.75;
+  const leg = (x, a) => { ctx.beginPath(); ctx.moveTo(x, -3.2); ctx.lineTo(x + Math.sin(a) * 3, -3.2 + Math.cos(a) * 3.2); ctx.stroke(); };
+  leg(-2.1, swing); leg(2.1, -swing);
+  ctx.strokeStyle = '#f4f1ea';
+  leg(-1.4, -swing * 0.8); leg(2.7, swing * 0.8);
+  // body
+  ctx.fillStyle = '#f7f5ef'; ctx.strokeStyle = '#b9b2a4'; ctx.lineWidth = 0.35;
+  ctx.beginPath(); ctx.ellipse(0.2, -4.2, 3.4, 1.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // tail: a perky tuft
+  ctx.beginPath(); ctx.moveTo(-3, -5.2); ctx.quadraticCurveTo(-4.2, -6.6, -3.6, -7); ctx.quadraticCurveTo(-3.4, -6, -2.4, -5.4); ctx.fill(); ctx.stroke();
+  // neck and head, tipped down to graze
+  ctx.save();
+  ctx.translate(2.6 + graze * 0.5, -4.6 + graze * 0.9);
+  ctx.rotate(graze * 1.45 - run * 0.15);
+  ctx.beginPath(); ctx.moveTo(-1.4, 1); ctx.lineTo(-0.6, -0.6); ctx.lineTo(0.2, -1.8); ctx.lineTo(1.6, -1.3); ctx.lineTo(0.9, 1.4); ctx.closePath(); ctx.fill();
+  // horns sweep back
+  ctx.strokeStyle = '#8d8272'; ctx.lineWidth = 0.55;
+  ctx.beginPath(); ctx.moveTo(0.7, -2.4); ctx.quadraticCurveTo(-0.2, -4, -1.2, -3.4); ctx.stroke();
+  // head
+  ctx.fillStyle = '#f7f5ef'; ctx.strokeStyle = '#b9b2a4'; ctx.lineWidth = 0.35;
+  ctx.beginPath(); ctx.moveTo(0.2, -2.6); ctx.quadraticCurveTo(1.6, -3, 2.9, -1.6); ctx.quadraticCurveTo(3.1, -1, 2.5, -0.9); ctx.lineTo(1, -0.9); ctx.quadraticCurveTo(0, -1.3, 0.2, -2.6); ctx.fill(); ctx.stroke();
+  // ear
+  ctx.beginPath(); ctx.moveTo(0.6, -2); ctx.lineTo(-0.7, -1.4); ctx.lineTo(0.5, -1.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // beard
+  ctx.fillStyle = '#e7e1d3';
+  ctx.beginPath(); ctx.moveTo(1.6, -1); ctx.lineTo(2.3, -1); ctx.lineTo(1.7, 0.7); ctx.closePath(); ctx.fill();
+  // eye and nose
+  ctx.fillStyle = '#2b2620';
+  ctx.beginPath(); ctx.arc(1.35, -2.05, 0.28, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c99a8f';
+  ctx.beginPath(); ctx.arc(2.75, -1.35, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}

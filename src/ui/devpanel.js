@@ -113,6 +113,6 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
       `height ${(182 - p.y).toFixed(0).padStart(4)}`;
   }
 
-  return { toggle, update, importValues, get open() { return !el.classList.contains('hidden'); } };
+  return { toggle, update, importValues, refresh: build, get open() { return !el.classList.contains('hidden'); } };
 }
 

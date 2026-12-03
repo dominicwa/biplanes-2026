@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
+import { MODES, modeById } from '../config.js';
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
@@ -35,11 +36,26 @@ export function makeMenu(root, api) {
     return h('label', { class: 'bp-row' }, h('span', {}, label), r);
   };
 
+  // mode carousel: ‹ Classic ›. Left and right anywhere on the title screen cycle it.
+  const cycleMode = (d) => {
+    const i = MODES.indexOf(modeById(settings.mode));
+    api.onMode(MODES[(i + d + MODES.length) % MODES.length].id);
+    const name = box.querySelector('.bp-mode-name');
+    if (name) { name.textContent = modeById(settings.mode).name; box.dataset.mode = settings.mode; }
+  };
+  const carousel = () => {
+    const arrow = (d, label, text) => h('span', { class: 'bp-mode-arrow', role: 'button', 'aria-label': label, onclick: () => { api.onBlip(); cycleMode(d); } }, text);
+    return h('div', { class: 'bp-mode' },
+      arrow(-1, 'Previous mode', '‹'),
+      h('span', { class: 'bp-mode-name', 'aria-live': 'polite' }, modeById(settings.mode).name),
+      arrow(1, 'Next mode', '›'));
+  };
+
   const screens = {
     main: () => [
       h('span', { class: 'bp-version' }, 'v' + VERSION),
       h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
-      h('p', { class: 'bp-sub' }, 'Classic'),
+      carousel(),
       button('1 player vs computer', () => api.onStart('1p'), 'primary'),
       button('2 players', () => api.onStart('2p')),
       button('Watch the computer', () => api.onStart('demo')),
@@ -86,6 +102,7 @@ export function makeMenu(root, api) {
     current = name;
     box.replaceChildren(...screens[name]());
     box.dataset.screen = name;
+    box.dataset.mode = modeById(settings.mode).id;
     overlay.classList.remove('hidden');
     const list = items();
     const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
@@ -107,6 +124,7 @@ export function makeMenu(root, api) {
   }
   const current_ = () => items()[sel];
   function adjust(d) {
+    if (current === 'main') { cycleMode(d); api.onBlip(); return; }
     const el = current_();
     if (el?.tagName === 'SELECT') { el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + d)); el.dispatchEvent(new Event('change')); api.onBlip(); }
     else if (el?.type === 'range') { el.value = +el.value + d * 0.1; el.dispatchEvent(new Event('input')); api.onBlip(); }

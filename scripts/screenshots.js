@@ -39,6 +39,18 @@ async function page(opts) {
   await ctx.close();
 }
 
+// 2026 Special Edition: goats on the runway
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
+  await p.keyboard.press('ArrowRight');
+  await p.getByText('Watch the computer').click();
+  await p.waitForFunction(() => window.biplanes.world.goats.filter((g) => g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
+  await p.waitForTimeout(600);
+  await p.screenshot({ path: out + 'goats.png' });
+  await ctx.close();
+}
+
 // title menu, settings, advanced settings
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });

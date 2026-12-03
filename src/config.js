@@ -47,6 +47,12 @@ export function classicConfig() {
     balloonSpeed: 9,
     balloonHp: 1,
     clouds: 5,
+    goats: false,           // goats wander onto the runways (2026 Special Edition)
+    goatEvery: [5, 12],     // seconds between goats (min, max)
+    goatSpeed: 16,          // running speed, units/s
+    goatGraze: [3, 8],      // seconds a goat stays on the runway (min, max)
+    maxGoats: 3,
+    goatSpray: 1,           // how much of a mess a goat makes (0 = none)
     // Rules
     crashGivesPoint: true,  // crashing on your own gives the other player a point
     targetScore: 10,        // first to this many points wins (0 = play on forever)
@@ -55,6 +61,18 @@ export function classicConfig() {
     aiLevel: 1,             // 0 easy, 1 normal, 2 hard
   };
 }
+
+/** 2026 Special Edition: Classic plus the new features, one at a time. */
+export function seConfig() {
+  return { ...classicConfig(), goats: true };
+}
+
+/** The game modes, in carousel order. Each one is a preset of the numbers above. */
+export const MODES = [
+  { id: 'classic', name: 'Classic', config: classicConfig },
+  { id: 'se', name: '2026 Special Edition', config: seConfig },
+];
+export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
 
 /** Sliders shown in the tuning panel: [key, min, max, step]. */
 export const TUNING = [
@@ -66,4 +84,5 @@ export const TUNING = [
   ['bulletSpeed', 40, 400, 5], ['bulletInherit', 0, 1, 0.05], ['bulletLife', 0.2, 4, 0.1],
   ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
   ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
+  ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
 ];

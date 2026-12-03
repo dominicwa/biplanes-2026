@@ -16,8 +16,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 
 | Path | What |
 |---|---|
-| `src/config.js` | Every gameplay number (the Classic preset) and the list of Advanced settings sliders (`TUNING`) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `rng.js` |
+| `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the list of Advanced settings sliders (`TUNING`) |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `goats.js`, `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
 | `src/render/` | Canvas renderer (`render.js`) and the vector art (`shapes.js`) |
 | `src/audio/synth.js` | Synthesised engines and effects |
@@ -37,12 +37,15 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 3. **Planes never mirror mid-flight.** Each plane is drawn one way round for the whole game
    (player 2 mirrored) and flies upside down after half a loop, so the turn controls never swap.
    Only a plane the right way up (facing its home direction) can land.
-4. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to
+4. **Modes are presets.** A mode is a function in `src/config.js` that returns a full config
+   (`seConfig()` is `classicConfig()` plus its features). New 2026 features go behind a config
+   flag that is off in Classic, so Classic never changes. The chosen mode is `settings.mode`.
+5. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to
    `TUNING` when it's worth tuning by hand.
-5. **Settings are saved in `localStorage`**, wrapped in try/catch (it can be unavailable).
-6. **Keep the bundle self-contained**: no runtime dependencies, no asset files the game has to
+6. **Settings are saved in `localStorage`**, wrapped in try/catch (it can be unavailable).
+7. **Keep the bundle self-contained**: no runtime dependencies, no asset files the game has to
    fetch. Art is drawn in code and sound is synthesised.
-7. **Test on narrow screens and touch** too (phones in landscape; portrait shows a rotate prompt).
+8. **Test on narrow screens and touch** too (phones in landscape; portrait shows a rotate prompt).
 
 ## Repo conventions
 

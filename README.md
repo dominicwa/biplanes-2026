@@ -33,6 +33,13 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 
 ### Game modes
 
+Pick a mode with the arrows under the title:
+
+- **Classic**: the original dogfight.
+- **2026 Special Edition**: Classic, plus new things. So far: goats.
+
+Then play:
+
 - 1 player vs computer
 - 2 players on one keyboard, one tablet or with two gamepads
 - watch the computer fight itself
@@ -42,6 +49,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 - Shoot the other plane down for a point.
 - Crashing into the ground, the hangar or a balloon gives your opponent a point.
 - Balloons can be shot out of the sky.
+- 2026 Special Edition: goats wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
 
 ### Controls
 
@@ -52,7 +60,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 | Fire | Space | Enter | Button A | Button (Right Side) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
-Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
+Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). On the title menu, left and right change the mode.
 
 ### Settings & Advanced Settings
 
@@ -83,8 +91,8 @@ npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 ### Files
 
 ```
-src/config.js       every gameplay number; the Classic preset
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), rng.js
+src/config.js       every gameplay number; the Classic and 2026 Special Edition presets
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), goats.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
 src/render/         canvas renderer and the vector art
 src/audio/synth.js  Web Audio engines and effects

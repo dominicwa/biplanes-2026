@@ -20,7 +20,11 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-version { position: absolute; top: 8px; right: 12px; font-size: 10px; opacity: 0.55; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
 .bp-title { margin: 0; font-size: 40px; font-weight: 900; letter-spacing: -1px; line-height: 1; text-align: center; color: var(--ink); text-shadow: 0 3px 0 rgba(0,0,0,0.3); }
 .bp-title span { display: block; font-size: 18px; letter-spacing: 8px; color: #f2c14e; margin-top: 4px; }
-.bp-sub { margin: 0 0 6px; text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: 3px; opacity: 0.7; }
+.bp-mode { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; user-select: none; -webkit-user-select: none; }
+.bp-mode-name { flex: 1; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; opacity: 0.75; white-space: nowrap; }
+.bp-menu[data-mode=se] .bp-mode-name { color: #f2c14e; opacity: 1; }
+.bp-mode-arrow { display: grid; place-items: center; width: 32px; height: 28px; font-size: 22px; line-height: 1; border-radius: 8px; cursor: pointer; opacity: 0.8; }
+.bp-mode-arrow:hover { background: rgba(255,255,255,0.12); opacity: 1; }
 .bp-menu h2 { margin: 0 0 6px; font-size: 22px; text-align: center; }
 .bp-btn { appearance: none; font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; min-height: 44px; }
 .bp-btn:hover, .bp-btn:focus-visible, .bp-btn.sel { background: rgba(255,255,255,0.16); outline: none; border-color: rgba(246,239,220,0.5); }

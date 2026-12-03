@@ -80,6 +80,12 @@ export function think(pilot, w) {
   if (me.state === 'ground') {
     const towardHut = Math.sign(HUT.x - me.x) === me.facing && Math.abs(HUT.x - me.x) < 70;
     out.turn = sp > cfg.stallSpeed * 0.9 || towardHut ? me.facing : 0;
+    // a goat on the runway ahead: wait a few seconds for it to move, unless we're
+    // already fast enough to hop it
+    const goat = (w.goats || []).some((g) => g.state !== 'dead' && (g.x - me.x) * me.facing > 0 && Math.abs(g.x - me.x) < 70);
+    if (!goat) pilot.goatWait = 0;
+    else if (!pilot.goatWait) pilot.goatWait = w.t;
+    if (goat && sp < cfg.stallSpeed * 0.6 && w.t - pilot.goatWait < 5) out.throttle = 0;
     return out;
   }
 
