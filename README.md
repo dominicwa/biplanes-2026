@@ -7,6 +7,8 @@ A two-player biplane dogfight that runs in a web browser. Inspired by the 1989 C
 
 Players control little biplanes, flying them around the sky whilst shooting at each other. The game's physics are (hopefully) what makes it fun to play. Biplanes mustn't climb too steeply for too long or their engines will cut out. If that happens, pointing the nose down can pick up enough speed until the engine catches to pull up before hitting the ground!
 
+![Two biplanes dogfighting over the hangar](docs/screenshots/gameplay.png)
+
 ## Reviews
 
 **human-452843**
@@ -45,22 +47,20 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 
 | | Keys (P1) | Keys (P2) | Gamepads | Touch |
 |---|---|---|---|---|
-| Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | Up/Down (Left side) |
+| Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A | Button (Right Side) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
 
-### Settings & Flight Tuning
+### Settings & Advanced Settings
 
 A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive.
 
-There's also an advanced "Flight tuning" menu which can be accessed from the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). 
+There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 
-Flight tuning values let you customise deep gameplay values for things like physics and damage. They are saved in the browser cache (so they'll persist but only until you clear that out). If you want to save them permanently, use the `Copy changes` button, paste the JSON data into a file somewhere and save it.
-
-**Note:** currently there is no mechanism to *load* the flight tuning data back into the game so you'd have to do that manually.
+Advanced settings let you customise deep gameplay values for things like physics, rotation steps and damage. They are saved in the browser cache (so they'll persist but only until you clear that out). If you want to save them permanently, use the `Export...` button to save them to a file, and `Import...` to load a file back in.
 
 ### Play Tips
 
@@ -76,6 +76,8 @@ npm run dev        # http://localhost:8080, serves src/ directly, no build step
 npm test           # flight model, rules and computer pilot tests (node:test)
 npm run build      # dist/index.html, one self-contained file
 npm run smoke      # build, play it headless in Chromium, screenshots in shots/ (needs playwright)
+npm run screenshots  # refresh docs/screenshots/ (needs playwright)
+npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 ```
 
 ### Files
@@ -89,6 +91,10 @@ src/audio/synth.js  Web Audio engines and effects
 src/input/          keyboard, gamepad, touch
 src/ui/             menus and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
+docs/screenshots/   screenshots used in this README
+icons/              favicon and home-screen icons, drawn from the game's own plane
+PLAN.md             what's being worked on now, next and later
+AGENTS.md           technical notes and the release checklist
 old/                terrible, earlier C/C++ attempts by a young human, for reference and ridicule only
 ```
 

@@ -41,3 +41,31 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # A GitHub release with a .zip of the game, once per version in package.json.
+  # Bump "version" in package.json to publish a new release.
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run zip
+      - name: Create the release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+          else
+            gh release create "v$VERSION" "dist/biplanes-2026-v$VERSION.zip" \
+              --title "Biplanes 2026 v$VERSION" --target "$GITHUB_SHA" \
+              --notes "Play it at https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ or download the zip and open index.html." --generate-notes
+          fi

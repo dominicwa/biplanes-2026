@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Technical notes for anyone (human or AI agent) working on this repo. Read before changing code.
+Plans and priorities live in [PLAN.md](PLAN.md).
+
+## The shape of the code
+
+- Plain modern JavaScript (ES modules), Canvas 2D, Web Audio and the Gamepad API. No framework,
+  no game engine and no runtime dependencies. esbuild is the only dev dependency.
+- `npm run dev` serves `src/` directly as native ES modules, so there is no build step while
+  developing. `npm run build` bundles everything (CSS and JS inlined) into one self-contained
+  `dist/index.html`.
+- The game mounts with `start(container)` in `src/game.js`, which returns `{ stop }`. It creates
+  no globals (apart from `window.biplanes` in `src/main.js`, a console handle for tuning) and
+  removes its own listeners on `stop()`, so it can be embedded in another page later.
+
+| Path | What |
+|---|---|
+| `src/config.js` | Every gameplay number (the Classic preset) and the list of Advanced settings sliders (`TUNING`) |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `rng.js` |
+| `src/ai/pilot.js` | Computer pilot |
+| `src/render/` | Canvas renderer (`render.js`) and the vector art (`shapes.js`) |
+| `src/audio/synth.js` | Synthesised engines and effects |
+| `src/input/` | Keyboard, gamepad, touch |
+| `src/ui/` | Menus (`menu.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
+| `scripts/` | Build, dev server, zip, icons, smoke test and screenshots |
+| `icons/` | Favicon (inlined by the build), home-screen and manifest icons, drawn from the plane art |
+| `test/` | `node:test` tests of the simulation and the computer pilot |
+
+## Rules that will bite you
+
+1. **The simulation is deterministic.** It runs at a fixed 120 Hz (`TICK`) with a seeded RNG.
+   Never use `Math.random()`, `Date.now()` or wall-clock time inside `src/sim/` or `src/ai/`;
+   use the world's `rng`. Renderer effects and audio may use `Math.random()`.
+2. **Every player and the computer drive the same input record**: `{ turn, throttle, fire }`.
+   The computer pilot never touches physics directly; it predicts by stepping a cloned plane.
+3. **Planes never mirror mid-flight.** Each plane is drawn one way round for the whole game
+   (player 2 mirrored) and flies upside down after half a loop, so the turn controls never swap.
+   Only a plane the right way up (facing its home direction) can land.
+4. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to
+   `TUNING` when it's worth tuning by hand.
+5. **Settings are saved in `localStorage`**, wrapped in try/catch (it can be unavailable).
+6. **Keep the bundle self-contained**: no runtime dependencies, no asset files the game has to
+   fetch. Art is drawn in code and sound is synthesised.
+7. **Test on narrow screens and touch** too (phones in landscape; portrait shows a rotate prompt).
+
+## Repo conventions
+
+- This repo is public. Keep claude.ai links (session or project links) out of files, commit
+  messages and PR descriptions.
+- `README.md` is partly written by hand by the owner. Change only what's needed to keep it
+  accurate, keep its voice, and point out README changes in the PR so they get reviewed.
+
+## Build and test
+
+```sh
+npm install
+npm test             # simulation and computer pilot tests
+npm run build        # dist/index.html
+npm run smoke        # build, play headless in Chromium, screenshots in shots/ (needs playwright)
+npm run screenshots  # refresh docs/screenshots/ (needs playwright)
+npm run zip          # dist/biplanes-2026-v<version>.zip
+npm run icons        # redraw icons/ from the plane art (needs playwright)
+```
+
+Playwright isn't a dependency: use a global install (`NODE_PATH=$(npm root -g) npm run smoke`)
+or install it locally.
+
+## Release checklist
+
+Every push to `main` runs the tests and publishes `dist/` to GitHub Pages
+(`.github/workflows/pages.yml`). A new `version` in `package.json` also creates a GitHub release
+`v<version>` with the zip attached. So, in the release PR:
+
+1. Bump `version` in `package.json` and `VERSION` in `src/version.js` (a test checks they match).
+2. Run `npm test` and `npm run smoke`.
+3. Refresh the screenshots: `npm run screenshots`, then check them and commit `docs/screenshots/`.
+4. Update `README.md`, `PLAN.md` (tick off what shipped) and these notes for anything that changed.
+5. **Ask the owner to review `README.md` specifically** before merging, since they edit it themselves.
+6. Merge. The workflow deploys to Pages and publishes the release zip.

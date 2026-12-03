@@ -1,35 +1,99 @@
-// Flight tuning panel: a slider for every flight number, live readouts of
-// player 1's plane, and a button that copies the values as JSON.
-// Open it with the ` key, from Settings, or by adding ?dev to the URL.
+// Advanced settings: a slider for every flight and gameplay number, live readouts of
+// player 1's plane, and Export / Import of the values as a JSON file.
+// Open it with the ` key, from Settings → Advanced..., or by adding ?dev to the URL.
+// On screens with a mouse it can be dragged around by its title bar.
 
-import { TUNING, classicConfig } from '../config.js';
+import { TUNING } from '../config.js';
 import { pitchOf } from '../sim/plane.js';
 import { h } from './dom.js';
+
+const FILE_NAME = 'biplanes-2026-settings.json';
 
 export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   const readout = h('pre', { class: 'dev-read' });
   const rows = h('div', { class: 'dev-rows' });
+  const note = h('div', { class: 'dev-note', role: 'status' });
   const build = () => {
     rows.replaceChildren(...TUNING.map(([k, min, max, step]) => {
       const val = h('span', { class: 'dev-val' }, String(cfg[k]));
-      const r = h('input', { type: 'range', min, max, step, value: cfg[k] });
+      const r = h('input', { type: 'range', min, max, step, value: cfg[k], id: 'dev-' + k });
       r.addEventListener('input', () => { cfg[k] = +r.value; val.textContent = r.value; onChange(k, +r.value); });
       return h('label', { class: 'dev-row' }, h('span', {}, k), r, val);
     }));
   };
-  const copy = h('button', {
-    onclick: () => {
-      const out = {};
-      const base = classicConfig();
-      for (const [k] of TUNING) if (cfg[k] !== base[k]) out[k] = cfg[k];
-      navigator.clipboard?.writeText(JSON.stringify(out, null, 2)).then(() => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy changes'; }, 1200); }).catch(() => { readout.textContent = JSON.stringify(out); });
-    },
-  }, 'Copy changes');
-  const reset = h('button', { onclick: () => { onReset(); build(); } }, 'Reset');
-  const close = h('button', { onclick: () => toggle(false) }, 'Close');
-  const el = h('div', { class: 'dev hidden' }, h('div', { class: 'dev-head' }, h('b', {}, 'Flight tuning'), copy, reset, close), readout, rows);
+  const say = (text) => { note.textContent = text; clearTimeout(say.t); say.t = setTimeout(() => { note.textContent = ''; }, 4000); };
+
+  /** Values as a file: every advanced value, so a file fully describes a setup. */
+  function exportFile() {
+    const values = {};
+    for (const [k] of TUNING) values[k] = cfg[k];
+    const json = JSON.stringify({ game: 'biplanes-2026', advanced: values }, null, 2);
+    try {
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const a = h('a', { href: url, download: FILE_NAME });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      say(`Saved ${FILE_NAME}`);
+    } catch {
+      navigator.clipboard?.writeText(json).then(() => say('Copied to the clipboard'), () => say('Could not save the file'));
+    }
+  }
+
+  /** Apply values from a file. Accepts an exported file or a plain { key: value } object. */
+  function importValues(data) {
+    const src = data && typeof data === 'object' && data.advanced && typeof data.advanced === 'object' ? data.advanced : data;
+    if (!src || typeof src !== 'object') throw new Error('not a settings file');
+    let n = 0;
+    for (const [k, min, max] of TUNING) {
+      const v = src[k];
+      if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+      cfg[k] = Math.max(min, Math.min(max, v));
+      onChange(k, cfg[k]);
+      n++;
+    }
+    if (!n) throw new Error('no settings found');
+    build();
+    return n;
+  }
+
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'hidden' });
+  fileInput.addEventListener('change', async () => {
+    const f = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (!f) return;
+    try { say(`Imported ${importValues(JSON.parse(await f.text()))} settings from ${f.name}`); }
+    catch (e) { say(`Couldn't import ${f.name}: ${e.message}`); }
+  });
+
+  const btn = (label, onclick) => h('button', { type: 'button', onclick }, label);
+  const title = h('b', { class: 'dev-title' }, 'Advanced settings');
+  const head = h('div', { class: 'dev-head' }, title,
+    btn('Export...', exportFile), btn('Import...', () => fileInput.click()),
+    btn('Reset', () => { onReset(); build(); say('Back to the defaults'); }), btn('Close', () => toggle(false)));
+  const el = h('div', { class: 'dev hidden', role: 'dialog', 'aria-label': 'Advanced settings' }, head, note, readout, rows, fileInput);
   root.appendChild(el);
   build();
+
+  // drag by the title bar with a mouse or pen (touch screens keep it fixed)
+  let drag = null;
+  head.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || e.target.closest('button')) return;
+    const r = el.getBoundingClientRect(), pr = root.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pr, w: r.width, h: r.height };
+    head.setPointerCapture?.(e.pointerId);
+    el.classList.add('dragging');
+    e.preventDefault();
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const { pr, dx, dy, w, h: hgt } = drag;
+    const x = Math.max(0, Math.min(pr.width - w, e.clientX - pr.left - dx));
+    const y = Math.max(0, Math.min(pr.height - Math.min(hgt, 40), e.clientY - pr.top - dy));
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  });
+  const endDrag = () => { drag = null; el.classList.remove('dragging'); };
+  head.addEventListener('pointerup', endDrag);
+  head.addEventListener('pointercancel', endDrag);
 
   function toggle(on) {
     const show = on ?? el.classList.contains('hidden');
@@ -49,5 +113,6 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
       `height ${(182 - p.y).toFixed(0).padStart(4)}`;
   }
 
-  return { toggle, update };
+  return { toggle, update, importValues, get open() { return !el.classList.contains('hidden'); } };
 }
+
