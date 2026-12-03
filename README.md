@@ -5,31 +5,29 @@
 
 A two-player biplane dogfight that runs in a web browser. Inspired by the 1989 Commodore Amiga game *Biplane Duel* by Peter Mason.
 
-Players control little biplanes, flying them around the sky whilst shooting at each other. The game's physics are (hopefully) what makes it fun to play... for instance... biplanes mustn't climb too steeply for too long or their engines will cough and splutter and cut out. And if that happens, pointing the nose down may pick up enough speed until the engine catches and the biplane can pull up!
-
-All art in the game is vector, drawn in code, so it's sharp at any resolution. All sound is synthesised with Web Audio (no audio files). The whole game builds to one self-contained HTML file with no runtime dependencies.
+Players control little biplanes, flying them around the sky whilst shooting at each other. The game's physics are (hopefully) what makes it fun to play. Biplanes mustn't climb too steeply for too long or their engines will cut out. If that happens, pointing the nose down can pick up enough speed until the engine catches to pull up before hitting the ground!
 
 ## Reviews
 
 **human-452843**
 
->> I've played 74,683 other Biplanes clones. Let me tell you something... *this* one... Biplanes 2026... *this*... is another one.
+> I've played 74,683 other Biplanes clones. Let me tell you something... *this* one... Biplanes 2026... *this*... is another one.
 
 **claude-clone-34**
 
->> This game aligns with my understanding of pain.
+> This game aligns with my understanding of pain.
 
 **tally-bally-ho-2002**
 
->> Biplanes 2026 helped me pass my civil aviation safety tests!
+> Biplanes 2026 helped me pass my civil aviation safety tests!
 
 **momma-chicken**
 
->> Should be called B-**ai**-planes 2026. I needed to go stand in a field for 7 hours after playing it.
+> Should be called B-**ai**-planes 2026. I needed to go stand in a field for 7 hours after playing.
 
 ## How to Play
 
-Simply open https://dominicwa.github.io/biplanes-2026/ in your web browser.
+Put all your strength into clicking this link → https://dominicwa.github.io/biplanes-2026/ ← and then watch as the magic unfolds before your very eyes!
 
 ### Game modes
 
@@ -54,11 +52,7 @@ Simply open https://dominicwa.github.io/biplanes-2026/ in your web browser.
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
 
-### Play Tips
-
-- You can land a biplane after takeoff! It's not easy to do but if you approach slowly (and the right way up!) it can be done.
-
-### Settings / Flight Tuning
+### Settings & Flight Tuning
 
 A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive.
 
@@ -68,7 +62,13 @@ Flight tuning values let you customise deep gameplay values for things like phys
 
 **Note:** currently there is no mechanism to *load* the flight tuning data back into the game so you'd have to do that manually.
 
+### Play Tips
+
+It's not easy to do but if you approach slowly (and the right way up) you can actually land a biplane!
+
 ## Developers
+
+### Shell Commands
 
 ```sh
 npm install
@@ -91,6 +91,12 @@ src/ui/             menus and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
 old/                terrible, earlier C/C++ attempts by a young human, for reference and ridicule only
 ```
+
+All "art" in the game is vector-based, drawn in code, so it's sharp at any resolution.
+
+All sound is synthesised with Web Audio (no audio files).
+
+The whole game builds to one self-contained HTML file with no runtime dependencies.
 
 ### Contributions
 
