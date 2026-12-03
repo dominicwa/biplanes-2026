@@ -2,8 +2,7 @@
 
 import { h } from './dom.js';
 
-const ROTATION = [[16, '16 steps (classic)'], [8, '8 steps'], [32, '32 steps'], [0, 'Smooth']];
-const TARGET = [[0, 'Endless'], [5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15']];
+const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
 export function makeMenu(root, api) {
@@ -50,15 +49,14 @@ export function makeMenu(root, api) {
     ],
     settings: () => [
       h('h2', {}, 'Settings'),
-      select('Rotation', 'rotationSteps', ROTATION, 16),
-      select('Match', 'targetScore', TARGET, 0),
-      select('Computer pilot', 'aiLevel', LEVEL, 1),
+      select('Game length', 'targetScore', TARGET, 0),
+      select('Computer skill level', 'aiLevel', LEVEL, 1),
       toggle('Ceiling', 'ceiling', false),
       toggle('Balloons', 'balloons', true),
       slider('Volume', 'volMaster'),
       slider('Engines', 'volEngine'),
       slider('Effects', 'volSfx'),
-      h('div', { class: 'bp-split' }, button('Flight tuning', () => api.onTuning()), button('Back', back)),
+      h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
     ],
     controls: () => [
       h('h2', {}, 'Controls'),
@@ -119,7 +117,7 @@ export function makeMenu(root, api) {
 
   box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
   const onKey = (e) => {
-    if (!visible()) return;
+    if (!visible() || e.target?.closest?.('.dev')) return;
     const k = e.code;
     if (k === 'Escape' && current === 'pause') return; // the game resumes
     const act = {

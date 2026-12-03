@@ -30,7 +30,7 @@ export function start(container, opts = {}) {
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, ...loadSettings() };
   const cfg = classicConfig();
   const applySettings = () => {
-    for (const k of ['rotationSteps', 'ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
+    for (const k of ['ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
     if (settings.tuning) Object.assign(cfg, settings.tuning);
     audio.setVolume('master', settings.volMaster);
     audio.setVolume('engine', settings.volEngine);

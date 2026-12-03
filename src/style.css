@@ -71,8 +71,11 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 
 /* tuning panel */
 .dev { position: absolute; top: 8px; left: 8px; width: min(340px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; background: rgba(10,20,30,0.9); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px; z-index: 10; }
-.dev-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.dev-head b { flex: 1; }
+.dev-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -10px -10px 6px; padding: 10px 10px 6px; }
+@media (pointer: fine) { .dev-head { cursor: move; } .dev.dragging { opacity: 0.92; user-select: none; } }
+.dev-note { min-height: 0; color: #f2c14e; margin-bottom: 4px; }
+.dev-note:empty { display: none; }
+.dev-head b { flex: 1 1 100%; font-size: 13px; }
 .dev-head button { font: inherit; font-size: 12px; color: var(--ink); background: rgba(255,255,255,0.1); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
 .dev-read { margin: 0 0 8px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #9fe0a8; }
 .dev-row { display: grid; grid-template-columns: 110px 1fr 54px; gap: 6px; align-items: center; }
