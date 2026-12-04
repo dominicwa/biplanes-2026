@@ -50,6 +50,7 @@ export function classicConfig() {
     poop: false,            // a near miss scares the poop out of an animal
     poopMargin: 9,          // how close (units, edge to edge) a plane must pass to count as a near miss
     poopMin: 0.6,           // poops smaller than this don't happen
+    poopChance: 1 / 3,      // the chance a near miss does it at all
     poopLife: 12,           // seconds a poop stays...
     poopLifePerSize: 5,     // ...plus this many per unit of size
     clouds: 5,

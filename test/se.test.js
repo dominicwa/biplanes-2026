@@ -460,7 +460,7 @@ test('the 2026 SE title screen starts in the middle of things', () => {
 
 test('a near miss scares the poop out of an animal: the closer the miss and the bigger the animal, the bigger the poop', () => {
   const pass = (kind, gap, extra = {}) => {
-    const w = createWorld(se(), { seed: 2 });
+    const w = createWorld(se({ poopChance: 1 }), { seed: 2 });
     w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
     const a = put(w, 70, kind, extra); // out on the runway, clear of the hangar
     const cy = WORLD.groundY - ({ goat: 4.5, cow: 8, chicken: 2.6, chick: 1.4 })[kind] * (extra.size || 1);
@@ -487,6 +487,14 @@ test('a near miss scares the poop out of an animal: the closer the miss and the 
   // Classic: nothing
   const w = createWorld(classicConfig(), { seed: 2 });
   assert.equal(w.cfg.poop, false);
+  // and only about one near miss in three does it
+  let n = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const ww = createWorld(se(), { seed });
+    put(ww, 70, 'goat');
+    for (let x = 10; x < 130; x += 0.5) { Object.assign(ww.planes[0], { state: 'air', x, y: WORLD.groundY - 4.5 - 4.5 - 4 - 1, vx: 60, vy: 0, a: 0, engine: true }); ww.planes[1].state = 'dead'; ww.planes[1].respawnT = 1e9; stepWorld(ww, [level, idle], TICK); n += ww.events.filter((e) => e.type === 'poop').length; }
+  }
+  assert.ok(n >= 4 && n <= 18, `${n} poops from 30 near misses`);
 });
 
 test('Barbara\'s head rolls away, and a hook can scoop it up and throw it', async () => {

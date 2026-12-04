@@ -2,7 +2,7 @@
 // it scares the poop out of it. The size of the poop is the size of the animal times how
 // narrow the miss was: a chick that a plane missed by a mile leaves nothing, a huge chicken
 // that a wheel nearly clipped leaves a monument. Big ones stay longer. In the snow they get
-// a white cap (the renderer adds the steam).
+// a white cap (the renderer adds the steam). Not every near miss does it: see poopChance.
 
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS } from './plane.js';
@@ -52,11 +52,11 @@ export function stepPoops(w, dt) {
         // it's gone by, and missed: out it comes
         const amt = poopSize(a, a.miss, cfg.poopMargin);
         a.miss = null;
-        if (amt >= cfg.poopMin && !a.poopCool) {
+        if (amt >= cfg.poopMin && !a.poopCool && w.rng() < cfg.poopChance) {
           a.poopCool = 1.5;
           const x = Math.max(2, Math.min(WORLD.w - 2, a.x - (a.dir || 1) * KINDS[a.kind].r * size(a) * 0.7));
           w.poops.push({ id: w.nextAnimalId++, x, amt, t: cfg.poopLife + amt * cfg.poopLifePerSize, snow: 0 });
-          w.events.push({ type: 'poop', x, y: G - 1, amt, kind: a.kind, id: a.id });
+          w.events.push({ type: 'poop', x, y: G - 1, amt, big: KINDS[a.kind].r * size(a), kind: a.kind, id: a.id });
         }
       }
     }

@@ -32,7 +32,7 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     const flyers = winner >= 0 ? [winner] : w.planes.map((p) => p.id);
     st = {
       w, t: 0, winner, booms, parts: [], puffs: [], flash: 0, shake: 0, flyers, unlocked: false, sounds: {},
-      awards: info.awards ? awards(w) : null,
+      awards: info.awards ? awards(w) : null, floor: info.floor,
       engraving: ['goat', 'chicken', 'cow', 'eagle', 'barbara'][Math.floor(Math.random() * 5)],
       final: w.planes.map((p) => p.score), log: w.scoreLog || [], names: w.planes.map((p) => `PLAYER ${p.id + 1}`),
     };
@@ -139,7 +139,9 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
       bd.addColorStop(0, '#1c3043'); bd.addColorStop(1, '#0c1722');
       ctx.fillStyle = bd; ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      scoreboard(s);
+      // where the buttons start, in world units, so the scoreboard fits above them
+      const px = s.floor ? s.floor() : null;
+      scoreboard(s, px != null ? (px * dpr - oy) / sc - 3 : 172);
       ctx.restore();
     }
     // fireworks
@@ -186,33 +188,48 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     ctx.fillStyle = col; ctx.fillText(str, x, y);
   }
 
-  function scoreboard(s) {
+  function scoreboard(s, floor = 172) {
     const col = (id) => PLAYER_COLORS[id % PLAYER_COLORS.length].wing;
-    const top = s.awards ? 2 : 22;
-    // who won, beside the trophy
-    const title = s.winner >= 0 ? `${s.names[s.winner]} WON!` : "IT'S A DRAW!";
-    trophy(s, 100, top + 26);
-    text(title, 190, top + 22, 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
-    // the final score
-    ctx.font = '900 13px system-ui, sans-serif';
-    const parts = s.final.map(String);
-    const wid = parts.map((p) => ctx.measureText(p).width);
-    const sep = ' – ';
-    const sepW = ctx.measureText(sep).width;
-    let x = 190 - (wid.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2;
-    parts.forEach((p, i) => {
-      text(p, x, top + 40, 13, col(i), 'left', 900); x += wid[i];
-      if (i < parts.length - 1) { text(sep, x, top + 40, 13, '#f6efdc', 'left', 900); x += sepW; }
-    });
-    // the graph, in the middle (its SCORE label hangs off the left)
-    const gw = 132;
-    graph(s, WORLD.w / 2 - gw / 2 + 6, top + 50, gw, s.awards ? 29 : 70);
-    if (!s.awards || !s.awards.length) return;
-    spaced('SPECIAL ACHIEVEMENTS', WORLD.w / 2, top + 95, 5, '#f2c14e');
-    const n = s.awards.length, step = Math.min(78, (WORLD.w - 16) / n);
-    // the names sit on the same line, however many lines their titles take
-    const lines = Math.max(...s.awards.map((a) => Math.round((wrapped(a.title, 0, 0, step - 8, 5, '', 800, 5.8, false)) / 5.8)));
-    s.awards.forEach((a, i) => award(a, WORLD.w / 2 + (i - (n - 1) / 2) * step, top + 110, step - 8, lines));
+    const gw = 132, gx = WORLD.w / 2 - gw / 2 + 6;
+    // the title block (trophy, who won, the score) is 34 tall, from top + 9
+    const titleBlock = (top) => {
+      const title = s.winner >= 0 ? `${s.names[s.winner]} WON!` : "IT'S A DRAW!";
+      trophy(s, 100, top + 26);
+      text(title, 190, top + 22, 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
+      ctx.font = '900 13px system-ui, sans-serif';
+      const parts = s.final.map(String);
+      const wid = parts.map((p) => ctx.measureText(p).width);
+      const sep = ' – ';
+      const sepW = ctx.measureText(sep).width;
+      let x = 190 - (wid.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2;
+      parts.forEach((p, i) => {
+        text(p, x, top + 40, 13, col(i), 'left', 900); x += wid[i];
+        if (i < parts.length - 1) { text(sep, x, top + 40, 13, '#f6efdc', 'left', 900); x += sepW; }
+      });
+    };
+    if (!s.awards || !s.awards.length) {
+      titleBlock(22);
+      graph(s, gx, 72, gw, 70);
+      return;
+    }
+    // With achievements the page is full. Measure each block, then share out the room left
+    // above the buttons (`floor`) so the gaps between the blocks, and above the top one,
+    // are all the same.
+    const n = s.awards.length, step = Math.min(78, (WORLD.w - 16) / n), cw = step - 8;
+    const linesOf = (str, size, lh) => Math.round(wrapped(str, 0, 0, cw, size, '', 800, lh, false) / lh);
+    const titleLines = Math.max(...s.awards.map((a) => linesOf(a.title, 5, 5.8)));
+    const noteLines = Math.max(...s.awards.map((a) => (a.vs ? 1 : linesOf(a.note || '', 4, 4.8))));
+    const gh = 24;
+    const titleH = 34, graphH = gh + 6;
+    // heading (4), a little gap (8), the badge (22), then its words
+    const achH = 4 + 8 + 22 + 6 + titleLines * 5.8 + 8.6 + noteLines * 4.8 - 2;
+    const gap = Math.max(4, Math.min(18, (floor - titleH - graphH - achH) / 4));
+    let y = gap;
+    titleBlock(y - 9); y += titleH + gap;
+    graph(s, gx, y, gw, gh); y += graphH + gap;
+    spaced('SPECIAL ACHIEVEMENTS', WORLD.w / 2, y + 4, 5, '#f2c14e');
+    const cy = y + 4 + 8 + 11;
+    s.awards.forEach((a, i) => award(a, WORLD.w / 2 + (i - (n - 1) / 2) * step, cy, cw, titleLines));
   }
 
   /** Letter-spaced capitals, centred. */
@@ -326,7 +343,7 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     ctx.restore();
     // its name, who won it, and the details
     const mine = Math.round(wrapped(a.title, 0, 0, w, 5, '', 800, 5.8, false) / 5.8);
-    let ty = wrapped(a.title, x, y + 24 + (lines - mine) * 5.8, w, 5, '#f2c14e', 800, 5.8);
+    let ty = wrapped(a.title, x, y + 21 + (lines - mine) * 5.8, w, 5, '#f2c14e', 800, 5.8);
     text(a.who, x, ty + 2.2, 6, a.col, 'center', 900);
     ty += 8.6;
     if (a.vs) {

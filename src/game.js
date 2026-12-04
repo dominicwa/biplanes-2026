@@ -162,7 +162,11 @@ export function start(container, opts = {}) {
   function gameOver() {
     screen = 'over';
     audio.silence(); audio.unlock();
-    finale.start(world, { awards: modeById(settings.mode).id === 'se' });
+    finale.start(world, {
+      awards: modeById(settings.mode).id === 'se',
+      // the top of the Play Again buttons, so the scoreboard fits above them
+      floor: () => { const b = root.querySelector('.bp-menu[data-screen=over]'); return b ? b.getBoundingClientRect().top - root.getBoundingClientRect().top : null; },
+    });
     menu.show('over');
     menu.lock(true);
   }
