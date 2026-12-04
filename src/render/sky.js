@@ -203,6 +203,6 @@ export function makeSky() {
   }
 
   /** Is (x, y) on the sun or the moon, as last drawn? */
-  const bodyAt = (x, y) => bodies.some(([bx, by, r]) => Math.hypot(x - bx, y - by) < r);
+  const bodyAt = (x, y, k = 1) => bodies.some(([bx, by, r]) => Math.hypot(x - bx, y - by) < r * k);
   return { step, addBolt, drawBack, shadeLand, drawSnow, drawFront, bodyAt, get depth() { return st.depth; } };
 }

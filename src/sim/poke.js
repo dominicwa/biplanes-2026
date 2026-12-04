@@ -33,7 +33,7 @@ export function applyPokes(w, dt) {
       if (cfg.dayNight && !w.dayRush) { w.dayRush = cfg.dayLength / 2; w.events.push({ type: 'timeRush' }); }
     } else if (pk.type === 'down') {
       w.pointer = { x: pk.x, y: pk.y, vx: 0, vy: 0, lx: pk.x, ly: pk.y };
-      click(w, pk.x, pk.y);
+      click(w, pk.x, pk.y, pk.touch ? 1.7 : 1);
     } else if (pk.type === 'move' && w.pointer) {
       w.pointer.x = pk.x; w.pointer.y = pk.y;
     } else if (pk.type === 'up') w.pointer = null;
@@ -59,26 +59,27 @@ export function applyPokes(w, dt) {
   w.eggs = w.eggs.filter((e) => !e.gone);
 }
 
-function click(w, x, y) {
+// `k` widens what counts as a hit, for a fingertip
+function click(w, x, y, k = 1) {
   const { cfg } = w;
-  const plane = w.planes.find((p) => p.state === 'air' && near(p.x, p.y, x, y, 9));
+  const plane = w.planes.find((p) => p.state === 'air' && near(p.x, p.y, x, y, 9 * k));
   if (plane) {
     if (plane.engine) { plane.engine = false; w.events.push({ type: 'engineCut', id: plane.id, x: plane.x, y: plane.y }); }
     return;
   }
-  const eagle = w.eagles.find((e) => eagleAlive(e) && near(e.x, e.y, x, y, 12));
+  const eagle = w.eagles.find((e) => eagleAlive(e) && near(e.x, e.y, x, y, 12 * k));
   if (eagle) {
     w.eggs.push({ x: eagle.x, y: eagle.y + 3, vx: (eagle.state === 'fly' ? eagle.dir * cfg.eagleSpeed : 0) * 0.6, vy: 0 });
     w.events.push({ type: 'eggDrop', x: eagle.x, y: eagle.y });
     return;
   }
-  const balloon = w.balloons.find((b) => b.hp > 0 && !b.rocket && near(b.x, b.y - 4, x, y, 10));
+  const balloon = w.balloons.find((b) => b.hp > 0 && !b.rocket && near(b.x, b.y - 4, x, y, 10 * k));
   if (balloon) {
     balloon.rocket = true; balloon.vy = -cfg.balloonSpeed;
     w.events.push({ type: 'balloonRocket', x: balloon.x, y: balloon.y });
     return;
   }
-  const a = animalAt(w, x, y, 3, (b) => CALM.has(b.state));
+  const a = animalAt(w, x, y, 3 * k, (b) => CALM.has(b.state));
   if (a) {
     if (a.kind === 'goat') {
       Object.assign(a, { state: 'dance', t: 2.6, hop: 0, step: 0 });

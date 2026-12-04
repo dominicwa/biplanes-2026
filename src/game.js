@@ -167,18 +167,25 @@ export function start(container, opts = {}) {
     menu.lock(true);
   }
 
-  // No Players: the mouse can poke at things (the world does what a poke means)
+  // No Players: the mouse or a finger can poke at things (the world does what a poke means).
+  // One pointer at a time, so a second finger doesn't yank the hook about.
+  let poker = null;
   const poke = (e, type) => {
-    if (screen !== 'play' || mode !== 'demo' || e.pointerType === 'touch') return;
+    if (screen !== 'play' || mode !== 'demo') return;
+    if (type === 'down') { if (poker !== null && e.pointerType === 'touch') return; poker = e.pointerId; }
+    else if (e.pointerId !== poker) return;
+    if (type === 'up') poker = null;
     const r = canvas.getBoundingClientRect();
     const [x, y] = renderer.toWorld(e.clientX - r.left, e.clientY - r.top);
-    if (type === 'down' && renderer.skyBodyAt(x, y)) { world.pokes.push({ type: 'time' }); return; }
+    const touch = e.pointerType === 'touch';
+    if (type === 'down' && renderer.skyBodyAt(x, y, touch ? 1.5 : 1)) { world.pokes.push({ type: 'time' }); return; }
     if (type !== 'down' && !world.pointer) return;
-    world.pokes.push({ type, x, y });
+    world.pokes.push(touch ? { type, x, y, touch } : { type, x, y });
   };
   const onDown = (e) => poke(e, 'down');
   const onMove = (e) => poke(e, 'move');
   const onUp = (e) => poke(e, 'up');
+  window.addEventListener('pointercancel', onUp);
   canvas.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
@@ -259,6 +266,7 @@ export function start(container, opts = {}) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       document.removeEventListener('visibilitychange', onVis);
       root.remove();
     },

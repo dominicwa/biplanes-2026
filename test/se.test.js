@@ -427,6 +427,14 @@ test('No Players: clicks cut engines, set balloons off, send cows running, make 
   assert.ok(Math.abs(((timeOfDay(w) - day + 1) % 1) - 0.5) < 0.05, `day moved ${timeOfDay(w) - day}`);
 });
 
+test('No Players: a fingertip reaches a little further than the mouse', () => {
+  const w = createWorld(se(), { seed: 1 });
+  const p = fly(w, 60, 60, 60);
+  const tap = (touch) => { w.pokes.push({ type: 'down', x: p.x + 12, y: p.y, touch }, { type: 'up' }); stepWorld(w, [level, idle], TICK); };
+  tap(false); assert.equal(p.engine, true);
+  tap(true); assert.equal(p.engine, false);
+});
+
 test('No Players: a hook on the mouse picks up an animal and throws it when let go', () => {
   const w = createWorld(se(), { seed: 1 });
   w.planes.forEach((q) => { q.state = 'dead'; q.respawnT = 1e9; });

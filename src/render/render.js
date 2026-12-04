@@ -640,7 +640,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     return [(view.ox + x * view.s) / dpr, (view.oy + y * view.s) / dpr];
   };
 
-  return { resize, draw, onEvents, stepFx, toScreen, toWorld, skyBodyAt: (x, y) => sky.bodyAt(x, y), fx, get view() { return view; } };
+  return { resize, draw, onEvents, stepFx, toScreen, toWorld, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
 }
 
 /** A secondary weapon's little picture, centred on (x, y), about 6 units across at scale 1. */
