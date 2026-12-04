@@ -29,7 +29,9 @@ as plans change, and tick them off when they ship.
 - [x] Touch buttons bigger; the weapon button shows the weapon, with arrows either side
 - [x] No Players: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
 - [x] Balloon burners flare now and then (2026 SE)
-- [x] The end of the game: everything explodes in colour, a giant biplane fills the screen with smoke, a giant eagle blows it away to show the scoreboard (trophy, score, a graph of the score, awards); End Game in the pause menu
+- [x] The end of the game: everything explodes in colour, a giant biplane fills the screen with smoke, a giant eagle blows it away to show the scoreboard (trophy, score, a graph of the score, up to four ribbon-badge special achievements); End Game in the pause menu
+- [x] Near misses scare the poop out of animals (sized by the animal and how close the miss was; snow-capped and steaming in winter)
+- [x] The hook can scoop up Barbara's fallen head
 - [x] Barbara in the README
 - [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
 - [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles

@@ -457,3 +457,89 @@ test('the 2026 SE title screen starts in the middle of things', () => {
   assert.ok(w.animals.length >= 5);
   assert.ok(['rain', 'snow'].includes(w.weather.kind));
 });
+
+test('a near miss scares the poop out of an animal: the closer the miss and the bigger the animal, the bigger the poop', () => {
+  const pass = (kind, gap, extra = {}) => {
+    const w = createWorld(se(), { seed: 2 });
+    w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+    const a = put(w, 70, kind, extra); // out on the runway, clear of the hangar
+    const cy = WORLD.groundY - ({ goat: 4.5, cow: 8, chicken: 2.6, chick: 1.4 })[kind] * (extra.size || 1);
+    const r = ({ goat: 4.5, cow: 8, chicken: 2.6, chick: 1.5 })[kind] * (extra.size || 1);
+    const p = w.planes[0];
+    let poops = [];
+    for (let x = 10; x < 130; x += 0.5) {
+      Object.assign(p, { state: 'air', x, y: cy - r - 4 - gap, vx: 60, vy: 0, a: 0, engine: true });
+      stepWorld(w, [level, idle], TICK);
+      poops = poops.concat(w.events.filter((e) => e.type === 'poop'));
+    }
+    return { poops, a, w };
+  };
+  const close = pass('goat', 1), far = pass('goat', 6), miles = pass('goat', 20);
+  assert.equal(close.poops.length, 1);
+  assert.equal(far.poops.length, 1);
+  assert.equal(miles.poops.length, 0);
+  assert.ok(close.poops[0].amt > far.poops[0].amt * 2, `${close.poops[0].amt} vs ${far.poops[0].amt}`);
+  assert.equal(close.w.poops.length, 1);
+  const cow = pass('cow', 1), chick = pass('chick', 1);
+  assert.ok(cow.poops[0].amt > close.poops[0].amt && close.poops[0].amt > (chick.poops[0]?.amt ?? 0));
+  // a big poop stays longer
+  assert.ok(cow.w.poops[0].t > close.w.poops[0].t);
+  // Classic: nothing
+  const w = createWorld(classicConfig(), { seed: 2 });
+  assert.equal(w.cfg.poop, false);
+});
+
+test('Barbara\'s head rolls away, and a hook can scoop it up and throw it', async () => {
+  const { zapSinger } = await import('../src/sim/weather.js');
+  const w = createWorld(se({ weather: true }), { seed: 1 });
+  w.planes.forEach((q) => { q.state = 'dead'; q.respawnT = 1e9; });
+  w.weather.kind = 'clear'; w.weather.t = 999;
+  w.singer = { x: 150, y: WORLD.groundY, dir: 1, tx: 150, state: 'sing', t: 5, age: 0 };
+  zapSinger(w, w.singer);
+  run(w, 3);
+  const hd = w.singer.head;
+  assert.ok(hd && Math.abs(hd.y - (WORLD.groundY - 2)) < 0.1 && Math.abs(hd.x - 150) > 5, `head at ${hd?.x}, ${hd?.y}`);
+  hd.vx = 0; // let it come to rest
+  w.pokes.push({ type: 'down', x: hd.x, y: hd.y - 40 });
+  stepWorld(w, [idle, idle], TICK);
+  for (let i = 0; i < 200 && !hd.held; i++) { w.pokes.push({ type: 'move', x: hd.x, y: hd.y - 34 + i * 0.1 }); stepWorld(w, [idle, idle], TICK); }
+  assert.ok(hd.held, 'the hook picked the head up');
+  for (let i = 0; i < 30; i++) { w.pokes.push({ type: 'move', x: 120 + i * 2, y: 120 - i }); stepWorld(w, [idle, idle], TICK); }
+  w.pokes.push({ type: 'up' });
+  stepWorld(w, [idle, idle], TICK);
+  assert.equal(hd.held, false);
+  assert.ok(hd.y < WORLD.groundY - 10, 'thrown up into the air');
+  run(w, 12);
+  assert.equal(w.singer, null, 'she goes once her head has landed');
+});
+
+test('stats for the awards: balloon crashes and the closest anyone came to the eagle', () => {
+  const w = createWorld(se({ eagle: true }), { seed: 1 });
+  const p = fly(w, 100, 80, 0);
+  w.balloons.push({ x: 100, y: 84, vx: 0, hp: 1, phase: 0 });
+  stepWorld(w, [level, idle], TICK);
+  assert.equal(w.stats[0].balloons, 1);
+  const w2 = createWorld(se({ eagle: true }), { seed: 1 });
+  fly(w2, 100, 80, 0);
+  eagle(w2, 140, 80, { cool: 99 });
+  stepWorld(w2, [level, idle], TICK);
+  assert.ok(w2.stats[0].eagleMin > 35 && w2.stats[0].eagleMin < 45, String(w2.stats[0].eagleMin));
+  void p;
+});
+
+test('end of game awards: up to four, won ones first, with the closest each came to the eagle', async () => {
+  const { awards } = await import('../src/render/finale.js');
+  const w = createWorld(se(), { seed: 1 });
+  Object.assign(w.stats[0], { kills: 2, eagleMin: 70, fed: 3, struck: 1 });
+  Object.assign(w.stats[1], { kills: 5, eagleMin: 40, milk: 6, cows: [1], head: 1, balloons: 2 });
+  const got = awards(w, () => 0.3);
+  assert.equal(got.length, 4);
+  assert.ok(got.every((a) => a.won));
+  const all = awards(w, () => 0.99).concat(awards(w, () => 0.01), awards(w, () => 0.5));
+  const eagleAward = all.find((a) => a.badge === 'eagle');
+  if (eagleAward) assert.deepEqual([eagleAward.who, eagleAward.note, eagleAward.vs], ['PLAYER 1', 'Closest 35m', 'vs 20m']);
+  // a quiet game still shows the usual three, won by nobody
+  const quiet = awards(createWorld(se(), { seed: 1 }));
+  assert.equal(quiet.length, 3);
+  assert.ok(quiet.every((a) => a.who === 'NOBODY'));
+});

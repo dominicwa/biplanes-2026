@@ -47,6 +47,11 @@ export function classicConfig() {
     balloonSpeed: 9,
     balloonHp: 1,
     balloonBurners: false,  // the burner flares now and then above the basket
+    poop: false,            // a near miss scares the poop out of an animal
+    poopMargin: 9,          // how close (units, edge to edge) a plane must pass to count as a near miss
+    poopMin: 0.6,           // poops smaller than this don't happen
+    poopLife: 12,           // seconds a poop stays...
+    poopLifePerSize: 5,     // ...plus this many per unit of size
     clouds: 5,
     goats: false,           // goats wander onto the runways (2026 Special Edition)
     goatEvery: [5, 12],     // seconds between goats (min, max)
@@ -114,7 +119,7 @@ export function classicConfig() {
 export function seConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true,
+    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
@@ -149,6 +154,7 @@ export const TUNING_TABS = [
     ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
     ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['splatSpeed', 10, 120, 1],
     ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
+    ['poopMargin', 0, 30, 0.5],
   ]],
   ['Weapons', [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],

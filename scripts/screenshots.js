@@ -107,8 +107,8 @@ async function page(opts) {
     const w = window.biplanes.world, T = w.t;
     w.planes[0].score = 6; w.planes[1].score = 10;
     w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
-    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900 });
-    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, milk: 26, cows: [1, 2] });
+    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900, eagleMin: 68, fed: 3, struck: 1 });
+    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, eagleMin: 46, milk: 26, cows: [1, 2], head: 1, balloons: 2 });
   });
   await p.getByRole('button', { name: 'End Game' }).click();
   await p.waitForTimeout(11000);

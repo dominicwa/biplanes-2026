@@ -6,8 +6,8 @@
 // Looks only: it reads the finished world and draws over everything on its own canvas.
 
 import { WORLD } from '../config.js';
-import { drawPlane, drawGoat, PLAYER_COLORS } from './shapes.js';
-import { drawChicken, drawCow, drawEagle, drawSinger } from './critters.js';
+import { drawPlane, drawGoat, drawBalloon, PLAYER_COLORS } from './shapes.js';
+import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag } from './critters.js';
 
 const RAINBOW = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#52a675', '#f15bb5', '#00bbf9', '#fee440'];
 const T = { boom: 1.6, plane: 1.7, flight: 2.6, eagle: 5, swoop: 1.3, fog: 7.6, unlock: 9.6 };
@@ -188,24 +188,54 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
 
   function scoreboard(s) {
     const col = (id) => PLAYER_COLORS[id % PLAYER_COLORS.length].wing;
-    const top = s.awards ? 10 : 26;
+    const top = s.awards ? 2 : 22;
     // who won, beside the trophy
-    const title = s.winner >= 0 ? `${s.names[s.winner]} WON` : "IT'S A DRAW";
-    trophy(s, 92, top + 26);
-    text(title, 186, top + 22, 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
+    const title = s.winner >= 0 ? `${s.names[s.winner]} WON!` : "IT'S A DRAW!";
+    trophy(s, 100, top + 26);
+    text(title, 190, top + 22, 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
     // the final score
     ctx.font = '900 13px system-ui, sans-serif';
     const parts = s.final.map(String);
     const wid = parts.map((p) => ctx.measureText(p).width);
     const sep = ' – ';
     const sepW = ctx.measureText(sep).width;
-    let x = 186 - (wid.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2;
+    let x = 190 - (wid.reduce((a, b) => a + b, 0) + sepW * (parts.length - 1)) / 2;
     parts.forEach((p, i) => {
       text(p, x, top + 40, 13, col(i), 'left', 900); x += wid[i];
       if (i < parts.length - 1) { text(sep, x, top + 40, 13, '#f6efdc', 'left', 900); x += sepW; }
     });
-    graph(s, 120, top + 48, 132, s.awards ? 38 : 70);
-    if (s.awards) s.awards.forEach((a, i) => award(a, 46, top + 104 + i * 16));
+    // the graph, in the middle (its SCORE label hangs off the left)
+    const gw = 132;
+    graph(s, WORLD.w / 2 - gw / 2 + 6, top + 50, gw, s.awards ? 29 : 70);
+    if (!s.awards || !s.awards.length) return;
+    spaced('SPECIAL ACHIEVEMENTS', WORLD.w / 2, top + 95, 5, '#f2c14e');
+    const n = s.awards.length, step = Math.min(78, (WORLD.w - 16) / n);
+    // the names sit on the same line, however many lines their titles take
+    const lines = Math.max(...s.awards.map((a) => Math.round((wrapped(a.title, 0, 0, step - 8, 5, '', 800, 5.8, false)) / 5.8)));
+    s.awards.forEach((a, i) => award(a, WORLD.w / 2 + (i - (n - 1) / 2) * step, top + 110, step - 8, lines));
+  }
+
+  /** Letter-spaced capitals, centred. */
+  function spaced(str, x, y, size, col) {
+    ctx.font = `800 ${size}px system-ui, sans-serif`;
+    const gap = size * 0.28;
+    const ws = [...str].map((c) => ctx.measureText(c).width);
+    let cx = x - (ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1)) / 2;
+    [...str].forEach((c, i) => { text(c, cx, y, size, col, 'left', 800); cx += ws[i] + gap; });
+  }
+
+  /** Words wrapped to `w` wide, centred on x, line by line from y. Returns the next y. */
+  function wrapped(str, x, y, w, size, col, weight, lh = size * 1.2, draw = true) {
+    ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    const lines = [];
+    let line = '';
+    for (const word of str.split(' ')) {
+      const t = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(t).width > w) { lines.push(line); line = word; } else line = t;
+    }
+    lines.push(line);
+    if (draw) lines.forEach((l, i) => text(l, x, y + i * lh, size, col, 'center', weight));
+    return y + lines.length * lh;
   }
 
   function trophy(s, x, y) {
@@ -270,37 +300,71 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     }
   }
 
-  function award(a, x, y) {
-    // the badge, then the award
-    ctx.save(); ctx.translate(x, y - 2.5);
-    ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#26384a'; ctx.beginPath(); ctx.arc(0, 0, 5.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, 5.6, 0, Math.PI * 2); ctx.clip();
-    if (a.badge === 'killer') {
-      ctx.translate(0, 4); ctx.scale(0.75, 0.75); drawGoat(ctx, { phase: 0.4 });
+  // a rosette: ribbon tails behind a gold medal with the picture in the middle
+  function award(a, x, y, w, lines = 1) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = a.ribbon;
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.rotate(side * 0.28);
+      ctx.beginPath(); ctx.moveTo(-3.2, 0); ctx.lineTo(3.2, 0); ctx.lineTo(3.2, 15); ctx.lineTo(0, 12.6); ctx.lineTo(-3.2, 15); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(-3.2, 0, 1.2, 14.2);
+      ctx.fillStyle = a.ribbon;
+      ctx.restore();
+    }
+    // the scalloped gold rim
+    ctx.fillStyle = '#d4a52a';
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const ang = (i / 48) * Math.PI * 2, r = i % 2 ? 10 : 10.9;
+      ctx[i ? 'lineTo' : 'moveTo'](Math.cos(ang) * r, Math.sin(ang) * r);
+    }
+    ctx.fill();
+    ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#26384a'; ctx.beginPath(); ctx.arc(0, 0, 7.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 7.6, 0, Math.PI * 2); ctx.clip();
+    badge(a.badge);
+    ctx.restore();
+    // its name, who won it, and the details
+    const mine = Math.round(wrapped(a.title, 0, 0, w, 5, '', 800, 5.8, false) / 5.8);
+    let ty = wrapped(a.title, x, y + 24 + (lines - mine) * 5.8, w, 5, '#f2c14e', 800, 5.8);
+    text(a.who, x, ty + 2.2, 6, a.col, 'center', 900);
+    ty += 8.6;
+    if (a.vs) {
+      // the closest each came, theirs first and the others' fainter: "34m vs 23m"
+      ctx.font = '600 4px system-ui, sans-serif'; const mw = ctx.measureText(a.note + ' ').width;
+      ctx.font = '600 3.6px system-ui, sans-serif'; const vw = ctx.measureText(a.vs).width;
+      const x0 = x - (mw + vw) / 2;
+      text(a.note, x0, ty, 4, 'rgba(246,239,220,0.8)', 'left', 600);
+      text(a.vs, x0 + mw, ty, 3.6, 'rgba(246,239,220,0.45)', 'left', 600);
+    } else if (a.note) wrapped(a.note, x, ty, w, 4, 'rgba(246,239,220,0.8)', 600, 4.8);
+  }
+
+  function badge(kind) {
+    if (kind === 'killer') {
+      ctx.translate(0, 5.5); ctx.scale(1, 1); drawGoat(ctx, { phase: 0.4 });
       ctx.fillStyle = '#c1121f';
       for (const [bx, by, br] of [[-2, -5, 1.4], [1.5, -7, 1], [3, -4, 0.8], [-3.5, -2, 0.7]]) { ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); }
-    } else if (a.badge === 'eagle') { ctx.scale(0.42, 0.42); drawEagle(ctx, { flap: 0.8 }); }
-    else { ctx.translate(-8.6 * 0.85, 12 * 0.85 + 1); ctx.scale(0.85, 0.85); drawCow(ctx, { mode: 'chew', phase: 0 }); }
-    ctx.restore();
-    text(a.title + ':', x + 10, y, 6, '#f2c14e', 'left', 800);
-    ctx.font = '800 6px system-ui, sans-serif';
-    const tw = ctx.measureText(a.title + ': ').width;
-    text(a.who, x + 10 + tw, y, 6, a.col, 'left', 800);
-    if (a.note) {
-      const ww = ctx.measureText(a.who + ' ').width;
-      text(a.note, x + 10 + tw + ww, y, 5, 'rgba(246,239,220,0.75)', 'left', 600);
+    } else if (kind === 'eagle') { ctx.scale(0.58, 0.58); drawEagle(ctx, { flap: 0.8 }); }
+    else if (kind === 'cow') { ctx.translate(-8.6 * 1.1, 12 * 1.1 + 1.5); ctx.scale(1.1, 1.1); drawCow(ctx, { mode: 'chew', phase: 0 }); }
+    else if (kind === 'head') { ctx.scale(1.35, 1.35); drawSingerHead(ctx, 0, 1.6, 0.2, 0.15); }
+    else if (kind === 'feed') { ctx.translate(0, 4); ctx.scale(1.4, 1.4); drawFeedBag(ctx, { open: true }); }
+    else if (kind === 'balloon') { ctx.translate(0, -1); ctx.scale(0.75, 0.75); drawBalloon(ctx, 0.5); }
+    else if (kind === 'lightning') {
+      ctx.fillStyle = 'rgba(255,236,140,0.25)'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#fff6c0'; ctx.lineWidth = 0.3;
+      ctx.beginPath(); ctx.moveTo(1.5, -6.5); ctx.lineTo(-2.5, 0.5); ctx.lineTo(0, 0.5); ctx.lineTo(-1.5, 6.5); ctx.lineTo(3, -1); ctx.lineTo(0.4, -1); ctx.lineTo(2.2, -6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   }
 
   return { start, stop, step, draw, get active() { return !!st; } };
 }
 
-/** The funny awards, from what the world counted (w.stats). */
-function awards(w) {
+/** The funny awards, from what the world counted (w.stats): up to four, picked at random. */
+export function awards(w, rand = Math.random) {
   const st = w.stats || [];
   const name = (i) => `PLAYER ${i + 1}`;
   const colOf = (i) => (i >= 0 ? PLAYER_COLORS[i % PLAYER_COLORS.length].wing : '#f6efdc');
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const best = (score) => {
     let top = -1, val = 0, tie = false;
     st.forEach((s, i) => {
@@ -310,25 +374,47 @@ function awards(w) {
     });
     return { i: top, v: val, tie };
   };
-  const out = [];
+  // the winner of a "most of" award: someone, everyone (a tie) or nobody
+  const most = (b, extra) => {
+    const won = b.i >= 0 && b.v > 0;
+    return { won, who: won ? (b.tie ? 'EVERYONE' : name(b.i)) : 'NOBODY', col: colOf(won && !b.tie ? b.i : -1), ...extra };
+  };
+  const metres = (d) => `${Math.round(d * 0.5)}m`; // a plane's about 12 units nose to tail
+  const all = [];
+
   const k = best((s) => s.kills);
-  out.push({
-    badge: 'killer', title: 'Brutal Animal Killer',
-    who: k.v > 0 ? (k.tie ? 'EVERYONE' : name(k.i)) : 'NOBODY', col: colOf(k.v > 0 && !k.tie ? k.i : -1),
-    note: `(${k.v} Murder${k.v === 1 ? '' : 's'})`,
-  });
-  const e = best((s) => (s.eagleT > 0.5 ? s.eagleDist / s.eagleT : null));
-  out.push({
-    badge: 'eagle', title: 'Admiration of Mighty Eagle',
+  all.push(most(k, { badge: 'killer', ribbon: '#b5121b', title: 'Brutal Animal Killer', note: plural(k.v, 'Murder', 'Murders') }));
+
+  // the eagle: whoever never went as close to one as the other did
+  const e = best((s) => (Number.isFinite(s.eagleMin) ? s.eagleMin : null));
+  const others = st.map((s, i) => i).filter((i) => i !== e.i && Number.isFinite(st[i].eagleMin));
+  all.push({
+    won: e.i >= 0 && !e.tie, badge: 'eagle', ribbon: '#7a4f24', title: 'Admiration of Mighty Eagle',
     who: e.i >= 0 && !e.tie ? name(e.i) : 'NOBODY', col: colOf(e.i >= 0 && !e.tie ? e.i : -1),
-    note: e.i < 0 ? '(no eagles came)' : '',
+    note: e.i >= 0 ? `Closest ${metres(e.v)}` : 'No Eagles Came',
+    vs: others.length ? 'vs ' + others.map((i) => metres(st[i].eagleMin)).join(', ') : '',
   });
+
   const m = best((s) => s.milk);
   const ms = st[m.i] || { cows: [], milk: 0 };
-  out.push({
-    badge: 'cow', title: 'Udder Madness',
-    who: m.v > 0 ? (m.tie ? 'EVERYONE' : name(m.i)) : 'NOBODY', col: colOf(m.v > 0 && !m.tie ? m.i : -1),
-    note: `(${ms.cows.length} Cow${ms.cows.length === 1 ? '' : 's'} Milked, ${ms.milk} Litres of Milk)`,
-  });
-  return out;
+  all.push(most(m, { badge: 'cow', ribbon: '#3d7cc9', title: 'Udder Madness', note: `${plural(ms.cows.length, 'Cow', 'Cows')} Milked, ${plural(ms.milk, 'Litre', 'Litres')} of Milk` }));
+
+  const hd = best((s) => s.head);
+  all.push(most(hd, { badge: 'head', ribbon: '#7b3fa0', title: 'Did You Really Just Do That?', note: "Hooked Barbara's Head!", extra: true }));
+
+  const f = best((s) => s.fed);
+  const victim = f.i >= 0 && st.length === 2 ? name(1 - f.i) : 'the Others';
+  all.push(most(f, { badge: 'feed', ribbon: '#d9a441', title: 'I Put Feed On You', note: `${plural(f.v, 'Chicken Feed', 'Chicken Feeds')} Dropped on ${f.tie ? 'Each Other' : victim}`, extra: true }));
+
+  const b = best((s) => s.balloons);
+  all.push(most(b, { badge: 'balloon', ribbon: '#e76f51', title: 'Full of Hot Air', note: plural(b.v, 'Crash into a Hot Air Balloon', 'Crashes into Hot Air Balloons'), extra: true }));
+
+  const l = best((s) => s.struck);
+  all.push(most(l, { badge: 'lightning', ribbon: '#3a6fd8', title: 'Struck By The Gods', note: l.v > 1 ? `Struck by Lightning ${l.v} Times` : 'Struck by Lightning', extra: true }));
+
+  // won awards first, in a random order; then, if there are few, some of the usual three
+  const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
+  const picked = shuffle(all.filter((a) => a.won)).slice(0, 4);
+  for (const a of shuffle(all.filter((x) => !x.won && !x.extra))) if (picked.length < 3) picked.push(a);
+  return picked;
 }

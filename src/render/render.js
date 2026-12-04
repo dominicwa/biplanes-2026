@@ -161,6 +161,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       } else if (e.type === 'nugget') {
         for (let i = 0; i < 4; i++) puff(e.x, e.y, 'rgba(240,230,210,0.8)', 1.5);
         burst(e.x, e.y, 14, { col: ['#c0703a', '#9c5228', '#e3b07a', '#ffffff'], speed: 22, up: 18, life: 1.2, r: 0.6, g: 25, kind: 'chunk' });
+      } else if (e.type === 'poop') {
+        const k = Math.sqrt(e.amt);
+        burst(e.x, e.y, Math.round(4 + e.amt * 2), { col: ['#5b3a1f', '#6e4728', '#3f2814'], speed: 6 + k * 5, up: 6 + k * 3, life: 0.7, r: 0.35 + k * 0.15, g: 60, kind: 'chunk' });
       } else if (e.type === 'eggSplat') {
         burst(e.x, e.y, 16, { col: ['#ffffff', '#f4f1ea', '#ffc23a'], speed: 20, up: 12, life: 0.8, r: 0.6, g: 120 });
       } else if (e.type === 'balloonRocket') {
@@ -326,6 +329,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         ctx.fillRect(f.x + (r - 0.5) * (6 + f.food * 1.5), G - 0.4 + q * 1.4, 0.7, 0.5);
       }
     }
+
+    // poops, from near misses: a swirl sized by the fright, capped with snow in winter
+    for (const pp of w.poops || []) drawPoop(pp, frameT, w.weather ? w.weather.snow : 0);
 
     // hangar
     ctx.save(); ctx.translate(HUT.x, G); drawHangar(ctx); drawWindsock(ctx, frameT, w.weather ? w.weather.wind : 0); ctx.restore();
@@ -576,16 +582,41 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     const mx = s.x + s.dir * 3.5;
     ctx.beginPath(); ctx.moveTo(mx, G - 0.5); ctx.lineTo(mx + 1.4, G - 0.8); ctx.stroke();
     ctx.beginPath(); ctx.arc(mx + 1.7, G - 0.9, 0.55, 0, Math.PI * 2); ctx.fill();
-    // the head: up, down, bounce, roll
-    const up = Math.min(s.t, 0.9);
-    let hx = s.x + s.headVx * up, hy = G - 16 - 55 * up + 0.5 * 150 * up * up;
-    if (hy > G - 2) hy = G - 2;
-    if (s.t > 0.9) {
-      const roll = s.t - 0.9, dist = s.headVx * (1 - Math.exp(-roll * 0.8)) / 0.8;
-      hx += dist; hy = G - 2;
-    }
-    const rot = (hx - s.x) / 2;
+    // the head (the world moves it: it rolls, and can be hooked and thrown)
+    const hd = s.head || { x: s.x, y: G - 2, rot: 0 };
+    const hx = hd.x, hy = hd.y, rot = hd.rot;
     drawSingerHead(ctx, hx, hy, 0, rot);
+  }
+
+  function drawPoop(pp, t, snowing) {
+    const s = 0.28 * pp.amt; // straight in proportion to how much came out
+    const fade = Math.min(1, pp.t / 1.5);
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(pp.x, G + 0.3);
+    // three coils and a tip
+    const coils = [[0, 0, 2.6, 1.15], [0.15, -1.55, 2.0, 0.95], [-0.1, -2.85, 1.35, 0.8]];
+    ctx.fillStyle = '#5b3a1f';
+    for (const [cx, cy, rx, ry] of coils) { ctx.beginPath(); ctx.ellipse(cx * s, cy * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(-0.8 * s, -3.2 * s); ctx.quadraticCurveTo(0.2 * s, -4.9 * s, 0.9 * s, -4.4 * s); ctx.quadraticCurveTo(0.5 * s, -3.4 * s, 0.9 * s, -3.0 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(150,100,60,0.55)';
+    for (const [cx, cy, rx, ry] of coils) { ctx.beginPath(); ctx.ellipse((cx - rx * 0.35) * s, (cy - ry * 0.35) * s, rx * 0.35 * s, ry * 0.3 * s, -0.2, 0, Math.PI * 2); ctx.fill(); }
+    if (pp.snow > 0.02) {
+      // a cap of snow on top, and the slopes
+      ctx.globalAlpha = fade * Math.min(1, pp.snow * 1.4);
+      ctx.fillStyle = '#f7fbff';
+      ctx.beginPath(); ctx.ellipse(0.1 * s, -3.4 * s, 1.5 * s, (0.6 + pp.snow * 0.5) * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0.1 * s, -1.9 * s, 2.0 * s, 0.45 * s * pp.snow, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -0.6 * s, 2.5 * s, 0.4 * s * pp.snow, 0, Math.PI, Math.PI * 2); ctx.fill();
+    }
+    if (pp.snow > 0.05 || snowing > 0.3) {
+      // still warm: a little steam curls up off the top
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.35 + i / 3 + pp.id * 0.13) % 1;
+        ctx.globalAlpha = fade * 0.35 * Math.sin(k * Math.PI);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(Math.sin(k * 6 + i * 2 + pp.id) * 1.2 * s, -4.6 * s - k * (5 + 3 * s), (0.6 + k * 1.6) * Math.max(0.6, Math.sqrt(s)), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function drawPart(q) {

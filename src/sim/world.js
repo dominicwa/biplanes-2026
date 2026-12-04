@@ -9,6 +9,7 @@ import { stepEagles, eagleAt, eagleAlive, shootEagle } from './eagle.js';
 import { stepHooks, stepMouseHook } from './hook.js';
 import { stepFeed } from './feed.js';
 import { applyPokes } from './poke.js';
+import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
 
 export const TICK = 1 / 120;
@@ -35,10 +36,10 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [],
+    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [],
     // for the end of the game: the score as it went, and the awards
     scoreLog: [[0, ...planes.map(() => 0)]],
-    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, cows: [], milk: 0 })),
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
@@ -98,9 +99,9 @@ function penalty(w, id) {
 }
 
 /** Set a plane on fire: the eagle's light or lightning. Nobody scores. */
-function burnPlane(w, p) {
+function burnPlane(w, p, cause = 'eagle') {
   if (p.state === 'dead') return;
-  w.events.push({ type: 'burnPlane', id: p.id, x: p.x, y: p.y });
+  w.events.push({ type: 'burnPlane', id: p.id, x: p.x, y: p.y, cause });
   if (p.state === 'ground') { crash(p, 'burn', w.events); p.respawnT = w.cfg.respawnDelay; return; }
   if (p.state === 'falling' && p.burning) return;
   p.state = 'falling'; p.engine = false; p.burning = true; p.lastHitBy = -1;
@@ -253,7 +254,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
 
   // animals, the eagle, the secondary weapons and the weather
-  const burnIt = (p) => burnPlane(w, p);
+  const burnIt = (p, cause) => burnPlane(w, p, cause);
   const crashIt = (p) => { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; };
   const before = w.events.length;
   stepAnimals(w, dt);
@@ -298,6 +299,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     else penalty(w, p.id);
   }
   w.animals = w.animals.filter((a) => a.state !== 'dead');
+  stepPoops(w, dt);
   for (const e of w.eagles) {
     if (!eagleAlive(e)) continue;
     for (const p of w.planes) {
@@ -324,6 +326,10 @@ function tally(w, dt) {
   };
   for (const e of w.events) {
     if ((e.type === 'splat' || e.type === 'eagleDown') && e.by >= 0 && st[e.by]) st[e.by].kills++;
+    if (e.type === 'headHooked' && st[e.by]) st[e.by].head++;
+    if (e.type === 'feedHit' && st[e.by]) st[e.by].fed++;
+    if (e.type === 'crash' && e.cause === 'balloon' && st[e.id]) st[e.id].balloons++;
+    if (e.type === 'burnPlane' && e.cause === 'lightning' && st[e.id]) st[e.id].struck++;
     if (e.kind !== 'cow') continue;
     if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
     else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);
@@ -334,7 +340,9 @@ function tally(w, dt) {
   for (const p of w.planes) {
     if (p.state !== 'air') continue;
     let dx = Math.abs(p.x - eagle.x); dx = Math.min(dx, WORLD.w - dx);
-    st[p.id].eagleDist += Math.hypot(dx, p.y - eagle.y) * dt;
+    const d = Math.hypot(dx, p.y - eagle.y);
+    st[p.id].eagleDist += d * dt;
+    st[p.id].eagleMin = Math.min(st[p.id].eagleMin, d);
     st[p.id].eagleT += dt;
   }
 }

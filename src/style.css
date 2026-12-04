@@ -47,13 +47,14 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 }
 /* the animal on top of the title menu, and what it's thinking */
 .bp-mascot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.bp-bubble { position: absolute; z-index: 3; max-width: min(260px, 70%); padding: 9px 12px; border-radius: 16px; background: #fffdf6; color: #2a2420; font-size: 13px; line-height: 1.35; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; }
+.bp-bubble { text-align: center; position: absolute; z-index: 3; max-width: min(260px, 70%); padding: 9px 12px; border-radius: 16px; background: #fffdf6; color: #2a2420; font-size: 13px; line-height: 1.35; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; }
 .bp-bubble::before, .bp-bubble::after { content: ''; position: absolute; border-radius: 50%; background: #fffdf6; left: var(--tail, 30px); }
 .bp-bubble::before { width: 10px; height: 10px; bottom: -9px; }
 .bp-bubble::after { width: 6px; height: 6px; bottom: -17px; margin-left: 2px; }
 /* the end of the game: two buttons at the bottom, under the smoke until it clears */
 .bp-overlay[data-screen=over] { place-items: end center; background: none; z-index: 6; }
-.bp-menu[data-screen=over] { background: none; border: 0; box-shadow: none; backdrop-filter: none; width: min(440px, 100%); padding: 0 0 4px; overflow: visible; }
+.bp-menu[data-screen=over] { background: none; border: 0; box-shadow: none; backdrop-filter: none; width: min(440px, 100%); padding: 0; margin-bottom: max(14px, 4.5vh); overflow: visible; }
+@media (max-height: 420px) { .bp-menu[data-screen=over] { margin-bottom: 4px; } }
 .bp-menu[data-screen=over] .bp-btn { transition: opacity 1.2s; }
 .bp-menu.bp-locked .bp-btn { pointer-events: none; opacity: 0; }
 /* the mode, shown at the top while playing */

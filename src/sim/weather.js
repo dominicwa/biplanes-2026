@@ -66,7 +66,7 @@ function strike(w, x0, toGround, burnPlane, aim) {
   w.events.push({ type: 'lightning', pts, ground: toGround, x: gx });
   w.events.push({ type: 'thunder', x: gx, delay: toGround ? 0.05 : rng.range(0.3, 1.4), big: toGround });
   const near = (x, y, r) => pts.some((p, i) => i > 0 && segDist(x, y, pts[i - 1], p) < r);
-  for (const p of w.planes) if (p.state !== 'dead' && near(p.x, p.y, 6)) burnPlane(p);
+  for (const p of w.planes) if (p.state !== 'dead' && near(p.x, p.y, 6)) burnPlane(p, 'lightning');
   if (toGround) {
     for (const a of w.animals) if (Math.abs(a.x - gx) < 14 && a.y > G - 30) burn(w, a);
     const s = w.singer;
@@ -76,9 +76,25 @@ function strike(w, x0, toGround, burnPlane, aim) {
   }
 }
 
+/** The head: up, down, a little bounce, then it rolls to a stop. */
+function stepHead(hd, dt) {
+  if (hd.y < G - 2 || hd.vy < 0) {
+    hd.vy += 150 * dt;
+    hd.x += hd.vx * dt; hd.y += hd.vy * dt;
+    if (hd.y >= G - 2) { hd.y = G - 2; hd.vy = hd.vy > 40 ? -hd.vy * 0.3 : 0; }
+  } else {
+    hd.vx *= Math.exp(-0.8 * dt);
+    hd.x += hd.vx * dt;
+  }
+  hd.x = Math.max(2, Math.min(WORLD.w - 2, hd.x));
+  hd.rot += hd.vx * dt / 2;
+}
+
 export function zapSinger(w, s) {
   s.state = 'down'; s.t = 0;
   s.headVx = (w.rng() < 0.5 ? -1 : 1) * w.rng.range(14, 22);
+  // her head pops off and rolls away (and a hook can scoop it up: see hook.js)
+  s.head = { x: s.x, y: G - 16, vx: s.headVx, vy: -55, rot: 0, held: false };
   w.events.push({ type: 'singerZapped', x: s.x, y: G - 16, dir: Math.sign(s.headVx) });
 }
 
@@ -139,7 +155,12 @@ export function stepWeather(w, dt, { burnPlane }) {
       if (s.t <= 0) strike(w, s.x + rng.range(-40, 40), true, burnPlane, s.x);
     } else if (s.state === 'down') {
       s.t += dt;
-      if (s.t > 9) { w.singer = null; w.events.push({ type: 'singerGone' }); }
+      const hd = s.head;
+      // dropped if the hook holding it is gone (its plane went down)
+      if (hd && hd.held && ![...(w.hooks || []), w.mouseHook].some((k) => k && k.carry && k.carry.type === 'head')) hd.held = false;
+      if (hd && !hd.held) stepHead(hd, dt);
+      // she goes once her head has come to rest (not while someone's swinging it about)
+      if (s.t > 9 && (!hd || (!hd.held && hd.y >= G - 2.01))) { w.singer = null; w.events.push({ type: 'singerGone' }); }
     }
   }
 }

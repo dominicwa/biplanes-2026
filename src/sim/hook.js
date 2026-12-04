@@ -92,6 +92,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     if (pressed && k.state !== 'pay' && k.state !== 'reel') {
       k.state = 'reel';
       if (k.carry && k.carry.type === 'animal') fling(w, k);
+      if (k.carry && k.carry.type === 'head') tossHead(w, k);
       k.carry = null;
       w.events.push({ type: 'hookIn', id: p.id, x: p.x });
     }
@@ -140,6 +141,11 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
 
     stepRope(w, k, p, dt, null);
 
+    if (k.carry && k.carry.type === 'head') {
+      // Barbara's head on the hook: carried a little way, then thrown
+      if (!carryHead(w, k, p) || (k.carry.t -= dt) <= 0) tossHead(w, k);
+      continue;
+    }
     if (k.carry) {
       // an animal on the hook: carry it a little way, then off it goes
       const a = w.animals.find((b) => b.id === k.carry.id && b.state === 'hooked');
@@ -172,6 +178,8 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
       w.events.push({ type: 'hookEagle', id: p.id, x: e.x, y: e.y });
       continue;
     }
+    // or Barbara's fallen head
+    if (grabHead(w, k, p.id)) { k.carry.t = rng.range(cfg.hookCarry[0], cfg.hookCarry[1]); continue; }
     // or scoop up an animal
     const a = animalAt(w, k.x, k.y, 2.5, (b) => b.state !== 'hooked' && b.state !== 'flung' && b.state !== 'cling' && b.state !== 'flyup');
     if (a) {
@@ -196,6 +204,7 @@ export function stepMouseHook(w, dt) {
   const a = k.carry && k.carry.type === 'animal' ? w.animals.find((b) => b.id === k.carry.id && b.state === 'hooked') : null;
   const q = k.carry && k.carry.type === 'plane' ? w.planes[k.carry.id] : null;
   if (!ptr) {
+    if (k.carry && k.carry.type === 'head') tossHead(w, k);
     // let go: whatever's on it is thrown
     if (a) {
       Object.assign(a, { state: 'flung', flungBy: -1, vx: k.vx * 1.2 + rng.range(-10, 10), vy: k.vy * 1.2 - 10, spin: rng.range(-14, 14) });
@@ -217,6 +226,7 @@ export function stepMouseHook(w, dt) {
     return;
   }
   stepRope(w, k, anchor, dt, null);
+  if (k.carry && k.carry.type === 'head') { if (!carryHead(w, k, anchor)) k.carry = null; return; }
   if (k.carry) {
     if (!a) { k.carry = null; return; }
     a.x = k.x; a.y = k.y + KINDS[a.kind].cy * size(a) * 1.6;
@@ -229,12 +239,39 @@ export function stepMouseHook(w, dt) {
     w.events.push({ type: 'hookCatch', id: -1, target: o.id, x: o.x, y: o.y });
     return;
   }
+  if (grabHead(w, k, -1)) return;
   const b = animalAt(w, k.x, k.y, 2.5, (c) => c.state !== 'hooked' && c.state !== 'flung' && c.state !== 'cling' && c.state !== 'flyup');
   if (b) {
     b.state = 'hooked'; b.hookedBy = -1; b.hop = 0;
     k.carry = { type: 'animal', id: b.id };
     w.events.push({ type: 'hooked', kind: b.kind, x: b.x, y: b.y, id: b.id, by: -1 });
   }
+}
+
+/** Barbara's head, lying about after the lightning found her: the hook can scoop it up. */
+function grabHead(w, k, by) {
+  const hd = w.singer && w.singer.head;
+  if (!hd || hd.held || Math.hypot(wrapDx(k.x, hd.x), hd.y - k.y) > 3.5) return false;
+  hd.held = true;
+  k.carry = { type: 'head' };
+  w.events.push({ type: 'headHooked', by, x: hd.x, y: hd.y });
+  return true;
+}
+
+function carryHead(w, k, from) {
+  const hd = w.singer && w.singer.head;
+  if (!hd) return false;
+  hd.x = k.x; hd.y = k.y + 2.2; hd.vx = k.vx; hd.vy = k.vy;
+  hd.rot = Math.atan2(k.vx - from.vx, 30);
+  return true;
+}
+
+function tossHead(w, k) {
+  const hd = w.singer && w.singer.head;
+  k.carry = null;
+  if (!hd) return;
+  hd.held = false; hd.vx = k.vx * 1.2; hd.vy = k.vy * 1.2 - 10;
+  w.events.push({ type: 'headToss', x: hd.x, y: hd.y });
 }
 
 /** Hooked on the eagle: it doesn't budge, and the plane swings round and round it. */

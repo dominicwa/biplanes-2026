@@ -44,6 +44,7 @@ function rules(se) {
   return out.concat([
     ['Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.'],
     ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
+    ["Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop."],
     ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
     ['Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score.', [
       "The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
@@ -149,7 +150,7 @@ export function makeMenu(root, api) {
       button('Quit to Title', () => api.onQuit()),
     ],
     over: () => [
-      h('div', { class: 'bp-split' }, button('Play Again', () => api.onPlayAgain(), 'primary'), button('Title Screen', () => api.onQuit())),
+      h('div', { class: 'bp-split' }, button('Play Again', () => api.onPlayAgain(), 'primary'), button('Back to Title Screen', () => api.onQuit())),
     ],
     settings: () => {
       const general = h('div', { class: 'bp-col' },

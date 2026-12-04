@@ -229,6 +229,30 @@ export function makeAudio() {
     o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.3);
   }
 
+  /** A fright: a rasp and then a plop. The bigger the poop, the lower and longer. */
+  function poop(x, amt) {
+    const t = ac.currentTime;
+    const out = panner(x);
+    const k = Math.min(1, amt / 12), len = 0.12 + k * 0.45;
+    // the rasp: a buzzy, wobbling low tone
+    const o = ac.createOscillator(); o.type = 'sawtooth';
+    const f0 = 150 - k * 95;
+    o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 0.7, t + len);
+    const lfo = ac.createOscillator(); lfo.frequency.value = 28 + Math.random() * 10;
+    const lg = ac.createGain(); lg.gain.value = f0 * 0.25; lfo.connect(lg); lg.connect(o.frequency);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 - k * 250; lp.Q.value = 4;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35 + k * 0.25, t + 0.02);
+    g.gain.setValueAtTime(0.3 + k * 0.25, t + len * 0.8); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(lp); lp.connect(g); g.connect(out);
+    o.start(t); lfo.start(t); o.stop(t + len + 0.02); lfo.stop(t + len + 0.02);
+    // the plop on the grass
+    const tp = t + len * 0.85;
+    const pl = ac.createOscillator(); pl.type = 'sine';
+    pl.frequency.setValueAtTime(320 - k * 160, tp); pl.frequency.exponentialRampToValueAtTime(60, tp + 0.12);
+    const pg = ac.createGain(); env(pg, tp, 0.5 + k * 0.3, 0.003, 0.14);
+    pl.connect(pg); pg.connect(out); pl.start(tp); pl.stop(tp + 0.2);
+  }
+
   // ---- 2026 Special Edition: the farmyard, the eagle, the hook and the weather ----
 
   const moo = (x, upset = 0, at = 0) => goatVoice(x, upset
@@ -545,6 +569,9 @@ export function makeAudio() {
       else if (e.type === 'nugget') { squawk(e.x, 1); pop(e.x); }
       else if (e.type === 'eggDrop') screech(e.x);
       else if (e.type === 'eggSplat') squelch(e.x, 0.3);
+      else if (e.type === 'poop') poop(e.x, e.amt);
+      else if (e.type === 'headHooked') { pop(e.x); squelch(e.x, 0.25); }
+      else if (e.type === 'headToss') squelch(e.x, 0.2);
       else if (e.type === 'milkDump') { moo(e.x); squelch(e.x, 1.2); }
       else if (e.type === 'timeRush') whoosh(80, 1.8, 0.35, 150, 2500);
       else if (e.type === 'mascotSplat') { shriek(e.x, e.kind); squelch(e.x, 0.8); }

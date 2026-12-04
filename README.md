@@ -44,7 +44,7 @@ Then play:
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - No Players: computer vs computer
 
-When someone wins, there's a show, a scoreboard and some awards. In Endless games, pause and pick End Game to finish.
+When someone wins, there's a show, a scoreboard and some special achievements. In Endless games, pause and pick End Game to finish.
 
 ### Rules
 
@@ -55,6 +55,7 @@ When someone wins, there's a show, a scoreboard and some awards. In Endless game
 - 2026 Special Edition:
   - Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
   - Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot.
+  - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
   - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
   - Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
     - The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
