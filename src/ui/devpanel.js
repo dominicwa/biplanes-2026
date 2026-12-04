@@ -3,7 +3,7 @@
 // Open it with the ` key, from Settings → Advanced..., or by adding ?dev to the URL.
 // On screens with a mouse it can be dragged around by its title bar.
 
-import { TUNING } from '../config.js';
+import { TUNING, TUNING_TABS } from '../config.js';
 import { pitchOf } from '../sim/plane.js';
 import { h } from './dom.js';
 
@@ -11,10 +11,14 @@ const FILE_NAME = 'biplanes-2026-settings.json';
 
 export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   const readout = h('pre', { class: 'dev-read' });
-  const rows = h('div', { class: 'dev-rows' });
+  const rows = h('div', { class: 'dev-rows', role: 'tabpanel' });
+  let tab = 0;
+  const tabs = h('div', { class: 'dev-tabs', role: 'tablist' }, TUNING_TABS.map(([name], i) =>
+    h('button', { type: 'button', role: 'tab', onclick: () => { tab = i; build(); rows.scrollTop = 0; } }, name)));
   const note = h('div', { class: 'dev-note', role: 'status' });
   const build = () => {
-    rows.replaceChildren(...TUNING.map(([k, min, max, step]) => {
+    [...tabs.children].forEach((b, i) => { b.classList.toggle('on', i === tab); b.setAttribute('aria-selected', String(i === tab)); });
+    rows.replaceChildren(...TUNING_TABS[tab][1].map(([k, min, max, step]) => {
       const val = h('span', { class: 'dev-val' }, String(cfg[k]));
       const r = h('input', { type: 'range', min, max, step, value: cfg[k], id: 'dev-' + k });
       r.addEventListener('input', () => { cfg[k] = +r.value; val.textContent = r.value; onChange(k, +r.value); });
@@ -66,11 +70,11 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   });
 
   const btn = (label, onclick) => h('button', { type: 'button', onclick }, label);
-  const title = h('b', { class: 'dev-title' }, 'Advanced settings');
+  const title = h('b', { class: 'dev-title' }, 'Advanced Settings');
   const head = h('div', { class: 'dev-head' }, title,
     btn('Export...', exportFile), btn('Import...', () => fileInput.click()),
     btn('Reset', () => { onReset(); build(); say('Back to the defaults'); }), btn('Close', () => toggle(false)));
-  const el = h('div', { class: 'dev hidden', role: 'dialog', 'aria-label': 'Advanced settings' }, head, note, readout, rows, fileInput);
+  const el = h('div', { class: 'dev hidden', role: 'dialog', 'aria-label': 'Advanced settings' }, head, note, readout, tabs, rows, fileInput);
   root.appendChild(el);
   build();
 

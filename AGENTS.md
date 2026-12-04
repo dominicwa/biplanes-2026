@@ -16,7 +16,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 
 | Path | What |
 |---|---|
-| `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the list of Advanced settings sliders (`TUNING`) |
+| `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
 | `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `poke.js` (the mouse in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
 | `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
@@ -47,7 +47,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
    The simulation decides what happens (where lightning strikes, when it snows); the renderer
    and audio only decide how it looks and sounds, from world events and state.
 5. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to
-   `TUNING` when it's worth tuning by hand.
+   a tab of `TUNING_TABS` when it's worth tuning by hand.
 6. **Settings are saved in `localStorage`**, wrapped in try/catch (it can be unavailable).
 7. **Keep the bundle self-contained**: no runtime dependencies, no asset files the game has to
    fetch. Art is drawn in code and sound is synthesised.

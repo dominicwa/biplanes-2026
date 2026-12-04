@@ -131,17 +131,30 @@ export const MODES = [
 export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
 
 /** Sliders shown in the tuning panel: [key, min, max, step]. */
-export const TUNING = [
-  ['gravity', 10, 150, 1], ['thrust', 20, 200, 1], ['drag', 0.002, 0.03, 0.0005],
-  ['grip', 0, 20, 0.5], ['stallSpeed', 5, 80, 1], ['fullGripSpeed', 10, 120, 1],
-  ['turnRate', 60, 500, 5], ['stallTurnRate', 30, 500, 5], ['rotationSteps', 0, 64, 1],
-  ['climbAngle', 10, 85, 1], ['climbLimit', 0.2, 5, 0.05], ['strainRecover', 0.1, 3, 0.05],
-  ['restartAngle', 0, 90, 1], ['restartSpeed', 0, 120, 1], ['restartDelay', 0, 2, 0.05],
-  ['bulletSpeed', 40, 400, 5], ['bulletInherit', 0, 1, 0.05], ['bulletLife', 0.2, 4, 0.1],
-  ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
-  ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
-  ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
-  ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1],
-  ['splatSpeed', 10, 120, 1], ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
-  ['hookHold', 0.1, 3, 0.05], ['eagleHp', 1, 10, 1], ['hookEagleSpin', 20, 250, 5], ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1], ['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1],
+// The Advanced settings sliders, in tabs: [key, min, max, step]
+export const TUNING_TABS = [
+  ['Flight', [
+    ['gravity', 10, 150, 1], ['thrust', 20, 200, 1], ['drag', 0.002, 0.03, 0.0005],
+    ['grip', 0, 20, 0.5], ['stallSpeed', 5, 80, 1], ['fullGripSpeed', 10, 120, 1],
+    ['turnRate', 60, 500, 5], ['stallTurnRate', 30, 500, 5], ['rotationSteps', 0, 64, 1],
+    ['climbAngle', 10, 85, 1], ['climbLimit', 0.2, 5, 0.05], ['strainRecover', 0.1, 3, 0.05],
+    ['restartAngle', 0, 90, 1], ['restartSpeed', 0, 120, 1], ['restartDelay', 0, 2, 0.05],
+  ]],
+  ['Guns', [
+    ['bulletSpeed', 40, 400, 5], ['bulletInherit', 0, 1, 0.05], ['bulletLife', 0.2, 4, 0.1],
+    ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
+    ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
+  ]],
+  ['Animals', [
+    ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
+    ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['splatSpeed', 10, 120, 1],
+    ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
+  ]],
+  ['Weapons', [
+    ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
+    ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
+    ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
+  ]],
+  ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];
+export const TUNING = TUNING_TABS.flatMap(([, rows]) => rows);

@@ -123,7 +123,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 }
 
 /* tuning panel */
-.dev { position: absolute; top: 8px; left: 8px; width: min(340px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; background: rgba(10,20,30,0.9); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px; z-index: 10; }
+.dev { position: absolute; top: 8px; left: 8px; width: min(340px, calc(100% - 16px)); height: min(430px, calc(100% - 16px)); display: flex; flex-direction: column; overflow: hidden; background: rgba(10,20,30,0.9); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px; z-index: 10; }
 .dev-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -10px -10px 6px; padding: 10px 10px 6px; }
 @media (pointer: fine) { .dev-head { cursor: move; } .dev.dragging { opacity: 0.92; user-select: none; } }
 .dev-note { min-height: 0; color: #f2c14e; margin-bottom: 4px; }
@@ -131,8 +131,22 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .dev-head b { flex: 1 1 100%; font-size: 13px; }
 .dev-head button { font: inherit; font-size: 12px; color: var(--ink); background: rgba(255,255,255,0.1); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; }
 .dev-read { margin: 0 0 8px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #9fe0a8; }
+.dev > * { flex-shrink: 0; }
+.dev-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 -10px 6px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+.dev-tabs button { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); opacity: 0.6; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 8px; cursor: pointer; white-space: nowrap; }
+.dev-tabs button:hover { opacity: 0.85; }
+.dev-tabs button.on { opacity: 1; color: #f2c14e; border-bottom-color: #f2c14e; }
+.dev .dev-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; display: flex; flex-direction: column; gap: 2px; }
 .dev-row { display: grid; grid-template-columns: 110px 1fr 54px; gap: 6px; align-items: center; }
 .dev-val { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* the end of the game: drawn over everything, but clicks go through to the buttons */
 .bp-finale { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+/* scrollbars that belong to the game rather than the system */
+.bp-root * { scrollbar-width: thin; scrollbar-color: rgba(246,239,220,0.3) transparent; }
+.bp-root ::-webkit-scrollbar { width: 8px; height: 8px; }
+.bp-root ::-webkit-scrollbar-track { background: transparent; }
+.bp-root ::-webkit-scrollbar-thumb { background: rgba(246,239,220,0.25); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+.bp-root ::-webkit-scrollbar-thumb:hover { background-color: rgba(246,239,220,0.45); }
+.bp-root ::-webkit-scrollbar-corner { background: transparent; }
