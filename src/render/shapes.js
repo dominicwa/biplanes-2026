@@ -161,10 +161,18 @@ export function drawWindsock(ctx, t, wind = 0) {
 const BALLOON_STRIPES = ['#f2c14e', '#e4572e', '#f7f3e3', '#e4572e', '#f2c14e'];
 
 /** Hot-air balloon, centred on its envelope. */
-export function drawBalloon(ctx) {
+export function drawBalloon(ctx, flame = 0) {
   // ropes and basket
   ctx.strokeStyle = '#6b5233'; ctx.lineWidth = 0.3;
   ctx.beginPath(); ctx.moveTo(-3, 2.6); ctx.lineTo(-1.2, 7); ctx.moveTo(3, 2.6); ctx.lineTo(1.2, 7); ctx.stroke();
+  if (flame > 0) {
+    // the burner, roaring up into the envelope
+    const f = flame * (0.85 + Math.random() * 0.3);
+    ctx.fillStyle = 'rgba(255,170,60,0.85)';
+    ctx.beginPath(); ctx.moveTo(-0.9, 7); ctx.quadraticCurveTo(-0.8 * f, 7 - 2.5 * f, 0, 7 - 4.2 * f); ctx.quadraticCurveTo(0.8 * f, 7 - 2.5 * f, 0.9, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,170,0.9)';
+    ctx.beginPath(); ctx.moveTo(-0.4, 7); ctx.quadraticCurveTo(-0.3, 7 - 1.4 * f, 0, 7 - 2.4 * f); ctx.quadraticCurveTo(0.3, 7 - 1.4 * f, 0.4, 7); ctx.fill();
+  }
   ctx.fillStyle = '#8a6239';
   ctx.fillRect(-1.5, 7, 3, 2.2);
   // envelope

@@ -69,7 +69,7 @@ export function drawChick(ctx, { phase = 0, soot = false } = {}) {
  * A big fat cow, udders dragging along the ground. mode: 'walk' | 'eat' | 'chew'
  * ('chew' turns her head to look straight out at you, chewing, entirely unimpressed).
  */
-export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
+export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = false } = {}) {
   const c = soot ? { hide: SOOT.a, patch: SOOT.c, pink: SOOT.d, hoof: SOOT.c, horn: SOOT.b, eye: SOOT.c } :
     { hide: '#f4f1ea', patch: '#26221f', pink: '#eda3a8', hoof: '#3b302a', horn: '#e7dcc0', eye: '#1b1715' };
   const swing = mode === 'walk' ? Math.sin(phase * 0.8) * 0.35 : 0;
@@ -103,9 +103,9 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
   leg(-4.2, swing, c.hide); leg(6.4, -swing, c.hide);
 
   // head
-  if (mode === 'chew') {
+  if (mode === 'chew' || mode === 'wide') {
     // turned to face you: wide pink muzzle, half-shut eyes, jaw going round and round
-    const chew = Math.sin(phase * 2) * 0.35;
+    const chew = mode === 'wide' ? 0 : Math.sin(phase * 2) * 0.35;
     ctx.save(); ctx.translate(8.6, -12);
     ctx.fillStyle = c.horn;
     line(ctx, [[-2.4, -3.2], [-3.4, -4.6], [-1.8, -3.6]]); ctx.fill();
@@ -117,7 +117,15 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
     ctx.fillStyle = c.pink; ellipse(ctx, chew, 2.2, 2.6, 1.6); ctx.fill();
     ctx.fillStyle = c.eye;
     ellipse(ctx, -0.8 + chew * 0.6, 2.1, 0.3, 0.35); ctx.fill(); ellipse(ctx, 0.8 + chew * 0.6, 2.1, 0.3, 0.35); ctx.fill();
-    if (!soot) {
+    if (!soot && mode === 'wide') {
+      // eyes like saucers, mouth hanging open
+      for (const x of [-1.25, 1.25]) {
+        ctx.fillStyle = '#fff'; ellipse(ctx, x, -1.3, 1.25, 1.35); ctx.fill();
+        ctx.strokeStyle = '#3b302a'; ctx.lineWidth = 0.15; ctx.stroke();
+        ctx.fillStyle = '#1b1715'; ellipse(ctx, x, -1.2, 0.28, 0.28); ctx.fill();
+      }
+      ctx.fillStyle = '#5a1f28'; ellipse(ctx, 0, 3.1, 0.8, 0.6); ctx.fill();
+    } else if (!soot) {
       // the "meh": eyes half-closed under heavy flat lids
       for (const x of [-1.15, 1.15]) {
         ctx.fillStyle = '#fff'; ellipse(ctx, x, -1, 0.75, 0.62); ctx.fill();
@@ -137,7 +145,8 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
     ctx.fillStyle = c.pink; ellipse(ctx, 4.2, 0.9, 1.3, 1.1); ctx.fill();
     ctx.fillStyle = c.horn; line(ctx, [[0.2, -1.6], [-0.4, -3.4], [0.9, -1.7]]); ctx.fill();
     ctx.fillStyle = c.hide; ellipse(ctx, -0.6, -0.6, 1.4, 0.6, 0.5); ctx.fill();
-    ctx.fillStyle = c.eye; ellipse(ctx, 1.6, -0.5, 0.3, 0.3); ctx.fill();
+    if (wide && !soot) { ctx.fillStyle = '#fff'; ellipse(ctx, 1.6, -0.6, 0.9, 0.9); ctx.fill(); ctx.fillStyle = c.eye; ellipse(ctx, 1.9, -0.6, 0.22, 0.22); ctx.fill(); }
+    else { ctx.fillStyle = c.eye; ellipse(ctx, 1.6, -0.5, 0.3, 0.3); ctx.fill(); }
     ctx.restore();
   }
 }

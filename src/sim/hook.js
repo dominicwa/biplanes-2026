@@ -77,7 +77,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     const pressed = pressedAlt[p.id];
     let k = w.hooks[p.id];
 
-    if (cfg.secondary !== 'hook' || p.state === 'dead' || p.state === 'ground') {
+    if (p.weapon !== 'hook' || p.state === 'dead' || p.state === 'ground') {
       if (k) { drop(w, k); w.hooks[p.id] = null; }
       continue;
     }
@@ -178,8 +178,63 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     if (a) {
       a.state = 'hooked'; a.hookedBy = p.id; a.hop = 0;
       k.carry = { type: 'animal', id: a.id, t: rng.range(cfg.hookCarry[0], cfg.hookCarry[1]) };
-      w.events.push({ type: 'hooked', kind: a.kind, x: a.x, y: a.y, id: a.id });
+      w.events.push({ type: 'hooked', kind: a.kind, x: a.x, y: a.y, id: a.id, by: p.id });
     }
+  }
+}
+
+/** A hook hanging from the mouse pointer (No Players mode), while the button is held. */
+export function startMouseHook(w, x, y) {
+  const pts = Array.from({ length: NODES }, (_, i) => ({ x, y: y + i * 2, ox: x, oy: y + i * 2 }));
+  w.mouseHook = { owner: -1, state: 'out', len: 26, x, y: y + 18, vx: 0, vy: 0, carry: null, pts };
+  w.events.push({ type: 'hookOut', id: -1, x });
+}
+
+export function stepMouseHook(w, dt) {
+  const k = w.mouseHook, ptr = w.pointer;
+  if (!k) return;
+  const { rng } = w;
+  const a = k.carry && k.carry.type === 'animal' ? w.animals.find((b) => b.id === k.carry.id && b.state === 'hooked') : null;
+  const q = k.carry && k.carry.type === 'plane' ? w.planes[k.carry.id] : null;
+  if (!ptr) {
+    // let go: whatever's on it is thrown
+    if (a) {
+      Object.assign(a, { state: 'flung', flungBy: -1, vx: k.vx * 1.2 + rng.range(-10, 10), vy: k.vy * 1.2 - 10, spin: rng.range(-14, 14) });
+      w.events.push({ type: 'fling', kind: a.kind, x: a.x, y: a.y, id: a.id });
+    }
+    w.mouseHook = null;
+    w.events.push({ type: 'hookStow', id: -1, x: k.x });
+    return;
+  }
+  const anchor = { x: ptr.x, y: ptr.y, vx: ptr.vx, vy: ptr.vy };
+  if (q) {
+    if (q.state !== 'air') { k.carry = null; return; }
+    // the plane dangles from the hook and swings about with the pointer
+    const tx = anchor.x, ty = anchor.y + k.len;
+    q.vx += ((tx - q.x) * 10 - q.vx * 2.5) * dt; q.vy += ((ty - q.y) * 10 - q.vy * 2.5) * dt;
+    if (Math.hypot(q.vx, q.vy) > 5) q.a = Math.atan2(-q.vy, q.vx);
+    q.lastHitBy = -1;
+    stepRope(w, k, anchor, dt, [anchor.x + wrapDx(anchor.x, q.x), q.y, q.vx, q.vy]);
+    return;
+  }
+  stepRope(w, k, anchor, dt, null);
+  if (k.carry) {
+    if (!a) { k.carry = null; return; }
+    a.x = k.x; a.y = k.y + KINDS[a.kind].cy * size(a) * 1.6;
+    a.rot = Math.atan2(k.vx - anchor.vx, 30) * 0.8;
+    return;
+  }
+  const o = w.planes.find((p) => p.state === 'air' && Math.hypot(wrapDx(k.x, p.x), p.y - k.y) < 6);
+  if (o) {
+    k.carry = { type: 'plane', id: o.id };
+    w.events.push({ type: 'hookCatch', id: -1, target: o.id, x: o.x, y: o.y });
+    return;
+  }
+  const b = animalAt(w, k.x, k.y, 2.5, (c) => c.state !== 'hooked' && c.state !== 'flung' && c.state !== 'cling' && c.state !== 'flyup');
+  if (b) {
+    b.state = 'hooked'; b.hookedBy = -1; b.hop = 0;
+    k.carry = { type: 'animal', id: b.id };
+    w.events.push({ type: 'hooked', kind: b.kind, x: b.x, y: b.y, id: b.id, by: -1 });
   }
 }
 

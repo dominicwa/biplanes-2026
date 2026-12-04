@@ -156,6 +156,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         burst(e.x, G - 1, 5, { col: ['rgba(180,150,100,0.6)'], speed: 10, up: 4, life: 0.6, r: 1.4, g: 0, kind: 'smoke' });
       } else if (e.type === 'latch') {
         burst(e.x, e.y + 2, 8, { col: HEN, speed: 14, up: 4, life: 1, r: 0.5, g: 20, kind: 'chunk' });
+      } else if (e.type === 'milkDump') {
+        burst(e.x, e.y - 1, 120, { col: MILK, speed: 30, up: -10, life: 1.6, r: 0.9, g: 140, kind: 'milk' });
+      } else if (e.type === 'nugget') {
+        for (let i = 0; i < 4; i++) puff(e.x, e.y, 'rgba(240,230,210,0.8)', 1.5);
+        burst(e.x, e.y, 14, { col: ['#c0703a', '#9c5228', '#e3b07a', '#ffffff'], speed: 22, up: 18, life: 1.2, r: 0.6, g: 25, kind: 'chunk' });
+      } else if (e.type === 'eggSplat') {
+        burst(e.x, e.y, 16, { col: ['#ffffff', '#f4f1ea', '#ffc23a'], speed: 20, up: 12, life: 0.8, r: 0.6, g: 120 });
+      } else if (e.type === 'balloonRocket') {
+        burst(e.x, e.y + 3, 24, { col: FLAME, speed: 25, up: -20, life: 0.6, r: 0.9, g: 30 });
       } else if (e.type === 'penalty') {
         fx.texts.push({ x: e.x, y: e.y - 10, text: '-1', col: '#ff6b6b', life: 1.6 });
       } else if (e.type === 'thud') {
@@ -175,7 +184,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const a of w.animals || []) {
       // the cow squirts milk from her udders as she goes, and everywhere when she's flying
       if (a.kind === 'cow') {
-        const rate = a.state === 'flung' || a.state === 'hooked' ? 60 : a.state === 'in' || a.state === 'out' ? 22 : a.state === 'eat' ? 5 : 0;
+        const rate = a.state === 'drain' ? 140 : a.state === 'flung' || a.state === 'hooked' ? 60 : a.state === 'in' || a.state === 'out' || a.state === 'flee' ? 22 : a.state === 'eat' ? 5 : 0;
         if (Math.random() < rate * dt * 3) {
           const air = a.state === 'flung' || a.state === 'hooked';
           const ang = air ? Math.random() * Math.PI * 2 : Math.PI + (Math.random() - 0.5) * 1.4;
@@ -273,7 +282,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
     // balloons rise from behind the hangar, so draw them first
     for (const b of w.balloons) {
-      ctx.save(); ctx.translate(b.x, b.y - 4); ctx.rotate(Math.sin(b.phase * 0.8) * 0.06); drawBalloon(ctx); ctx.restore();
+      if (b.exploded) continue;
+      ctx.save(); ctx.translate(b.x, b.y - 4); ctx.rotate(Math.sin(b.phase * 0.8) * 0.06); drawBalloon(ctx, b.rocket ? 1.7 : b.burn ? 0.6 : 0); ctx.restore();
+      if (b.rocket && Math.random() < 0.8) puff(b.x, b.y + 6, 'rgba(90,90,90,0.4)', 1.4);
     }
 
     // ground
@@ -295,6 +306,19 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const c of fx.cracks) drawCrack(c);
     // chicken feed scattered on the grass
     for (const f of w.patches || []) {
+      if (f.kind === 'nugget') {
+        // a golden, breadcrumbed chicken nugget
+        const s = Math.max(0.6, Math.sqrt(f.size || 1));
+        ctx.fillStyle = '#d89a3a'; ctx.strokeStyle = '#a86b22'; ctx.lineWidth = 0.25;
+        ctx.beginPath(); ctx.ellipse(f.x, G - 1.1 * s, 2.2 * s, 1.2 * s, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0c36a'; ctx.fillRect(f.x - s, G - 1.7 * s, 0.5, 0.4); ctx.fillRect(f.x + 0.6 * s, G - 1.4 * s, 0.5, 0.4);
+        continue;
+      }
+      if (f.kind === 'egg') {
+        ctx.fillStyle = '#fbfaf5'; ctx.beginPath(); ctx.ellipse(f.x, G - 0.2, 3, 0.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffb21f'; ctx.beginPath(); ctx.ellipse(f.x + 0.4, G - 0.5, 1, 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       ctx.fillStyle = '#e8c35a';
       const n = 4 + f.food * 5;
       for (let i = 0; i < n; i++) {
@@ -308,7 +332,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     if (living) { sky.drawSnow(ctx, trees, HUT); sky.shadeLand(ctx, light, hills[0]); }
 
     // the eagle, and the rays of its blast
-    for (const e of w.eagles || []) drawTheEagle(e, w.cfg);
+    for (const e of w.eagles || []) if (!e.exploded) drawTheEagle(e, w.cfg);
     for (const r of fx.rays) {
       const t = 1 - r.life / r.max, n = 20;
       ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.spin + t * 0.4);
@@ -353,6 +377,21 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const b of w.bags || []) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(0.9, 0.9); ctx.translate(0, 2.6); drawFeedBag(ctx); ctx.restore();
     }
+    // eggs from the eagle
+    for (const e of w.eggs || []) {
+      ctx.fillStyle = '#f7f3ea'; ctx.strokeStyle = '#cfc6b4'; ctx.lineWidth = 0.2;
+      ctx.beginPath(); ctx.ellipse(e.x, e.y, 1.1, 1.45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // the hook on the mouse pointer (No Players)
+    if (w.mouseHook && w.pointer) {
+      const k = w.mouseHook, pts = k.pts, end = pts[pts.length - 1], prev = pts[pts.length - 2];
+      ctx.strokeStyle = '#6b5233'; ctx.lineWidth = 0.45;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+      ctx.lineTo(end.x, end.y); ctx.stroke();
+      ctx.fillStyle = '#4a4f57'; ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(end.x, end.y); ctx.rotate(Math.atan2(-(end.x - prev.x), end.y - prev.y)); drawHook(ctx); ctx.restore();
+    }
 
     // bullets
     for (const b of w.bullets) {
@@ -368,7 +407,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
     // planes
     for (const p of w.planes) {
-      if (p.state === 'dead') continue;
+      if (p.state === 'dead' || p.exploded) continue;
       props[p.id] = (props[p.id] || 0) + (p.engine ? 0.4 + p.throttle * 0.9 : 0.02);
       const col = PLAYER_COLORS[p.id % PLAYER_COLORS.length];
       // a little cough wobble as the climb strains the engine
@@ -423,7 +462,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   }
 
   function drawAnimal(a) {
-    if (a.state === 'dead') return;
+    if (a.state === 'dead' || a.exploded) return;
     const soot = a.state === 'burnt';
     const flying = a.state === 'flung' || a.state === 'hooked' || a.state === 'cling' || a.state === 'flyup';
     const sz = a.size || 1;
@@ -443,8 +482,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       drawChicken(ctx, { phase: flying && a.state !== 'cling' ? a.phase += 0.4 : a.phase * (a.state === 'cling' ? 3 : 1), mode: a.state === 'eat' ? 'peck' : mode, soot });
     } else if (a.kind === 'chick') drawChick(ctx, { phase: a.phase, soot });
     else if (a.kind === 'cow') {
-      const mode = a.state === 'eat' ? 'eat' : a.state === 'chew' ? 'chew' : 'walk';
-      drawCow(ctx, { phase: flying ? a.phase += 0.5 : a.phase, mode, soot });
+      const shocked = a.state === 'shock' || a.state === 'drain';
+      const mode = a.state === 'eat' ? 'eat' : a.state === 'chew' ? 'chew' : shocked ? 'wide' : 'walk';
+      drawCow(ctx, { phase: flying || a.state === 'flee' ? a.phase += 0.5 : a.phase, mode, soot, wide: a.state === 'flee' });
     }
     ctx.restore();
     if (a.state === 'dazed') {
@@ -578,15 +618,21 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.fillStyle = strain > 0.7 ? '#ff6b35' : '#f2c14e'; ctx.fillRect(gx, y - 3.5, 8 * strain, 2);
       ctx.fillStyle = p.state === 'dead' ? '#555' : p.engine ? '#7bd389' : (Math.floor(performance.now() / 200) % 2 ? '#ff4d4d' : '#552222');
       ctx.beginPath(); ctx.arc(gx + 11, y - 3.8, 1.5, 0, Math.PI * 2); ctx.fill();
+      // the secondary weapon picked
+      if (p.weapon) {
+        const ix = right ? gx - 9 : gx + 15, iy = y - 9.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ix, iy, 8, 8, 1.6) : ctx.rect(ix, iy, 8, 8); ctx.fill();
+        drawWeaponIcon(ctx, p.weapon, ix + 4, iy + 4, 1);
+      }
     });
-    if (w.winner >= 0) {
-      ctx.textAlign = 'center';
-      ctx.font = '800 16px system-ui, sans-serif';
-      const col = PLAYER_COLORS[w.winner % PLAYER_COLORS.length];
-      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillText(`${col.name} wins!`, WORLD.w / 2 + 1, 81);
-      ctx.fillStyle = col.wing; ctx.fillText(`${col.name} wins!`, WORLD.w / 2, 80);
-    }
   }
+
+  /** Convert CSS pixels in the canvas to a world point (for clicks). */
+  const toWorld = (cx, cy) => {
+    const dpr = canvas.width / Math.max(1, canvas.getBoundingClientRect().width);
+    return [(cx * dpr - view.ox) / view.s, (cy * dpr - view.oy) / view.s];
+  };
 
   /** Convert a world point to CSS pixels in the canvas (for overlays). */
   const toScreen = (x, y) => {
@@ -594,7 +640,19 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     return [(view.ox + x * view.s) / dpr, (view.oy + y * view.s) / dpr];
   };
 
-  return { resize, draw, onEvents, stepFx, toScreen, get view() { return view; } };
+  return { resize, draw, onEvents, stepFx, toScreen, toWorld, skyBodyAt: (x, y) => sky.bodyAt(x, y), fx, get view() { return view; } };
+}
+
+/** A secondary weapon's little picture, centred on (x, y), about 6 units across at scale 1. */
+export function drawWeaponIcon(ctx, kind, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (kind === 'hook') {
+    ctx.strokeStyle = '#d9c9a8'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(-1.5, -3.2); ctx.quadraticCurveTo(1.6, -2, 0.4, -0.8); ctx.stroke();
+    ctx.translate(0.4, -0.9); ctx.scale(1.15, 1.15);
+    ctx.fillStyle = '#c9ced6'; ctx.beginPath(); ctx.arc(0, -0.6, 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c9ced6'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, -0.4); ctx.lineTo(0, 2.2); ctx.arc(-1.1, 2.2, 1.1, 0, Math.PI * 0.95); ctx.stroke();
+  } else if (kind === 'feed') { ctx.translate(0, 2.8); ctx.scale(1.05, 1.05); drawFeedBag(ctx); }
+  ctx.restore();
 }
 
 export { pitchOf };

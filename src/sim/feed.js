@@ -22,7 +22,7 @@ export function stepFeed(w, dt, pressedAlt) {
   for (const p of w.planes) {
     p.feedT = Math.max(0, (p.feedT || 0) - dt);
     p.feedCool = Math.max(0, (p.feedCool || 0) - dt);
-    if (cfg.secondary !== 'feed' || !pressedAlt[p.id] || p.state !== 'air' || p.feedCool) continue;
+    if (p.weapon !== 'feed' || !pressedAlt[p.id] || p.state !== 'air' || p.feedCool) continue;
     p.feedCool = cfg.feedCooldown;
     w.bags.push({ owner: p.id, x: p.x, y: p.y + 3, vx: p.vx * 0.8, vy: p.vy * 0.8 + 6, rot: 0, spin: rng.range(-6, 6) });
     w.events.push({ type: 'feedDrop', id: p.id, x: p.x, y: p.y });

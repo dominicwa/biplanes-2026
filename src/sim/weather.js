@@ -13,7 +13,7 @@ const G = WORLD.groundY;
 export function timeOfDay(w) {
   const { cfg } = w;
   if (!cfg.dayNight) return cfg.dayStart;
-  return (((w.t / Math.max(1, cfg.dayLength)) + cfg.dayStart) % 1 + 1) % 1;
+  return ((((w.t + (w.dayShift || 0)) / Math.max(1, cfg.dayLength)) + cfg.dayStart) % 1 + 1) % 1;
 }
 
 const SPELLS = {

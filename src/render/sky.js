@@ -87,6 +87,8 @@ export function makeSky() {
     st.bolts.push({ pts: e.pts, forks, life: 0.45, max: 0.45 });
   }
 
+  const bodies = []; // where the sun and moon were last drawn, for clicks
+
   /** Sky, stars, sun and moon. Returns how dark it is, for the rest of the scene. */
   function drawBack(ctx, w, frameT) {
     const wx = w.weather || { dark: 0 };
@@ -112,15 +114,18 @@ export function makeSky() {
     const th = (phase - 0.25) * Math.PI * 2;
     const clear = 1 - wx.dark * 0.8;
     const sx = 160 - 175 * Math.cos(th), sy = 172 - 142 * Math.sin(th);
+    bodies.length = 0;
     if (sy < 190) {
       const low = smooth(150, 40, sy);
       const col = mix(hex('#ffb35c'), hex('#fff8dc'), low);
       ctx.fillStyle = rgb(col, 0.9 * clear); ctx.beginPath(); ctx.arc(sx, sy, 9 + (1 - low) * 2, 0, Math.PI * 2); ctx.fill();
+      if (sy < 150) bodies.push([sx, sy, 12]);
       ctx.fillStyle = rgb(col, 0.18 * clear); ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.fill();
     }
     const mx = 160 - 175 * Math.cos(th + Math.PI), my = 172 - 125 * Math.sin(th + Math.PI);
     if (my < 190) {
       ctx.fillStyle = `rgba(240,240,225,${0.95 * clear})`; ctx.beginPath(); ctx.arc(mx, my, 6.5, 0, Math.PI * 2); ctx.fill();
+      if (my < 150) bodies.push([mx, my, 10]);
       // a crescent: bite out of it with the sky colour
       ctx.fillStyle = rgb(mix(top, mid, 0.5), 0.9 * clear); ctx.beginPath(); ctx.arc(mx + 2.6, my - 1.2, 5.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(240,240,225,${0.1 * clear})`; ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.fill();
@@ -197,5 +202,7 @@ export function makeSky() {
     }
   }
 
-  return { step, addBolt, drawBack, shadeLand, drawSnow, drawFront, get depth() { return st.depth; } };
+  /** Is (x, y) on the sun or the moon, as last drawn? */
+  const bodyAt = (x, y) => bodies.some(([bx, by, r]) => Math.hypot(x - bx, y - by) < r);
+  return { step, addBolt, drawBack, shadeLand, drawSnow, drawFront, bodyAt, get depth() { return st.depth; } };
 }

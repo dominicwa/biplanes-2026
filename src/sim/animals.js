@@ -54,6 +54,18 @@ function add(w, a) {
   return out;
 }
 
+/** Put an animal straight onto the field (setting the scene, tests). */
+export function placeAnimal(w, kind, x, extra = {}) {
+  const { cfg } = w;
+  const base = {
+    goat: { state: 'graze', t: 6, speed: cfg.goatSpeed },
+    cow: { state: 'eat', t: 5, speed: cfg.cowSpeed, hp: cfg.cowHp },
+    chicken: { state: 'peck', t: 1, speed: 6, life: 30 },
+    chick: { state: 'follow', speed: 9 },
+  }[kind];
+  return add(w, { kind, x, dir: w.rng() < 0.5 ? 1 : -1, ...base, ...extra });
+}
+
 const count = (w, kind) => w.animals.filter((a) => a.kind === kind && a.state !== 'dead').length;
 
 function fromEdge(w, kind, speed, extra = {}) {
@@ -122,8 +134,41 @@ function threat(w, a) {
   return null;
 }
 
+/** A nugget or an egg lying near a grazing goat or cow: it wanders over and eats it. */
+function snack(w, a, dt) {
+  if (a.state === 'snack') {
+    const f = (w.patches || []).find((q) => q.id === a.patch && q.food > 0);
+    const done = () => { a.state = a.kind === 'cow' ? 'chew' : 'graze'; a.t = 3; a.hop = 0; };
+    if (!f) { done(); return true; }
+    a.dir = f.x >= a.x ? 1 : -1;
+    if (Math.abs(f.x - a.x) < 2 + KINDS[a.kind].r) {
+      f.food = 0;
+      w.events.push({ type: 'gobble', x: f.x, y: G - 2, kind: a.kind, what: f.kind, id: a.id });
+      done();
+    } else walk(a, dt, 1.4, a.kind === 'goat' ? 3 : 0);
+    return true;
+  }
+  if (a.state !== 'graze' && a.state !== 'eat' && a.state !== 'chew') return false;
+  const f = (w.patches || []).find((q) => q.food > 0 && q.kind && Math.abs(q.x - a.x) < 45);
+  if (!f) return false;
+  a.state = 'snack'; a.patch = f.id;
+  return true;
+}
+
 function goat(w, a, dt) {
   const { cfg, rng } = w;
+  if (a.state === 'dance') {
+    // clicked: it leaps about, spinning this way and that
+    a.t -= dt;
+    a.phase += dt * 16;
+    a.hop = Math.abs(Math.sin(a.t * 7)) * 7;
+    a.dir = Math.sin(a.t * 5) > 0 ? 1 : -1;
+    a.rot = Math.sin(a.t * 14) * 0.3;
+    say(w, a, 'bleat', 1.2, dt);
+    if (a.t <= 0) { a.state = 'graze'; a.t = 2; a.hop = 0; a.rot = 0; }
+    return;
+  }
+  if (snack(w, a, dt)) return;
   // goats butt chickens out of the way
   a.butt = Math.max(0, (a.butt || 0) - dt);
   if (!a.butt) {
@@ -169,6 +214,19 @@ function goat(w, a, dt) {
 
 function cow(w, a, dt) {
   const { rng } = w;
+  if (a.state === 'shock') {
+    // clicked: eyes like saucers, then all her milk comes out at once, then she's off
+    a.t -= dt;
+    if (a.t <= 0) { a.state = 'drain'; a.t = 1.4; w.events.push({ type: 'milkDump', x: a.x, y: a.y, id: a.id }); }
+    return;
+  }
+  if (a.state === 'drain') {
+    a.t -= dt;
+    if (a.t <= 0) { a.state = 'flee'; a.dir = a.x < WORLD.w / 2 ? -1 : 1; w.events.push({ type: 'moo', x: a.x, id: a.id }); }
+    return;
+  }
+  if (a.state === 'flee') { walk(a, dt, 5); return; }
+  if (snack(w, a, dt)) return;
   if (a.state === 'in' || a.state === 'out') {
     if (a.state === 'in') a.dir = a.tx >= a.x ? 1 : -1;
     if (blocked(w, a, 24)) {

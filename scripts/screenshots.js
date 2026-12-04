@@ -29,7 +29,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
-  await p.getByText('Watch the computer').click();
+  await p.getByText('No Players').click();
   await p.waitForFunction(() => {
     const w = window.biplanes.world;
     const air = w.planes.filter((q) => q.state === 'air' && q.y > 30 && q.y < 150);
@@ -44,7 +44,7 @@ async function page(opts) {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('Watch the computer').click();
+  await p.getByText('No Players').click();
   await p.waitForFunction(() => window.biplanes.world.animals.filter((g) => g.kind === 'goat' && g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
   await p.waitForTimeout(600);
   await p.screenshot({ path: out + 'goats.png' });
@@ -56,7 +56,7 @@ async function page(opts) {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('Watch the computer').click();
+  await p.getByText('No Players').click();
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const w = window.biplanes.world;
@@ -87,10 +87,39 @@ async function page(opts) {
   await ctx.close();
 }
 
+// How to Play in 2026 SE, and the end of a game
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: /How to Play/ }).click();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: out + 'howto.jpg', quality: 85 });
+  await ctx.close();
+}
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByText('No Players').click();
+  await p.waitForTimeout(4000);
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => {
+    // a made-up game to show off the scoreboard
+    const w = window.biplanes.world, T = w.t;
+    w.planes[0].score = 6; w.planes[1].score = 10;
+    w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
+    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900 });
+    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, milk: 26, cows: [1, 2] });
+  });
+  await p.getByRole('button', { name: 'End Game' }).click();
+  await p.waitForTimeout(11000);
+  await p.screenshot({ path: out + 'gameover.png' });
+  await ctx.close();
+}
+
 // phone, landscape, with touch controls
 {
   const [ctx, p] = await page({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  await p.getByText('1 player vs computer').tap();
+  await p.getByText('One Player').tap();
   await p.waitForTimeout(2500);
   await p.screenshot({ path: out + 'phone.png' });
   await ctx.close();

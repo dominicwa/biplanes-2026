@@ -1,11 +1,13 @@
-// Title screen, settings, controls help and the pause menu. Plain DOM over the canvas.
+// Title screen, settings, how to play, the pause menu and the end of the game. Plain DOM over
+// the canvas. Labels are in Capital Case (small words like "to" and "and" stay small).
 
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
-import { MODES, modeById, ANIMALS, SECONDARY } from '../config.js';
+import { MODES, modeById, ANIMALS, WEAPONS } from '../config.js';
+import { makeMascot } from './mascot.js';
 import { drawGoat } from '../render/shapes.js';
-import { drawChicken, drawChick, drawCow, drawEagle, drawSinger, drawHook, drawFeedBag } from '../render/critters.js';
+import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag } from '../render/critters.js';
 
 /** Little pictures for the animal tiles, drawn with the game's own art. */
 const PORTRAITS = {
@@ -27,26 +29,29 @@ const PORTRAITS = {
   },
 };
 
-/** The storm singer, arms to the sky, a bolt of lightning behind her. Just a tease. */
-function drawTeaser(ctx, w, hgt) {
-  const sky = ctx.createLinearGradient(0, 0, 0, hgt);
-  sky.addColorStop(0, '#1d1830'); sky.addColorStop(0.75, '#3a3358'); sky.addColorStop(0.75, '#2b3b2a'); sky.addColorStop(1, '#1f2b1f');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, hgt);
-  // the bolt comes down right behind her
-  const bolt = [[w * 0.6, 0], [w * 0.5, hgt * 0.2], [w * 0.57, hgt * 0.3], [w * 0.45, hgt * 0.52], [w * 0.52, hgt * 0.6], [w * 0.44, hgt * 0.78]];
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [lw, col] of [[10, 'rgba(170,190,255,0.25)'], [4, 'rgba(210,220,255,0.8)'], [1.6, '#fff']]) {
-    ctx.strokeStyle = col; ctx.lineWidth = lw;
-    ctx.beginPath(); bolt.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-  }
-  const halo = ctx.createRadialGradient(w * 0.47, hgt * 0.5, 2, w * 0.47, hgt * 0.5, hgt * 0.6);
-  halo.addColorStop(0, 'rgba(200,210,255,0.35)'); halo.addColorStop(1, 'rgba(200,210,255,0)');
-  ctx.fillStyle = halo; ctx.fillRect(0, 0, w, hgt);
-  ctx.save(); ctx.translate(w * 0.47, hgt * 0.86); ctx.scale(hgt / 30, hgt / 30); drawSinger(ctx, { t: 0.35, mode: 'sing' }); ctx.restore();
-}
-
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
+
+/** The rules, for the How to Play screen (README.md has the same). */
+function rules(se) {
+  const out = [
+    ['Shoot the other plane down for a point.'],
+    ['Crashing into the ground, the hangar or a balloon gives your opponent a point.'],
+    ['Balloons can be shot out of the sky.'],
+    ['First to the Game Length in Settings wins.'],
+  ];
+  if (!se) return out;
+  return out.concat([
+    ['Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.'],
+    ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
+    ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
+    ['Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score.', [
+      "The hook: hold B longer for more rope, press again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
+      'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
+    ]],
+    ['Lightning burns whatever it hits.'],
+  ]);
+}
 
 const isTouch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 
@@ -57,7 +62,9 @@ export function makeMenu(root, api) {
   root.appendChild(overlay);
   let current = 'main';
 
-  const button = (label, onclick, cls = '') => h('button', { class: 'bp-btn ' + cls, onclick: () => { api.onBlip(); onclick(); } }, label);
+  // a button, with a line of small text under its title when it needs one
+  const button = (label, onclick, cls = '', sub = null) => h('button', { class: 'bp-btn ' + cls, onclick: () => { api.onBlip(); onclick(); } },
+    sub ? [h('span', { class: 'bp-btn-title' }, label), h('span', { class: 'bp-btn-sub' }, sub)] : label);
 
   const select = (label, key, options, fallback) => {
     const sel = h('select', { onchange: () => { settings[key] = JSON.parse(sel.value); api.onSettings(); } },
@@ -108,76 +115,78 @@ export function makeMenu(root, api) {
       tile(k, label, () => on(k), () => { settings.animals = { ...(settings.animals || {}), [k]: !on(k) }; })));
   };
   const weaponGrid = () => {
-    const cur = () => settings.secondary || 'hook';
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Secondary weapon' }, SECONDARY.filter(([k]) => k !== 'none').map(([k, label]) =>
-      tile(k, label, () => cur() === k, () => { settings.secondary = cur() === k ? 'none' : k; })));
-  };
-  const teaser = () => {
-    const cv = h('canvas', { class: 'bp-teaser', width: 320, height: 150, 'aria-hidden': 'true' });
-    const g = cv.getContext('2d');
-    if (g) { g.scale(2, 2); drawTeaser(g, 160, 75); }
-    return h('div', { class: 'bp-teaser-wrap' }, cv, h('span', {}, '?'));
+    const on = (k) => !(settings.weapons && settings.weapons[k] === false);
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Secondary weapons' }, WEAPONS.map(([k, label]) =>
+      tile(k, label, () => on(k), () => { settings.weapons = { ...(settings.weapons || {}), [k]: !on(k) }; })));
   };
   const seColumn = () => h('div', { class: 'bp-col bp-col-se' },
     h('p', { class: 'bp-group bp-se-title' }, '2026 Special Edition'),
     h('p', { class: 'bp-sub' }, 'Animals'),
     animalGrid(),
-    h('p', { class: 'bp-sub' }, 'Secondary weapon (B)'),
+    h('p', { class: 'bp-sub' }, 'Secondary Weapons'),
     weaponGrid(),
-    toggle('Day and night', 'dayNight', true),
-    toggle('Weather', 'weather', true),
-    teaser());
+    toggle('Day and Night', 'dayNight', true),
+    toggle('Weather', 'weather', true));
+
+  const se = () => modeById(settings.mode).id === 'se';
 
   const screens = {
     main: () => [
       h('span', { class: 'bp-version' }, 'v' + VERSION),
       h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
       carousel(),
-      button('1 player vs computer', () => api.onStart('1p'), 'primary'),
-      button('2 players', () => api.onStart('2p')),
-      button('Watch the computer', () => api.onStart('demo')),
-      h('div', { class: 'bp-split' }, button('Settings', () => show('settings')), button('Controls', () => show('controls'))),
+      button('One Player', () => api.onStart('1p'), 'primary', 'Human vs Computer'),
+      button('Two Players', () => api.onStart('2p'), '', 'Human vs Human'),
+      button('No Players', () => api.onStart('demo'), '', 'Computer vs Computer'),
+      h('div', { class: 'bp-split' }, button('How to Play', () => show('howto')), button('Settings', () => show('settings'))),
     ],
     pause: () => [
       h('h2', {}, 'Paused'),
       button('Resume', () => api.onResume(), 'primary'),
       button('Settings', () => show('settings', 'pause')),
-      button('Controls', () => show('controls', 'pause')),
-      button('Quit to title', () => api.onQuit()),
+      button('How to Play', () => show('howto', 'pause')),
+      button('End Game', () => api.onEndGame()),
+      button('Quit to Title', () => api.onQuit()),
+    ],
+    over: () => [
+      h('div', { class: 'bp-split' }, button('Play Again', () => api.onPlayAgain(), 'primary'), button('Title Screen', () => api.onQuit())),
     ],
     settings: () => {
       const general = h('div', { class: 'bp-col' },
-        select('Computer skill', 'aiLevel', LEVEL, 1),
-        select('Game length', 'targetScore', TARGET, 10),
+        select('Computer Skill', 'aiLevel', LEVEL, 1),
+        select('Game Length', 'targetScore', TARGET, 10),
         toggle('Ceiling', 'ceiling', false),
         toggle('Balloons', 'balloons', true),
         slider('Volume', 'volMaster'),
         slider('Engines', 'volEngine'),
         slider('Effects', 'volSfx'),
         slider('Music', 'volMusic'));
-      const se = modeById(settings.mode).id === 'se';
       return [
         h('h2', {}, 'Settings'),
-        se ? h('div', { class: 'bp-cols' }, general, seColumn()) : general,
+        se() ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), seColumn()) : general,
         h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
       ];
     },
-    controls: () => {
+    howto: () => {
       // keys always; gamepad and touch columns only when they're there
       const cols = [['Keys (P1)', 'A / D', 'W / S', 'Space', 'Esc'], ['Keys (P2)', '← / →', '↑ / ↓', 'Enter', 'Esc']];
-      if (listPads().length) cols.push(['Gamepad', 'Left stick or d-pad', 'Right trigger', 'A', 'Start']);
-      if (isTouch()) cols.push(['Touch', '← / → buttons', 'Slider', 'Fire button', '❚❚ button']);
+      if (listPads().length) cols.push(['Gamepad', 'Left Stick or D-Pad', 'Right Trigger', 'A', 'Start']);
+      if (isTouch()) cols.push(['Touch', '← / → Buttons', 'Slider', 'Fire Button', '❚❚ Button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
-      if (modeById(settings.mode).id === 'se') {
-        // the secondary weapon (2026 SE)
-        const alt = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'J button' };
-        rows.splice(4, 0, 'Secondary');
-        cols.forEach((c) => c.splice(4, 0, alt[c[0]]));
+      if (se()) {
+        // the secondary weapons (2026 SE)
+        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Weapon Button' };
+        const pick = { 'Keys (P1)': 'Q / R', 'Keys (P2)': '[ / ]', Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
+        rows.splice(4, 0, 'Secondary Weapon', 'Change Weapon');
+        cols.forEach((c) => c.splice(4, 0, use[c[0]], pick[c[0]]));
       }
       return [
-        h('h2', {}, 'Controls'),
+        h('h2', {}, 'How to Play'),
+        h('h3', { class: 'bp-h3' }, 'Controls'),
         h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys' },
           rows.map((label, r) => h('tr', {}, (r ? h('td', {}, label) : h('th', {}, '')), cols.map((c) => h(r ? 'td' : 'th', {}, c[r])))))),
+        h('h3', { class: 'bp-h3' }, 'Rules'),
+        h('ul', { class: 'bp-rules' }, rules(se()).map(([t, sub]) => h('li', {}, t, sub ? h('ul', {}, sub.map((x) => h('li', {}, x))) : null))),
         button('Back', back, 'primary'),
       ];
     },
@@ -192,17 +201,26 @@ export function makeMenu(root, api) {
     box.replaceChildren(...screens[name]());
     box.dataset.screen = name;
     box.dataset.mode = modeById(settings.mode).id;
+    overlay.dataset.screen = name;
     overlay.classList.remove('hidden');
+    // a random animal wanders about on top of the title menu
+    if (name === 'main') mascot.start(); else mascot.stop();
     const list = items();
     const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
     if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
+    box.scrollTop = 0;
   }
-  function hide() { overlay.classList.add('hidden'); if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); }
+  // up and down: the next item, or scroll a page with only one (How to Play)
+  function move(d) {
+    if (items().length === 1 && box.scrollHeight > box.clientHeight) box.scrollBy({ top: d * 80, behavior: 'smooth' });
+    else pick(sel + d);
+  }
+  function hide() { mascot.stop(); overlay.classList.add('hidden'); if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); }
 
   // Keyboard and gamepad navigation. We track the selected item ourselves (and draw it
   // with .sel) because browsers hide the focus ring after a mouse click.
   let sel = 0;
-  const items = () => [...box.querySelectorAll('button, select, input')];
+  const items = () => (box.inert ? [] : [...box.querySelectorAll('button, select, input')]);
   function pick(j) {
     const list = items();
     if (!list.length) return;
@@ -226,7 +244,7 @@ export function makeMenu(root, api) {
     else if (el?.tagName === 'SELECT') adjust(el.selectedIndex === el.options.length - 1 ? -(el.options.length - 1) : 1);
     else if (el?.tagName === 'BUTTON') el.click();
   }
-  function cancel() { if (current === 'pause') api.onResume(); else if (current !== 'main') back(); }
+  function cancel() { if (current === 'pause') api.onResume(); else if (current !== 'main' && current !== 'over') back(); }
   const visible = () => !overlay.classList.contains('hidden');
 
   box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
@@ -235,8 +253,8 @@ export function makeMenu(root, api) {
     const k = e.code;
     if (k === 'Escape' && current === 'pause') return; // the game resumes
     const act = {
-      ArrowUp: () => pick(sel - 1), KeyW: () => pick(sel - 1),
-      ArrowDown: () => pick(sel + 1), KeyS: () => pick(sel + 1), Tab: () => pick(sel + (e.shiftKey ? -1 : 1)),
+      ArrowUp: () => move(-1), KeyW: () => move(-1),
+      ArrowDown: () => move(1), KeyS: () => move(1), Tab: () => pick(sel + (e.shiftKey ? -1 : 1)),
       ArrowLeft: () => adjust(-1), KeyA: () => adjust(-1), ArrowRight: () => adjust(1), KeyD: () => adjust(1),
       Enter: activate, Space: activate, NumpadEnter: activate,
       Escape: () => { if (current !== 'pause') cancel(); }, Backspace: cancel,
@@ -248,7 +266,7 @@ export function makeMenu(root, api) {
   };
   window.addEventListener('keydown', onKey, true);
   // the controls screen shows a gamepad column once a pad is connected
-  const onPads = () => { if (visible() && current === 'controls') show('controls'); };
+  const onPads = () => { if (visible() && current === 'howto') show('howto'); };
   window.addEventListener('gamepadconnected', onPads);
   window.addEventListener('gamepaddisconnected', onPads);
 
@@ -263,8 +281,8 @@ export function makeMenu(root, api) {
       now.left ||= b(14) || lx < -0.6; now.right ||= b(15) || lx > 0.6;
       now.a ||= b(0); now.b ||= b(1);
     }
-    if (now.down && !prev.down) pick(sel + 1);
-    if (now.up && !prev.up) pick(sel - 1);
+    if (now.down && !prev.down) move(1);
+    if (now.up && !prev.up) move(-1);
     if (now.left && !prev.left) adjust(-1);
     if (now.right && !prev.right) adjust(1);
     if (now.a && !prev.a) activate();
@@ -272,14 +290,19 @@ export function makeMenu(root, api) {
     return now;
   }
 
+  const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind) });
+
   return {
     show, hide, pollPad,
+    /** The end-of-game buttons wait under the smoke until it clears. */
+    lock(on) { box.inert = on; box.classList.toggle('bp-locked', on); if (!on) pick(0); },
     get visible() { return visible(); },
     get screen() { return current; },
     destroy() {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('gamepadconnected', onPads);
       window.removeEventListener('gamepaddisconnected', onPads);
+      mascot.stop();
     },
   };
 }

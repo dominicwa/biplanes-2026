@@ -1,11 +1,12 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById, ANIMALS } from './config.js';
-import { createWorld, stepWorld, TICK } from './sim/world.js';
+import { WORLD, modeById, ANIMALS, WEAPONS } from './config.js';
+import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
 import { makeRenderer } from './render/render.js';
+import { makeFinale } from './render/finale.js';
 import { makeAudio } from './audio/synth.js';
 import { makeKeyboard } from './input/keyboard.js';
 import { listPads, readPad, rumble } from './input/gamepad.js';
@@ -24,7 +25,8 @@ export function start(container, opts = {}) {
   const canvas = h('canvas', { class: 'bp-canvas' });
   const pauseBtn = h('button', { class: 'bp-pause hidden', 'aria-label': 'Pause' }, '❚❚');
   const rotate = h('div', { class: 'bp-rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
-  root.append(canvas, pauseBtn, rotate);
+  const modeTag = h('div', { class: 'bp-modetag hidden' });
+  root.append(canvas, modeTag, pauseBtn, rotate);
   container.appendChild(root);
 
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, volMusic: 0.6, ...loadSettings() };
@@ -37,7 +39,7 @@ export function start(container, opts = {}) {
     if (modeById(settings.mode).id === 'se') {
       // 2026 SE: animals, the secondary weapon and the sky, all on unless switched off
       for (const [k] of ANIMALS) cfg[k] = !(settings.animals && settings.animals[k] === false);
-      if (settings.secondary) cfg.secondary = settings.secondary;
+      cfg.weapons = WEAPONS.map(([k]) => k).filter((k) => !(settings.weapons && settings.weapons[k] === false));
       for (const k of ['dayNight', 'weather']) if (k in settings) cfg[k] = settings[k];
     }
     if (settings.tuning) Object.assign(cfg, settings.tuning);
@@ -53,6 +55,7 @@ export function start(container, opts = {}) {
   const touch = makeTouch(root);
   applySettings();
 
+  // screen: 'menu' (title, with the computer playing behind it), 'play', 'paused' or 'over'
   let world, slots, pilots, mode = 'demo', screen = 'menu';
   const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
 
@@ -66,6 +69,16 @@ export function start(container, opts = {}) {
     humans.forEach((hu) => { hu.throttle = 0; });
     touch.setThrottle(0);
     audio.silence();
+    finale.stop();
+  }
+
+  /** The title screen in 2026 SE: jump into the middle of a lively game. */
+  function titleMatch() {
+    newMatch('demo');
+    if (modeById(settings.mode).id !== 'se') return;
+    cfg.singer = false;
+    liven(world);
+    for (let i = 0; i < 6 / TICK; i++) stepWorld(world, world.planes.map((p, k) => think(pilots[k], world)), TICK);
   }
 
   function padFor(slot) {
@@ -76,10 +89,10 @@ export function start(container, opts = {}) {
 
   function humanInput(slot, plane, dt) {
     const hu = humans[slot];
-    const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false };
-    const ks2 = { turn: 0, throttleDelta: 0, fire: false, alt: false };
+    const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
+    const ks2 = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
     keyboard.read(slot, dt, ks);
-    if (mode === '1p') { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; ks.alt ||= ks2.alt; }
+    if (mode === '1p') { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; ks.alt ||= ks2.alt; ks.cycle ||= ks2.cycle; }
     const pad = readPad(padFor(slot));
     const t = slot === 0 ? touch.state : null;
 
@@ -93,8 +106,9 @@ export function start(container, opts = {}) {
     let turn = ks.turn || (t ? t.turn : 0) || (pad ? pad.dpad || pad.stickX : 0);
     const fire = ks.fire || (t ? t.fire : false) || (pad ? pad.fire : false);
     const alt = ks.alt || (t ? t.alt : false) || (pad ? pad.alt : false);
+    const cycle = ks.cycle || (t ? t.cycle : 0) || (pad ? pad.cycle : 0);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }
-    return { turn, throttle: hu.throttle, fire, alt };
+    return { turn, throttle: hu.throttle, fire, alt, cycle };
   }
 
   function togglePause() {
@@ -116,13 +130,16 @@ export function start(container, opts = {}) {
       }
     },
     onResume: resume,
-    onQuit() { newMatch('demo'); screen = 'menu'; menu.show('main'); },
+    onQuit() { screen = 'menu'; titleMatch(); menu.show('main'); },
+    onEndGame() { if (world) { endGame(world); screen = 'play'; menu.hide(); } },
+    onPlayAgain() { const m = mode; newMatch(m); screen = 'play'; menu.hide(); audio.unlock(); },
+    onMascotSplat(kind) { audio.onEvents([{ type: 'mascotSplat', kind, x: WORLD.w / 2 }]); },
     onSettings() { applySettings(); saveSettings(settings); },
     onTuning() { dev.toggle(true); },
     onMode(id) {
       settings.mode = id; applySettings(); saveSettings(settings);
       dev.refresh();
-      if (screen === 'menu') newMatch('demo');
+      if (screen === 'menu') titleMatch();
     },
     onBlip() { audio.blip(); },
   });
@@ -136,6 +153,32 @@ export function start(container, opts = {}) {
   if (/[?&]dev\b/.test(location.search)) dev.toggle(true);
 
   pauseBtn.addEventListener('click', () => togglePause());
+
+  // the end of the game: the show, then two buttons once the smoke clears
+  const finale = makeFinale(root, { onSound: (e) => audio.onEvents([e]) });
+  function gameOver() {
+    screen = 'over';
+    audio.silence(); audio.unlock();
+    finale.start(world, { awards: modeById(settings.mode).id === 'se' });
+    menu.show('over');
+    menu.lock(true);
+  }
+
+  // No Players: the mouse can poke at things (the world does what a poke means)
+  const poke = (e, type) => {
+    if (screen !== 'play' || mode !== 'demo' || e.pointerType === 'touch') return;
+    const r = canvas.getBoundingClientRect();
+    const [x, y] = renderer.toWorld(e.clientX - r.left, e.clientY - r.top);
+    if (type === 'down' && renderer.skyBodyAt(x, y)) { world.pokes.push({ type: 'time' }); return; }
+    if (type !== 'down' && !world.pointer) return;
+    world.pokes.push({ type, x, y });
+  };
+  const onDown = (e) => poke(e, 'down');
+  const onMove = (e) => poke(e, 'move');
+  const onUp = (e) => poke(e, 'up');
+  canvas.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
   const onKey = (e) => {
     if (e.code === 'Backquote') { dev.toggle(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -149,7 +192,7 @@ export function start(container, opts = {}) {
   ro.observe(canvas);
   renderer.resize();
 
-  newMatch('demo');
+  titleMatch();
   menu.show('main');
 
   let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {};
@@ -161,7 +204,13 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    touch.secondary(cfg.secondary);
+    touch.weapon(world.planes[0].weapon, cfg.weapons.length);
+    // the mode's name at the top while playing
+    const tag = screen === 'play' || screen === 'paused' ? modeById(settings.mode) : null;
+    modeTag.classList.toggle('hidden', !tag || screen === 'paused');
+    if (tag && modeTag.textContent !== tag.name) { modeTag.textContent = tag.name; modeTag.dataset.mode = tag.id; }
+    // no singer behind the title screen
+    cfg.singer = screen !== 'menu';
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (running) {
@@ -183,9 +232,19 @@ export function start(container, opts = {}) {
         }
       }
       renderer.stepFx(world, dt);
+      if (world.over) {
+        // behind the title screen the computer just starts again; otherwise, the show
+        if (screen === 'menu') titleMatch();
+        else gameOver();
+      }
+    }
+    if (screen === 'over') {
+      renderer.stepFx(world, dt);
+      if (finale.step(dt)) menu.lock(false);
     }
     if (screen === 'play') audio.update(world, dt);
     renderer.draw(world, frameT);
+    finale.draw();
     dev.update();
   }
   raf = requestAnimationFrame(frame);
@@ -195,6 +254,8 @@ export function start(container, opts = {}) {
       cancelAnimationFrame(raf);
       keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect();
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
       document.removeEventListener('visibilitychange', onVis);
       root.remove();
     },

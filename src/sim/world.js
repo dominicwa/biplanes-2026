@@ -4,10 +4,11 @@
 import { WORLD } from '../config.js';
 import { makeRng } from './rng.js';
 import { makePlane, placeOnRunway, stepPlane, crash, inHut, HUT, PLANE_RADIUS } from './plane.js';
-import { stepAnimals, animalAt, splat, deadly, pointsFor } from './animals.js';
+import { stepAnimals, animalAt, splat, deadly, pointsFor, placeAnimal, RUNWAYS } from './animals.js';
 import { stepEagles, eagleAt, eagleAlive, shootEagle } from './eagle.js';
-import { stepHooks } from './hook.js';
+import { stepHooks, stepMouseHook } from './hook.js';
 import { stepFeed } from './feed.js';
+import { applyPokes } from './poke.js';
 import { stepWeather, makeWeather } from './weather.js';
 
 export const TICK = 1 / 120;
@@ -26,7 +27,7 @@ export function spawnPoints(n) {
 export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   const rng = makeRng(seed);
   const planes = spawnPoints(players).map((s, i) => makePlane(i, s));
-  planes.forEach((p) => placeOnRunway(p, cfg));
+  planes.forEach((p) => { placeOnRunway(p, cfg); p.weapon = cfg.weapons[0] || null; });
   const clouds = [];
   for (let i = 0; i < cfg.clouds; i++) {
     clouds.push({ x: rng() * WORLD.w, y: 18 + rng() * 80, s: 0.6 + rng() * 0.8, v: 3 + rng() * 5, seed: Math.floor(rng() * 1e6) });
@@ -34,7 +35,11 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], altHeld: [], bags: [], patches: [], spawnT: {}, nextAnimalId: 0,
+    animals: [], eagles: [], hooks: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [],
+    // for the end of the game: the score as it went, and the awards
+    scoreLog: [[0, ...planes.map(() => 0)]],
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, cows: [], milk: 0 })),
+    dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
   };
@@ -44,11 +49,43 @@ function score(w, id, pts = 1) {
   const p = w.planes[id];
   if (!p) return;
   p.score += pts;
+  logScore(w);
   w.events.push({ type: 'score', id });
-  if (w.cfg.targetScore > 0 && p.score >= w.cfg.targetScore && w.winner < 0) {
-    w.winner = id;
+  if (w.cfg.targetScore > 0 && p.score >= w.cfg.targetScore && !w.over) {
+    w.winner = id; w.over = true;
     w.events.push({ type: 'win', id });
   }
+}
+
+function logScore(w) { w.scoreLog.push([w.t, ...w.planes.map((p) => p.score)]); }
+
+/** Start in the middle of things (the 2026 SE title screen): animals about, and some weather. */
+export function liven(w) {
+  const { cfg, rng } = w;
+  const on = (lo, hi) => rng.range(lo, hi);
+  if (cfg.goats) for (const [a, b] of RUNWAYS) placeAnimal(w, 'goat', on(a + 15, b - 15), { t: on(5, 12) });
+  if (cfg.cows) placeAnimal(w, 'cow', on(RUNWAYS[1][0] + 30, RUNWAYS[1][1] - 20), { t: on(4, 8) });
+  if (cfg.chickens) {
+    const hen = placeAnimal(w, 'chicken', HUT.x - on(14, 30));
+    placeAnimal(w, 'chick', hen.x - 4, { mother: hen.id });
+    placeAnimal(w, 'chicken', HUT.x + on(14, 30));
+  }
+  if (cfg.weather) {
+    // rain or snow, already set in (never a storm, so no singer yet)
+    const kind = rng() < 0.5 ? 'rain' : 'snow';
+    Object.assign(w.weather, kind === 'rain' ? { rain: 0.55, dark: 0.35 } : { snow: 0.75, dark: 0.2 }, { kind, t: on(40, 60) });
+  }
+}
+
+/** End the game now, as if the target score was reached: the leader wins (or it's a draw). */
+export function endGame(w) {
+  if (w.over) return;
+  const best = Math.max(...w.planes.map((p) => p.score));
+  const top = w.planes.filter((p) => p.score === best);
+  w.winner = top.length === 1 ? top[0].id : -1;
+  w.over = true;
+  logScore(w);
+  w.events.push({ type: 'win', id: w.winner });
 }
 
 /** A plane that hits a goat loses a point (never below zero). */
@@ -56,6 +93,7 @@ function penalty(w, id) {
   const p = w.planes[id];
   if (!p || p.score <= 0) return;
   p.score -= 1;
+  logScore(w);
   w.events.push({ type: 'penalty', id, x: p.x, y: Math.min(p.y, WORLD.groundY - 2) });
 }
 
@@ -82,7 +120,8 @@ export function stepWorld(w, inputs, dt = TICK) {
   const { cfg, rng } = w;
   w.events = [];
   w.t += dt; w.tick++;
-  if (w.winner >= 0) return;
+  if (w.over) return;
+  applyPokes(w, dt);
 
   // planes
   for (const p of w.planes) {
@@ -146,7 +185,7 @@ export function stepWorld(w, inputs, dt = TICK) {
       b.life = 0;
       beast.hp -= cfg.bulletDamage;
       if (beast.hp <= 1e-6) { const pts = pointsFor(beast); splat(w, beast, b.owner, b.vx); if (pts) score(w, b.owner, pts); }
-      else w.events.push({ type: 'wound', kind: beast.kind, x: b.x, y: b.y, id: beast.id });
+      else w.events.push({ type: 'wound', kind: beast.kind, x: b.x, y: b.y, id: beast.id, by: b.owner });
       continue;
     }
     if (b.y >= WORLD.groundY || inHut(b.x, b.y)) { b.life = 0; w.events.push({ type: 'thud', x: b.x, y: Math.min(b.y, WORLD.groundY) }); continue; }
@@ -186,6 +225,15 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
   }
   for (const bl of w.balloons) {
+    // the burner flares now and then; a balloon set off by a click roars away for good
+    if (bl.rocket) { bl.vy = (bl.vy || 0) - 160 * dt; bl.y += bl.vy * dt; bl.burn = 1; continue; }
+    if (cfg.balloonBurners) {
+      bl.burnT = (bl.burnT ?? rng.range(1, 6)) - dt;
+      bl.burn = bl.burnT < 0 ? 1 : 0;
+      if (bl.burnT < -0.6) { bl.burnT = rng.range(3, 8); }
+      else if (bl.burn && !bl.burnOn) w.events.push({ type: 'burner', x: bl.x, y: bl.y });
+      bl.burnOn = bl.burn;
+    }
     bl.y -= cfg.balloonSpeed * dt;
     bl.phase += dt;
     bl.x += (bl.vx + Math.sin(bl.phase * 0.8) * 3 + w.weather.wind * 0.4) * dt;
@@ -219,8 +267,20 @@ export function stepWorld(w, inputs, dt = TICK) {
     w.altHeld[p.id] = alt;
     return pressed;
   });
+  // the other two: cycle through the secondary weapons
+  for (const p of w.planes) {
+    const c = (inputs[p.id] && inputs[p.id].cycle) || 0;
+    const list = cfg.weapons;
+    if (!list.includes(p.weapon)) p.weapon = list[0] || null;
+    if (c && c !== w.cycleHeld[p.id] && list.length > 1) {
+      p.weapon = list[(list.indexOf(p.weapon) + c + list.length) % list.length];
+      w.events.push({ type: 'weaponSwitch', id: p.id, weapon: p.weapon, x: p.x });
+    }
+    w.cycleHeld[p.id] = c;
+  }
   stepHooks(w, inputs, dt, pressedAlt);
   stepFeed(w, dt, pressedAlt);
+  stepMouseHook(w, dt);
   stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
     if (p.state === 'dead' || (p.state === 'ground' && Math.abs(p.vx) <= 3)) continue;
@@ -245,8 +305,36 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
   }
 
+  tally(w, dt);
+
   for (const c of w.clouds) {
     c.x += c.v * dt;
     if (c.x > WORLD.w + 40) c.x -= WORLD.w + 80;
+  }
+}
+
+/** Keep count for the awards at the end: animals killed, distance kept from the eagle, cows milked. */
+function tally(w, dt) {
+  const st = w.stats;
+  const milk = (by, id, litres) => {
+    const s = st[by];
+    if (!s) return;
+    if (!s.cows.includes(id)) s.cows.push(id);
+    s.milk += litres;
+  };
+  for (const e of w.events) {
+    if ((e.type === 'splat' || e.type === 'eagleDown') && e.by >= 0 && st[e.by]) st[e.by].kills++;
+    if (e.kind !== 'cow') continue;
+    if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
+    else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);
+    else if (e.type === 'splat' && e.by >= 0) milk(e.by, e.id, 15);
+  }
+  const eagle = w.eagles.find((e) => e.state !== 'dead' && e.state !== 'gone' && e.x > 0 && e.x < WORLD.w);
+  if (!eagle) return;
+  for (const p of w.planes) {
+    if (p.state !== 'air') continue;
+    let dx = Math.abs(p.x - eagle.x); dx = Math.min(dx, WORLD.w - dx);
+    st[p.id].eagleDist += Math.hypot(dx, p.y - eagle.y) * dt;
+    st[p.id].eagleT += dt;
   }
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classicConfig, seConfig, MODES, WORLD } from '../src/config.js';
-import { createWorld, stepWorld, TICK } from '../src/sim/world.js';
+import { createWorld, stepWorld, endGame, liven, TICK } from '../src/sim/world.js';
 import { makePilot, think } from '../src/ai/pilot.js';
 import { makeRng } from '../src/sim/rng.js';
 import { RUNWAYS } from '../src/sim/animals.js';
@@ -34,7 +34,7 @@ test('modes: Classic has no goats, 2026 Special Edition does', () => {
   run(w, 120);
   assert.equal(w.animals.length + w.eagles.length, 0);
   for (const k of ['goats', 'chickens', 'cows', 'eagle', 'dayNight', 'weather']) assert.equal(classicConfig()[k], false, k);
-  assert.equal(classicConfig().secondary, 'none');
+  assert.deepEqual(classicConfig().weapons, []);
 });
 
 test('goats come onto the runways, bleat, and wander off again', () => {
@@ -228,7 +228,7 @@ test('hook the eagle and it whirls your plane round it instead', () => {
 });
 
 test('chicken feed on the ground brings the chickens, who eat it and grow, and the biggest eats the chick', () => {
-  const w = createWorld(se({ chickens: true, secondary: 'feed' }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
   w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
   w.spawnT.chicken = 1e9;
   const hen = put(w, 120, 'chicken', { state: 'peck', t: 1, speed: 6 });
@@ -249,7 +249,7 @@ test('chicken feed on the ground brings the chickens, who eat it and grow, and t
 });
 
 test('chicken feed on a plane: chickens fly up and hang on, and drag it down a little', () => {
-  const w = createWorld(se({ chickens: true, secondary: 'feed' }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
   w.spawnT.chicken = 1e9;
   const hen = put(w, 150, 'chicken', { state: 'peck', t: 1, speed: 6 });
   const q = Object.assign(w.planes[1], { state: 'air', x: 140, y: WORLD.groundY - 40, a: 0, vx: 0, vy: 0, engine: true });
@@ -353,4 +353,99 @@ test('2026 SE is deterministic too', () => {
     return JSON.stringify([w.planes.map((p) => [p.x, p.y, p.score]), w.animals.map((a) => [a.kind, a.x]), w.weather]);
   };
   assert.equal(play(), play());
+});
+
+test('secondary weapons: each plane picks one, and the cycle buttons change it', () => {
+  const w = createWorld(se(), { seed: 1 });
+  assert.deepEqual(w.cfg.weapons, ['hook', 'feed']);
+  assert.equal(w.planes[0].weapon, 'hook');
+  stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK);
+  assert.equal(w.planes[0].weapon, 'feed');
+  assert.ok(w.events.some((e) => e.type === 'weaponSwitch'));
+  stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK); // held: no change
+  assert.equal(w.planes[0].weapon, 'feed');
+  stepWorld(w, [idle, idle], TICK);
+  stepWorld(w, [{ ...idle, cycle: -1 }, idle], TICK);
+  assert.equal(w.planes[0].weapon, 'hook');
+  assert.equal(w.planes[1].weapon, 'hook');
+  assert.equal(createWorld(classicConfig(), { seed: 1 }).planes[0].weapon, null);
+});
+
+test('End Game: the leader wins, a tie is a draw, and the game stops', () => {
+  const w = createWorld(se(), { seed: 1 });
+  w.planes[0].score = 3; w.planes[1].score = 5;
+  endGame(w);
+  assert.equal(w.winner, 1);
+  assert.ok(w.over);
+  const t = w.t; stepWorld(w, [idle, idle], TICK);
+  assert.equal(w.events.length, 0);
+  assert.ok(w.t > t);
+  const d = createWorld(se(), { seed: 1 });
+  endGame(d);
+  assert.equal(d.winner, -1);
+  assert.deepEqual(d.scoreLog.at(-1).slice(1), [0, 0]);
+});
+
+test('the score is logged as it goes, and the awards are counted', () => {
+  const w = createWorld(se(), { seed: 1 });
+  w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+  const goat = put(w, 200);
+  const cow = put(w, 100, 'cow', { hp: 2 });
+  w.bullets.push({ owner: 0, life: 1, x: 190, y: WORLD.groundY - 4.5, vx: 150, vy: 0 });
+  w.bullets.push({ owner: 0, life: 1, x: 90, y: WORLD.groundY - 8, vx: 150, vy: 0 });
+  run(w, 0.2);
+  assert.equal(goat.state, 'dead');
+  assert.equal(w.stats[0].kills, 1);
+  assert.deepEqual(w.stats[0].cows, [cow.id]);
+  assert.ok(w.stats[0].milk > 0);
+  assert.deepEqual(w.scoreLog.at(-1).slice(1), [1, 0]);
+});
+
+test('No Players: clicks cut engines, set balloons off, send cows running, make nuggets and eggs', () => {
+  const w = createWorld(se({ dayNight: true }), { seed: 1 });
+  const p = fly(w, 60, 60, 60);
+  const goat = put(w, 150);
+  const cow = put(w, 250, 'cow', { hp: 2 });
+  const hen = put(w, 200, 'chicken', { state: 'peck', t: 9, speed: 6 });
+  const e = eagle(w, 120, 50, { cool: 99 });
+  w.balloons.push({ x: 30, y: 100, vx: 0, hp: 1, phase: 0 });
+  const click = (x, y) => { w.pokes.push({ type: 'down', x, y }, { type: 'up' }); stepWorld(w, [level, idle], TICK); };
+  click(p.x, p.y); assert.equal(p.engine, false);
+  click(30, 96); assert.ok(w.balloons[0].rocket);
+  click(150, WORLD.groundY - 4); assert.equal(goat.state, 'dance');
+  click(250, WORLD.groundY - 8); assert.equal(cow.state, 'shock');
+  click(200, WORLD.groundY - 2.5); assert.equal(hen.state, 'dead');
+  assert.ok(w.patches.some((f) => f.kind === 'nugget'));
+  click(e.x, e.y); assert.equal(w.eggs.length, 1);
+  const seen = new Set();
+  run(w, 3, [level, idle], (ww) => { ww.events.forEach((ev) => seen.add(ev.type)); return false; });
+  assert.ok(seen.has('eggSplat') && seen.has('milkDump'), [...seen].join(' '));
+  assert.equal(cow.state, 'flee');
+  const day = timeOfDay(w);
+  w.pokes.push({ type: 'time' });
+  run(w, 3);
+  assert.ok(Math.abs(((timeOfDay(w) - day + 1) % 1) - 0.5) < 0.05, `day moved ${timeOfDay(w) - day}`);
+});
+
+test('No Players: a hook on the mouse picks up an animal and throws it when let go', () => {
+  const w = createWorld(se(), { seed: 1 });
+  w.planes.forEach((q) => { q.state = 'dead'; q.respawnT = 1e9; });
+  const goat = put(w, 150);
+  w.pokes.push({ type: 'down', x: 150, y: WORLD.groundY - 40 });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(w.mouseHook);
+  for (let i = 0; i < 120 && goat.state !== 'hooked'; i++) { w.pokes.push({ type: 'move', x: 150, y: WORLD.groundY - 34 + i * 0.1 }); stepWorld(w, [idle, idle], TICK); }
+  assert.equal(goat.state, 'hooked');
+  for (let i = 0; i < 30; i++) { w.pokes.push({ type: 'move', x: 150 + i * 2, y: WORLD.groundY - 60 - i }); stepWorld(w, [idle, idle], TICK); }
+  w.pokes.push({ type: 'up' });
+  stepWorld(w, [idle, idle], TICK);
+  assert.equal(w.mouseHook, null);
+  assert.equal(goat.state, 'flung');
+});
+
+test('the 2026 SE title screen starts in the middle of things', () => {
+  const w = createWorld(seConfig(), { seed: 4 });
+  liven(w);
+  assert.ok(w.animals.length >= 5);
+  assert.ok(['rain', 'snow'].includes(w.weather.kind));
 });

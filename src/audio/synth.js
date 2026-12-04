@@ -539,6 +539,17 @@ export function makeAudio() {
       else if (e.type === 'gobble') { if (e.eaten) { squawk(e.x, 3); thump(e.x, 140, 0.4); } else cluck(e.x, 1); }
       else if (e.type === 'chickenFight') { squawk(e.x, 3); crackle(e.x, 0.4, 0.15); }
       else if (e.type === 'latch') squawk(e.x, 2);
+      else if (e.type === 'weaponSwitch') tone([520, 780], 'triangle', 0.05, 0.04, 0.07);
+      else if (e.type === 'burner') whoosh(e.x, 0.5, 0.05, 300, 700);
+      else if (e.type === 'balloonRocket') { whoosh(e.x, 1.6, 0.5, 200, 1400); crackle(e.x, 1.2, 0.2); }
+      else if (e.type === 'nugget') { squawk(e.x, 1); pop(e.x); }
+      else if (e.type === 'eggDrop') screech(e.x);
+      else if (e.type === 'eggSplat') squelch(e.x, 0.3);
+      else if (e.type === 'milkDump') { moo(e.x); squelch(e.x, 1.2); }
+      else if (e.type === 'timeRush') whoosh(80, 1.8, 0.35, 150, 2500);
+      else if (e.type === 'mascotSplat') { shriek(e.x, e.kind); squelch(e.x, 0.8); }
+      else if (e.type === 'finalePlane') { whoosh(e.x, 2.6, 0.8, 120, 900); boom(e.x, 1.2); }
+      else if (e.type === 'finaleGust') whoosh(e.x, 1.6, 0.9, 2500, 200);
       else if (e.type === 'hookOut') whoosh(e.x, 0.4, 0.25, 2500, 500);
       else if (e.type === 'hookIn') ratchet(e.x);
       else if (e.type === 'hookCatch') clank(e.x);

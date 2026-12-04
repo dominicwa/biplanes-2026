@@ -46,6 +46,7 @@ export function classicConfig() {
     balloonEvery: [7, 16],  // seconds between balloons (min, max)
     balloonSpeed: 9,
     balloonHp: 1,
+    balloonBurners: false,  // the burner flares now and then above the basket
     clouds: 5,
     goats: false,           // goats wander onto the runways (2026 Special Edition)
     goatEvery: [5, 12],     // seconds between goats (min, max)
@@ -73,8 +74,8 @@ export function classicConfig() {
     eaglePoints: 3,         // for the final hit
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
-    // Secondary weapon (button B)
-    secondary: 'none',      // 'none', 'hook' or 'feed'
+    // Secondary weapons: B uses the one you've picked, and two more buttons cycle through them
+    weapons: [],            // which ones are in the game: 'hook', 'feed'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second while the button is held
     hookReelRate: 90,
@@ -113,14 +114,14 @@ export function classicConfig() {
 export function seConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    secondary: 'hook', dayNight: true, weather: true,
+    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true,
   };
 }
 
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
-export const ANIMALS = [['goats', 'Dainty Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
-/** Secondary weapons (button B). */
-export const SECONDARY = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['none', 'None']];
+export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
+/** Secondary weapons (button B), in the order they cycle. */
+export const WEAPONS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
