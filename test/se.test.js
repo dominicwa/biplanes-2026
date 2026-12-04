@@ -160,31 +160,120 @@ test('a cow takes two shots; hitting one costs a point', () => {
   void cow;
 });
 
-test('the eagle stops for a plane that comes close, and burns it with its blast', () => {
+const eagle = (w, x, y, extra = {}) => {
+  const e = { id: 1, x, y, baseY: y, dir: 1, state: 'fly', t: 0, age: 0, phase: 0, cool: 0, hp: w.cfg.eagleHp, vx: 0, vy: 0, rot: 0, ...extra };
+  w.eagles.push(e);
+  return e;
+};
+
+test('the eagle sits up and looks about, burns a plane with its blast, then nose dives into the ground', () => {
   const w = createWorld(se(), { seed: 1 });
-  w.eagles.push({ id: 1, x: 160, y: 70, baseY: 70, dir: 1, state: 'fly', t: 0, age: 0, phase: 0, cool: 0 });
+  const e = eagle(w, 160, 70);
   const p = fly(w, 120, 70, 0);
-  Object.assign(p, { vx: 0, vy: 0 });
   w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+  const goat = put(w, 0);
   const types = [];
-  for (let i = 0; i < 2 / TICK && !types.includes('eagleBlast'); i++) {
+  for (let i = 0; i < 6 / TICK && !types.includes('eagleImpact'); i++) {
     // hold the plane still where it is, so it's inside the blast
-    Object.assign(p, { x: 120, y: 70, vx: 0, vy: 0 });
+    if (p.state === 'air') Object.assign(p, { x: 120, y: 70, vx: 0, vy: 0 });
+    // and put a goat where the eagle's going to land
+    if (e.state === 'dive') goat.x = e.x;
     stepWorld(w, [level, idle], TICK);
-    types.push(...w.events.map((e) => e.type));
+    types.push(...w.events.map((ev) => ev.type));
   }
-  assert.ok(types.includes('eagleCry') && types.includes('eagleBlast'));
-  assert.equal(p.state, 'falling');
+  const order = ['eaglePerch', 'eagleCry', 'eagleBlast', 'eagleSquawk', 'eagleDive', 'eagleImpact'].map((t) => types.indexOf(t));
+  assert.ok(order.every((k, i) => k >= 0 && (i === 0 || k > order[i - 1])), types.filter((t) => t.startsWith('eagle')).join(' '));
   assert.ok(p.burning);
+  assert.equal(w.eagles.length, 0, 'gone into the ground');
+  assert.equal(goat.state, 'dead', 'wiped out by the impact');
 });
 
-test('bullets fizzle on the eagle', () => {
+test('the eagle takes three hits: 3 points, or 5 when it is shot in its dive', () => {
+  for (const [state, pts] of [['fly', 3], ['dive', 5]]) {
+    const w = createWorld(se(), { seed: 1 });
+    w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+    const e = eagle(w, 200, 70, { cool: 99, state, vx: 0, vy: 0 });
+    const types = [];
+    for (let n = 0; n < 3; n++) {
+      Object.assign(e, { x: 200, y: 70, vy: 0 });
+      w.bullets.push({ owner: 0, life: 1, x: 195, y: 70, vx: 150, vy: 0 });
+      stepWorld(w, [idle, idle], TICK);
+      types.push(...w.events.map((ev) => ev.type));
+    }
+    assert.deepEqual(types.filter((t) => t === 'eagleHit' || t === 'eagleDown'), ['eagleHit', 'eagleHit', 'eagleDown']);
+    assert.equal(w.planes[0].score, pts, state);
+    run(w, 3);
+    assert.equal(w.eagles.length, 0);
+  }
+});
+
+test('hook the eagle and it whirls your plane round it instead', () => {
   const w = createWorld(se(), { seed: 1 });
-  w.eagles.push({ id: 1, x: 200, y: 70, baseY: 70, dir: 1, state: 'fly', t: 0, age: 0, phase: 0, cool: 99 });
-  w.bullets.push({ owner: 0, life: 1, x: 190, y: 70, vx: 150, vy: 0 });
+  w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+  const e = eagle(w, 150, 60, { cool: 99 });
+  const p = fly(w, 130, 40, 60);
+  w.hooks[0] = { owner: 0, state: 'out', len: 24, x: 148, y: 60, vx: 60, vy: 0, carry: null };
   const types = [];
-  run(w, 0.2, [idle, idle], (ww) => { types.push(...ww.events.map((e) => e.type)); return false; });
-  assert.ok(types.includes('fizzle'));
+  let turned = 0, last = p.a;
+  for (let i = 0; i < 1.5 / TICK; i++) {
+    e.x = 150; e.y = 60;
+    stepWorld(w, [level, idle], TICK);
+    types.push(...w.events.map((ev) => ev.type));
+    if (w.hooks[0] && w.hooks[0].carry) { let d = p.a - last; d = Math.atan2(Math.sin(d), Math.cos(d)); turned += Math.abs(d); }
+    last = p.a;
+  }
+  assert.ok(types.includes('hookEagle'), types.join(' '));
+  assert.ok(turned > Math.PI, `only turned ${turned.toFixed(2)} rad`);
+  assert.equal(e.state, 'fly');
+});
+
+test('chicken feed on the ground brings the chickens, who eat it and grow, and the biggest eats the chick', () => {
+  const w = createWorld(se({ chickens: true, secondary: 'feed' }), { seed: 2 });
+  w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
+  w.spawnT.chicken = 1e9;
+  const hen = put(w, 120, 'chicken', { state: 'peck', t: 1, speed: 6 });
+  const p = fly(w, 100, 120, 20);
+  const types = [];
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+  types.push(...w.events.map((ev) => ev.type));
+  for (let i = 0; i < 12 / TICK; i++) {
+    if (p.state === 'air') Object.assign(p, { y: 60, vy: 0, a: 0 });
+    stepWorld(w, [level, idle], TICK);
+    types.push(...w.events.map((ev) => ev.type));
+  }
+  assert.ok(types.includes('feedDrop') && types.includes('feedSpill') && types.includes('gobble'), types.join(' '));
+  assert.ok(hen.size > 2, `hen only grew to ${hen.size}`);
+  const chick = put(w, hen.x + 2, 'chick', { state: 'follow', mother: -1, speed: 9 });
+  run(w, 0.5);
+  assert.equal(chick.state, 'dead', 'eaten');
+});
+
+test('chicken feed on a plane: chickens fly up and hang on, and drag it down a little', () => {
+  const w = createWorld(se({ chickens: true, secondary: 'feed' }), { seed: 2 });
+  w.spawnT.chicken = 1e9;
+  const hen = put(w, 150, 'chicken', { state: 'peck', t: 1, speed: 6 });
+  const q = Object.assign(w.planes[1], { state: 'air', x: 140, y: WORLD.groundY - 40, a: 0, vx: 0, vy: 0, engine: true });
+  fly(w, 140, WORLD.groundY - 70, 0);
+  w.bags.push({ owner: 0, x: 140, y: WORLD.groundY - 50, vx: 0, vy: 40, rot: 0, spin: 0 });
+  const types = [];
+  for (let i = 0; i < 2 / TICK && hen.state !== 'cling'; i++) {
+    Object.assign(q, { x: 140, y: WORLD.groundY - 40, vx: 0, vy: 0 });
+    stepWorld(w, [idle, idle], TICK);
+    types.push(...w.events.map((ev) => ev.type));
+  }
+  assert.ok(types.includes('feedHit') && types.includes('latch'), types.join(' '));
+  assert.equal(hen.state, 'cling');
+  assert.equal(hen.on, 1);
+  // hanging on: it pulls the plane down a little
+  const pulled = (pull) => {
+    w.cfg.feedPull = pull;
+    Object.assign(q, { x: 140, y: WORLD.groundY - 40, vx: 60, vy: 0, a: 0 });
+    stepWorld(w, [idle, idle], TICK);
+    return q.vy;
+  };
+  const without = pulled(0), withHen = pulled(6);
+  assert.ok(withHen > without && withHen - without < 0.2, `${without} → ${withHen}`);
+  assert.ok(Math.abs(hen.x - q.x) < 6);
 });
 
 test('the hook pays out while held, hangs below and trails behind, and reels back in', () => {

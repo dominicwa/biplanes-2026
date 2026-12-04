@@ -70,13 +70,13 @@ function strike(w, x0, toGround, burnPlane, aim) {
   if (toGround) {
     for (const a of w.animals) if (Math.abs(a.x - gx) < 14 && a.y > G - 30) burn(w, a);
     const s = w.singer;
-    if (s && s.state !== 'down' && Math.abs(s.x - gx) < 14) zap(w, s);
+    if (s && s.state !== 'down' && Math.abs(s.x - gx) < 14) zapSinger(w, s);
   } else {
     for (const a of w.animals) { if (near(a.x, a.y - 3, 6)) burn(w, a); }
   }
 }
 
-function zap(w, s) {
+export function zapSinger(w, s) {
   s.state = 'down'; s.t = 0;
   s.headVx = (w.rng() < 0.5 ? -1 : 1) * w.rng.range(14, 22);
   w.events.push({ type: 'singerZapped', x: s.x, y: G - 16, dir: Math.sign(s.headVx) });

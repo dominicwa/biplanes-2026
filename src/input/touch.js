@@ -52,8 +52,12 @@ export function makeTouch(root) {
     el,
     setThrottle(v) { state.throttle = v; paint(); },
     show(on) { el.classList.toggle('hidden', !on || !state.used); },
-    /** Show the secondary weapon button only when there is one. */
-    secondary(on) { alt.classList.toggle('hidden', !on); if (!on) state.alt = false; },
+    /** Show the secondary weapon button only when there is one ('hook' or 'feed'). */
+    secondary(kind) {
+      const on = !!kind && kind !== 'none';
+      alt.classList.toggle('hidden', !on); if (!on) state.alt = false;
+      alt.dataset.kind = kind; alt.setAttribute('aria-label', kind === 'feed' ? 'Chicken feed' : 'Hook');
+    },
     destroy() { window.removeEventListener('pointerdown', onFirstTouch, true); el.remove(); },
   };
 }

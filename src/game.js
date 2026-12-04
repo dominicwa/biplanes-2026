@@ -161,7 +161,7 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    touch.secondary(cfg.secondary !== 'none');
+    touch.secondary(cfg.secondary);
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (running) {

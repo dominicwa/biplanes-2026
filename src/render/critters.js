@@ -143,10 +143,11 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
 }
 
 /**
- * The magnificent eagle, centred on its body, facing +x. `flap` is the wing angle from
- * -1 (down) to 1 (up); 0.15 is a glide.
+ * The mighty eagle, centred on its body, facing +x. `flap` is the wing angle from
+ * -1 (down) to 1 (up); 0.15 is a glide. `look` turns its head (-1 looks right back over
+ * its shoulder) and `beak` opens it for a squawk.
  */
-export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0 } = {}) {
+export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0, look = 0, beak = 0 } = {}) {
   const c = soot ? { body: SOOT.a, wing: SOOT.b, tip: SOOT.c, head: SOOT.d, beak: SOOT.c } :
     { body: '#5b3a1e', wing: '#6e4724', tip: '#3a2412', head: '#f5f1e6', beak: '#f2b232' };
   if (glow > 0) {
@@ -185,16 +186,29 @@ export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0 } = {}) {
   // talons
   ctx.strokeStyle = c.beak; ctx.lineWidth = 0.5;
   line(ctx, [[0, 2.2], [-1, 3.6], [0, 4.2]]); ctx.stroke();
-  // white head and hooked beak
+  // white head and hooked beak, turned to look about
+  ctx.fillStyle = c.head; ellipse(ctx, 4.4, -0.8, 1.8, 1.8); ctx.fill();
+  ctx.save();
+  ctx.translate(4.4, -0.8);
+  if (look < 0) { ctx.scale(-1, 1); ctx.rotate(-0.3 + look * 0.2); } else ctx.rotate(-look * 0.6);
+  ctx.translate(-4.4, 0.8);
   ctx.fillStyle = c.head; ellipse(ctx, 6.2, -1.4, 2.6, 2.1); ctx.fill();
-  ellipse(ctx, 4.4, -0.8, 1.8, 1.8); ctx.fill();
   ctx.fillStyle = c.beak;
+  if (beak > 0) {
+    // squawking: the lower beak drops open
+    ctx.fillStyle = '#7a1f1f'; ctx.beginPath(); ctx.moveTo(7.9, -0.9); ctx.lineTo(10.2, -0.6 + beak * 1.4); ctx.lineTo(7.8, 0); ctx.fill();
+    ctx.fillStyle = c.beak;
+    ctx.beginPath(); ctx.moveTo(7.8, -0.4); ctx.lineTo(9.6, 0.4 + beak * 1.6); ctx.lineTo(7.8, 0.4); ctx.fill();
+    ctx.save(); ctx.translate(7.9, -0.9); ctx.rotate(-beak * 0.35); ctx.translate(-7.9, 0.9);
+  }
   ctx.beginPath(); ctx.moveTo(7.9, -1.9); ctx.quadraticCurveTo(10.6, -1.6, 9.7, 0.6); ctx.lineTo(8.8, -0.3); ctx.lineTo(7.8, -0.2); ctx.fill();
+  if (beak > 0) ctx.restore();
   if (!soot) {
     ctx.fillStyle = '#1b1715'; ellipse(ctx, 7, -2, 0.42, 0.42); ctx.fill();
     // a fierce brow
     ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 0.4; line(ctx, [[6, -2.9], [7.9, -2.3]]); ctx.stroke();
   }
+  ctx.restore();
   wing(c.wing, false);
 }
 
@@ -267,6 +281,23 @@ export function drawSingerHead(ctx, x, y, t = 0, rot = 0) {
 }
 
 /** The hook: a heavy iron J, hanging from (0, 0). */
+/** A sack of chicken feed, its base at the origin. Open, it's spilling. */
+export function drawFeedBag(ctx, { open = false } = {}) {
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = '#d9c38f'; ctx.strokeStyle = '#8a7346'; ctx.lineWidth = 0.3;
+  ctx.beginPath();
+  ctx.moveTo(-2.2, 0); ctx.quadraticCurveTo(-2.8, -2.5, -1.8, -4.4);
+  ctx.lineTo(-1.1, -5.2); ctx.lineTo(1.1, -5.2); ctx.lineTo(1.8, -4.4);
+  ctx.quadraticCurveTo(2.8, -2.5, 2.2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // a tie round the neck, and a red hen on the front
+  ctx.strokeStyle = '#a0522d'; ctx.lineWidth = 0.35; line(ctx, [[-1.5, -4.3], [1.5, -4.3]]); ctx.stroke();
+  ctx.fillStyle = '#c0392b'; ellipse(ctx, 0, -2.1, 0.9, 0.7); ctx.fill(); ellipse(ctx, 0.75, -2.8, 0.4, 0.4); ctx.fill();
+  if (open) {
+    ctx.fillStyle = '#e8c35a';
+    for (let i = 0; i < 6; i++) { ellipse(ctx, -0.6 + (i % 3) * 0.6, -5.4 - Math.floor(i / 3) * 0.5, 0.3, 0.25); ctx.fill(); }
+  }
+}
+
 export function drawHook(ctx) {
   ctx.strokeStyle = '#4a4f57'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(0, -0.4); ctx.lineTo(0, 2.2); ctx.arc(-1.1, 2.2, 1.1, 0, Math.PI * 0.95); ctx.stroke();

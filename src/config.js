@@ -61,14 +61,20 @@ export function classicConfig() {
     cowEvery: [25, 50],
     cowSpeed: 7,
     cowHp: 2,
-    eagle: false,           // a magnificent eagle crosses now and then
+    eagle: false,           // a mighty eagle crosses now and then
     eagleEvery: [45, 90],
     eagleSpeed: 24,
     eagleSense: 42,         // a plane this close makes it stop and blast
     eagleBlast: 56,         // radius of its blast of light
+    eaglePerch: 1.6,        // seconds it sits up and looks about before the blast
+    eagleDiveSpeed: 240,    // how fast it nose dives into the ground afterwards
+    eagleImpact: 34,        // radius of the crater it makes: everything in it is wiped out
+    eagleHp: 3,             // hits to bring it down
+    eaglePoints: 3,         // for the final hit
+    eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
     // Secondary weapon (button B)
-    secondary: 'none',      // 'none' or 'hook'
+    secondary: 'none',      // 'none', 'hook' or 'feed'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second while the button is held
     hookReelRate: 90,
@@ -76,6 +82,17 @@ export function classicConfig() {
     hookHold: 0.7,          // seconds a hooked plane stays hooked
     hookPull: 7,            // how hard a hooked plane is dragged along (1/s)
     hookCarry: [0.8, 1.6],  // seconds an animal is carried before it flies off
+    hookEagleHold: 1.8,     // seconds the eagle whirls a plane round before the rope gives
+    hookEagleSpin: 120,     // how fast it whirls round
+    feedCooldown: 0.6,      // chicken feed: seconds between sacks
+    feedServings: 4,        // mouthfuls in a sack
+    feedEatTime: 0.7,       // seconds a mouthful takes
+    feedGrow: 0.5,          // how much a chicken grows per mouthful (1 is its own size)
+    feedMaxSize: 10,
+    feedBully: 2,           // a chicken this big eats chicks and smaller chickens
+    feedSticky: 10,         // seconds a plane hit by feed stays tasty
+    feedCling: [4, 8],      // seconds a chicken hangs on to a plane
+    feedPull: 6,            // how hard a hanging chicken drags a plane down
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -101,9 +118,9 @@ export function seConfig() {
 }
 
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
-export const ANIMALS = [['goats', 'Goats'], ['chickens', 'Chickens'], ['cows', 'Cow'], ['eagle', 'Eagle']];
+export const ANIMALS = [['goats', 'Dainty Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
 /** Secondary weapons (button B). */
-export const SECONDARY = [['hook', 'Hook'], ['none', 'None']];
+export const SECONDARY = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['none', 'None']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
@@ -125,5 +142,5 @@ export const TUNING = [
   ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
   ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1],
   ['splatSpeed', 10, 120, 1], ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
-  ['hookHold', 0.1, 3, 0.05], ['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1],
+  ['hookHold', 0.1, 3, 0.05], ['eagleHp', 1, 10, 1], ['hookEagleSpin', 20, 250, 5], ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1], ['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1],
 ];

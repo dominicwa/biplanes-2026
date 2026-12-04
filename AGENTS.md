@@ -17,7 +17,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | Path | What |
 |---|---|
 | `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the list of Advanced settings sliders (`TUNING`) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js`, `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
 | `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`) and the sky and weather (`sky.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |

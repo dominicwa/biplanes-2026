@@ -43,7 +43,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
-  await p.keyboard.press('ArrowRight');
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByText('Watch the computer').click();
   await p.waitForFunction(() => window.biplanes.world.animals.filter((g) => g.kind === 'goat' && g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
   await p.waitForTimeout(600);
@@ -55,7 +55,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
-  await p.keyboard.press('ArrowRight');
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByText('Watch the computer').click();
   await p.waitForTimeout(300);
   await p.evaluate(() => {
@@ -80,7 +80,7 @@ async function page(opts) {
   await p.screenshot({ path: out + 'advanced.jpg', quality: 85 });
   await p.getByRole('button', { name: 'Close' }).click();
   await p.getByRole('button', { name: 'Back' }).click();
-  await p.keyboard.press('ArrowRight');
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Settings', exact: true }).click();
   await p.waitForTimeout(200);
   await p.screenshot({ path: out + 'settings-se.jpg', quality: 85 });

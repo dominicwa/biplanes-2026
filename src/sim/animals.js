@@ -1,8 +1,11 @@
 // Ground animals (2026 Special Edition): goats, barn chickens and their chicks, and the cow.
 // Goats and the cow wander in from the edges of the field, graze on the runways and wander
 // off again. Chickens come out of the hangar, peck about and go back in. Any of them can be
-// shot, run into, hooked and flung, or burnt to soot. Part of the deterministic simulation:
-// every random choice comes from the world's rng.
+// shot, run into, hooked and flung, or burnt to soot.
+// Chicken feed (a secondary weapon) brings the chickens running: they gobble it and grow,
+// up to ten times their size, fight over it, and the biggest eats the rest. Feed on a plane
+// makes them fly up and cling on to it.
+// Part of the deterministic simulation: every random choice comes from the world's rng.
 
 import { WORLD } from '../config.js';
 import { HUT } from './plane.js';
@@ -24,15 +27,24 @@ export const KINDS = {
 const G = WORLD.groundY;
 const alive = (a) => a.state !== 'dead' && a.state !== 'burnt';
 
+/** How much an animal has grown (chickens that eat feed). */
+export const size = (a) => a.size || 1;
+
 /** The middle of an animal, for hits. */
-export const centre = (a) => [a.x, a.y - KINDS[a.kind].cy - (a.hop || 0)];
+export const centre = (a) => [a.x, a.y - KINDS[a.kind].cy * size(a) - (a.hop || 0)];
+
+/** Does running into it bring a plane down? Goats, cows and really big chickens. */
+export const deadly = (a) => KINDS[a.kind].deadly || size(a) >= 4;
+
+/** Points for shooting it. A chicken that's grown huge is worth one. */
+export const pointsFor = (a) => KINDS[a.kind].points || (size(a) >= 4 ? 1 : 0);
 
 /** The live animal whose middle is within r (+ its own radius) of (x, y), if any. */
 export function animalAt(w, x, y, r, test = () => true) {
   return w.animals.find((a) => {
     if (!alive(a) || !test(a)) return false;
     const [ax, ay] = centre(a);
-    return Math.hypot(ax - x, ay - y) < r + KINDS[a.kind].r;
+    return Math.hypot(ax - x, ay - y) < r + KINDS[a.kind].r * size(a);
   });
 }
 
@@ -59,15 +71,19 @@ function spawn(w, dt) {
   };
   if (cfg.goats) timer('goat', cfg.goatEvery, () => { if (count(w, 'goat') < cfg.maxGoats) fromEdge(w, 'goat', cfg.goatSpeed); });
   if (cfg.cows) timer('cow', cfg.cowEvery, () => { if (count(w, 'cow') < 1) fromEdge(w, 'cow', cfg.cowSpeed, { hp: cfg.cowHp }); });
-  if (cfg.chickens) timer('chicken', cfg.chickenEvery, () => {
-    if (count(w, 'chicken') >= cfg.maxChickens) return;
-    const hen = add(w, { kind: 'chicken', x: HUT.x + rng.range(-3, 3), dir: rng() < 0.5 ? 1 : -1, state: 'peck', t: 0.6, life: rng.range(20, 40), speed: 6 });
-    w.events.push({ type: 'cluck', x: hen.x });
-    if (rng() < cfg.chickSpawn) {
-      add(w, { kind: 'chick', x: hen.x - hen.dir * 3, dir: hen.dir, state: 'follow', mother: hen.id, speed: 9 });
-      w.events.push({ type: 'tweet', x: hen.x });
-    }
-  });
+  if (cfg.chickens) timer('chicken', cfg.chickenEvery, () => henFromHut(w));
+}
+
+/** A hen (and maybe her chick) comes out of the hangar, if there's room for one. */
+export function henFromHut(w) {
+  const { cfg, rng } = w;
+  if (!cfg.chickens || count(w, 'chicken') >= cfg.maxChickens) return;
+  const hen = add(w, { kind: 'chicken', x: HUT.x + rng.range(-3, 3), dir: rng() < 0.5 ? 1 : -1, state: 'peck', t: 0.6, life: rng.range(20, 40), speed: 6 });
+  w.events.push({ type: 'cluck', x: hen.x });
+  if (rng() < cfg.chickSpawn) {
+    add(w, { kind: 'chick', x: hen.x - hen.dir * 3, dir: hen.dir, state: 'follow', mother: hen.id, speed: 9 });
+    w.events.push({ type: 'tweet', x: hen.x });
+  }
 }
 
 /** A plane sitting still on the ground just ahead of an animal stops it. */
@@ -85,6 +101,8 @@ function walk(a, dt, scale = 1, hop = 0) {
   a.phase += dt * 13 * Math.max(0.4, scale);
   a.hop = hop ? Math.abs(Math.sin(a.phase)) * hop : 0;
 }
+
+const AIRBORNE = new Set(['flung', 'hooked', 'cling', 'flyup']);
 
 const say = (w, a, type, rate, dt) => { if (w.rng() < dt * rate) w.events.push({ type, x: a.x, id: a.id }); };
 
@@ -109,7 +127,7 @@ function goat(w, a, dt) {
   // goats butt chickens out of the way
   a.butt = Math.max(0, (a.butt || 0) - dt);
   if (!a.butt) {
-    const hen = w.animals.find((b) => (b.kind === 'chicken' || b.kind === 'chick') && alive(b) && b.state !== 'flung' && b.state !== 'hooked' && Math.abs(b.x - a.x) < 7 && (b.x - a.x) * a.dir >= -1);
+    const hen = w.animals.find((b) => (b.kind === 'chicken' || b.kind === 'chick') && size(b) < 2 && alive(b) && !AIRBORNE.has(b.state) && Math.abs(b.x - a.x) < 7 && (b.x - a.x) * a.dir >= -1);
     if (hen) {
       a.butt = 2;
       Object.assign(hen, { state: 'flung', vx: a.dir * 28, vy: -24, flungBy: -1, spin: a.dir * 8 });
@@ -175,21 +193,127 @@ function cow(w, a, dt) {
   }
 }
 
+/** A plane covered in chicken feed, low enough for this chicken to fly up to. */
+function tasty(w, a) {
+  return w.planes.find((p) => p.state === 'air' && p.feedT > 0 && Math.abs(p.x - a.x) < 50 && p.y > G - 80 - 6 * size(a));
+}
+
+/** The nearest feed on the ground, if any. */
+function nearestFeed(w, a) {
+  let best = null;
+  for (const f of w.patches || []) if (f.food > 0 && Math.abs(f.x - a.x) < 150 && (!best || Math.abs(f.x - a.x) < Math.abs(best.x - a.x))) best = f;
+  return best;
+}
+
+/** Big chickens eat small things. Two at the same feed fight over it. */
+function bully(w, a, dt) {
+  const { cfg, rng } = w;
+  a.fightT = Math.max(0, (a.fightT || 0) - dt);
+  const reach = 2.5 + 2.6 * size(a);
+  for (const b of w.animals) {
+    if (b === a || !alive(b) || AIRBORNE.has(b.state) || (b.kind !== 'chicken' && b.kind !== 'chick')) continue;
+    if (Math.abs(b.x - a.x) > reach) continue;
+    if (size(a) >= cfg.feedBully && size(a) >= size(b) * 1.4) {
+      // gulp
+      b.state = 'dead';
+      a.size = Math.min(cfg.feedMaxSize, size(a) + (b.kind === 'chick' ? 0.25 : size(b) * 0.35));
+      a.hp = a.size; a.state = 'peck'; a.t = 0.8; a.dir = b.x >= a.x ? 1 : -1;
+      w.events.push({ type: 'gobble', x: b.x, y: b.y - 2, kind: b.kind, eaten: true, size: a.size, id: a.id });
+      return true;
+    }
+    if (b.kind === 'chicken' && !a.fightT && !b.fightT && (a.state === 'feed' || a.state === 'eat') && (b.state === 'feed' || b.state === 'eat')) {
+      // a scrap: feathers fly, and the smaller one gets knocked away
+      a.fightT = b.fightT = rng.range(1.2, 2.2);
+      const loser = size(a) > size(b) || (size(a) === size(b) && rng() < 0.5) ? b : a;
+      const away = loser.x >= (loser === a ? b.x : a.x) ? 1 : -1;
+      Object.assign(loser, { state: 'flung', vx: away * rng.range(16, 26), vy: -rng.range(14, 22), flungBy: -1, spin: away * 6 });
+      w.events.push({ type: 'chickenFight', x: (a.x + b.x) / 2, y: a.y - 3 });
+      return true;
+    }
+  }
+  return false;
+}
+
 function chicken(w, a, dt) {
-  const { rng } = w;
+  const { cfg, rng } = w;
   a.life -= dt;
   a.say = Math.max(0, a.say - dt);
-  const from = a.state === 'home' ? null : threat(w, a);
+  if (a.state === 'cling') {
+    // hanging on to a plane by its feet, wings going, squawking
+    const p = w.planes[a.on];
+    a.t -= dt;
+    a.phase += dt * 10;
+    if (!p || p.state !== 'air' || a.t <= 0) {
+      Object.assign(a, { state: 'flung', vx: p ? p.vx : 0, vy: p ? p.vy : 0, flungBy: -1, spin: rng.range(-5, 5) });
+      return;
+    }
+    const s = size(a);
+    a.x = p.x + a.ox; a.y = p.y + 2 + 2 * KINDS.chicken.cy * s;
+    a.rot = Math.PI + Math.sin(a.phase * 0.4) * 0.25 - Math.atan2(p.vx, 60) * 0.3;
+    // the weight drags the plane down a little
+    p.vy += cfg.feedPull * Math.sqrt(s) * dt;
+    say(w, a, 'squawk', 0.5, dt);
+    return;
+  }
+  if (a.state === 'flyup') {
+    // flapping up to a plane covered in feed
+    const p = w.planes[a.on];
+    a.t -= dt;
+    a.phase += dt * 12;
+    if (!p || p.state !== 'air' || a.t <= 0) { Object.assign(a, { state: 'flung', vx: 0, vy: 0, flungBy: -1, spin: 0 }); return; }
+    const s = size(a);
+    const tx = p.x + a.ox, ty = p.y + 2 + 2 * KINDS.chicken.cy * s;
+    const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    const sp = (90 + Math.hypot(p.vx, p.vy)) * dt;
+    if (d <= sp + 1) {
+      a.state = 'cling'; a.t = rng.range(cfg.feedCling[0], cfg.feedCling[1]); a.x = tx; a.y = ty;
+      w.events.push({ type: 'latch', x: a.x, y: p.y, id: p.id });
+    } else { a.x += dx / d * sp; a.y += dy / d * sp; a.dir = dx >= 0 ? 1 : -1; }
+    a.rot = 0;
+    return;
+  }
+  if (a.state !== 'home' && a.state !== 'panic') {
+    const p = tasty(w, a);
+    if (p) {
+      a.state = 'flyup'; a.on = p.id; a.t = 2.5; a.hop = 0; a.ox = rng.range(-4, 4);
+      w.events.push({ type: 'squawk', x: a.x, id: a.id });
+      return;
+    }
+  }
+  if (a.state !== 'home' && bully(w, a, dt)) return;
+  // big chickens aren't scared of anything
+  const from = a.state === 'home' || size(a) >= 3 ? null : threat(w, a);
   if (from != null) {
     if (a.state !== 'panic' && !a.say) { w.events.push({ type: 'squawk', x: a.x, id: a.id }); a.say = 0.7; }
     a.state = 'panic'; a.t = 1.2; a.dir = a.x >= from ? 1 : -1;
   }
   const flock = () => Math.max(8, Math.min(WORLD.w - 8, HUT.x + rng.range(-75, 75)));
+  const feed = a.state === 'panic' ? null : nearestFeed(w, a);
+  if (feed && a.state !== 'eat') { a.state = 'feed'; a.tx = feed.x; a.patch = feed.id; }
   if (a.state === 'panic') {
     a.t -= dt;
     walk(a, dt, 3, 1.5);
     a.x = Math.max(4, Math.min(WORLD.w - 4, a.x));
     if (a.t <= 0) { a.state = 'walk'; a.tx = flock(); a.hop = 0; }
+  } else if (a.state === 'feed') {
+    // running for it
+    a.dir = a.tx >= a.x ? 1 : -1;
+    walk(a, dt, 2.6, 1);
+    if (Math.abs(a.tx - a.x) < 1.5 + 2 * size(a)) { a.state = 'eat'; a.t = 0.4; a.hop = 0; }
+    say(w, a, 'cluck', 0.8, dt);
+  } else if (a.state === 'eat') {
+    // gobbling as fast as it can
+    a.t -= dt;
+    a.phase += dt * 16;
+    const f = (w.patches || []).find((q) => q.id === a.patch && q.food > 0);
+    if (!f || Math.abs(f.x - a.x) > 4 + 2.5 * size(a)) { a.state = 'walk'; a.tx = flock(); }
+    else if (a.t <= 0) {
+      a.t = cfg.feedEatTime;
+      f.food -= 1;
+      a.size = Math.min(cfg.feedMaxSize, size(a) + cfg.feedGrow);
+      a.hp = a.size; a.life = Math.max(a.life, 25);
+      w.events.push({ type: 'gobble', x: a.x, y: a.y, kind: 'chicken', size: a.size, id: a.id });
+    }
   } else if (a.state === 'walk' || a.state === 'home') {
     a.dir = a.tx >= a.x ? 1 : -1;
     walk(a, dt, 1);
@@ -208,14 +332,14 @@ function chicken(w, a, dt) {
 }
 
 function chick(w, a, dt) {
-  const mum = w.animals.find((b) => b.id === a.mother && alive(b) && b.state !== 'flung' && b.state !== 'hooked');
+  const mum = w.animals.find((b) => b.id === a.mother && alive(b) && !AIRBORNE.has(b.state));
   if (!mum) { a.state = 'home'; a.tx = HUT.x; }
   if (a.state === 'home') {
     a.dir = a.tx >= a.x ? 1 : -1;
     walk(a, dt, 1, 0.8);
     if ((a.tx - a.x) * a.dir <= 0) { a.state = 'dead'; a.gone = true; }
   } else {
-    const tx = mum.x - mum.dir * 4;
+    const tx = mum.x - mum.dir * 4 * size(mum);
     if (Math.abs(tx - a.x) > 1.5) { a.dir = tx > a.x ? 1 : -1; walk(a, dt, mum.state === 'panic' ? 2 : 1, 0.8); }
     else { a.hop = 0; a.phase += dt * 6; }
   }
@@ -230,6 +354,7 @@ export function stepAnimals(w, dt) {
   spawn(w, dt);
   for (const a of w.animals) {
     if (a.state === 'dead' || a.state === 'hooked') continue;
+    if (a.state === 'cling' || a.state === 'flyup') { BRAINS[a.kind](w, a, dt); continue; }
     if (a.state === 'burnt') {
       // soot falls to the ground, then crumbles
       if (a.y < G) { a.vy = (a.vy || 0) + cfg.gravity * dt; a.y = Math.min(G, a.y + a.vy * dt); }
@@ -260,19 +385,24 @@ export function stepAnimals(w, dt) {
     }
     BRAINS[a.kind](w, a, dt);
   }
-  w.animals = w.animals.filter((a) => a.state !== 'dead' && (a.state === 'flung' || (a.x > -14 && a.x < WORLD.w + 14)));
+  w.animals = w.animals.filter((a) => a.state !== 'dead' && (AIRBORNE.has(a.state) || (a.x > -14 && a.x < WORLD.w + 14)));
+  // chicken feed on the ground gets eaten, or the birds get it
+  if (w.patches) {
+    for (const f of w.patches) f.t -= dt;
+    w.patches = w.patches.filter((f) => f.food > 0 && f.t > 0);
+  }
 }
 
 /** Kill an animal: one 'splat' event, which the renderer and audio turn into a mess. */
 export function splat(w, a, by, vx = 0, landed = false) {
   a.state = 'dead';
   const [x, y] = centre(a);
-  w.events.push({ type: 'splat', kind: a.kind, x, y: Math.min(y, G - 2), by, vx, dir: a.dir, spray: w.cfg.goatSpray, landed });
+  w.events.push({ type: 'splat', kind: a.kind, x, y: Math.min(y, G - 2), by, vx, dir: a.dir, spray: w.cfg.goatSpray, landed, size: size(a), points: pointsFor(a) });
 }
 
 /** Burn an animal to soot (the eagle's light, or lightning). */
 export function burn(w, a) {
   if (!alive(a)) return;
   a.state = 'burnt'; a.t = 2.2; a.hop = 0; a.vx = 0; a.vy = Math.min(0, a.vy || 0);
-  w.events.push({ type: 'burn', x: a.x, y: a.y - KINDS[a.kind].cy, kind: a.kind });
+  w.events.push({ type: 'burn', x: a.x, y: a.y - KINDS[a.kind].cy * size(a), kind: a.kind });
 }

@@ -12,18 +12,22 @@ as plans change, and tick them off when they ship.
 - [x] More animals
   - [x] Barn chickens from the hangar: cluck, peck, panic and flap; goats butt them away; the odd chick
   - [x] A big cow: moos, drags her udders squirting milk, chews while looking out at you, unimpressed
-  - [x] A magnificent eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
-  - [x] Settings: a grid of the animals to switch on and off (2026 SE only)
-- [x] Secondary weapon on B, chosen in settings: the hook
-  - [x] Rope pays out while held (to a maximum), swings with gravity, air, wind and loops; press again to reel in
-  - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat
+  - [x] A mighty eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
+  - [x] The mighty eagle sits up and looks about before its blast, then squawks and nose dives into the ground: the screen shudders, the ground cracks and everything near is wiped out
+  - [x] Three hits bring the eagle down, feathers flying: 3 points, or 5 in its dive
+  - [x] Settings: picture tiles of the animals to switch on and off (Dainty Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
+- [x] Secondary weapon on B, chosen in settings with picture tiles
+  - [x] The hook: a bendy rope that pays out while held (to a maximum) and swings with gravity, air, wind and loops; press again to reel in
+  - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
+  - [x] Chicken feed: chickens gobble it and grow up to 10x, fight over it, and the biggest eats the rest; on the other plane, chickens grab on and drag it down
+- [x] Menus: left and right move between buttons, and the mode arrows can be selected
 - [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
 - [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles
 - [x] Storm music, generated, and a singer who runs out to sing to the storm (until the lightning finds her)
 
 ## Next
 
-- Computer pilot uses the hook
+- Computer pilot uses the hook and chicken feed
 - Penguins in the snow
 
 ## Done

@@ -525,6 +525,20 @@ export function makeAudio() {
       else if (e.type === 'eagle') { fanfare(); screech(e.x, false, 1.6); screech(e.x, false, 2.9); }
       else if (e.type === 'eagleCry') screech(e.x, true);
       else if (e.type === 'eagleBlast') blast(e.x);
+      else if (e.type === 'eaglePerch') whoosh(e.x, 0.35, 0.15, 400, 900);
+      else if (e.type === 'eagleSquawk') { screech(e.x, true); screech(e.x, false, 0.3); }
+      else if (e.type === 'eagleDive') whoosh(e.x, 1.1, 0.55, 250, 3200);
+      else if (e.type === 'eagleImpact') { boom(e.x, 2); thunder(e.x, 0, true); thump(e.x, 45, 1); }
+      else if (e.type === 'eagleHit') { screech(e.x); thump(e.x, 160, 0.3); }
+      else if (e.type === 'eagleDown') { screech(e.x, true); tone([660, 880, 1100, 1320], 'square', 0.1, 0.1, 0.1); }
+      else if (e.type === 'eagleThud') thump(e.x, 70, 0.7);
+      else if (e.type === 'hookEagle') { clank(e.x); screech(e.x, false, 0.15); }
+      else if (e.type === 'feedDrop') whoosh(e.x, 0.3, 0.2, 1500, 400);
+      else if (e.type === 'feedSpill') { crackle(e.x, 0.35, 0.25); cluck(e.x, 1); }
+      else if (e.type === 'feedHit') { crackle(e.x, 0.35, 0.3); cluck(e.x, 3); }
+      else if (e.type === 'gobble') { if (e.eaten) { squawk(e.x, 3); thump(e.x, 140, 0.4); } else cluck(e.x, 1); }
+      else if (e.type === 'chickenFight') { squawk(e.x, 3); crackle(e.x, 0.4, 0.15); }
+      else if (e.type === 'latch') squawk(e.x, 2);
       else if (e.type === 'hookOut') whoosh(e.x, 0.4, 0.25, 2500, 500);
       else if (e.type === 'hookIn') ratchet(e.x);
       else if (e.type === 'hookCatch') clank(e.x);

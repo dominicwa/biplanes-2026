@@ -127,6 +127,7 @@ export function think(pilot, w) {
     ];
     // keep well clear of the eagle
     for (const e of w.eagles || []) {
+      if (e.state === 'dead') continue;
       const dx = wrapDx(me.x, e.x), dy = e.y - me.y;
       if (Math.hypot(dx, dy) < cfg.eagleSense + 30) goal = Math.atan2(dy, -dx);
     }
