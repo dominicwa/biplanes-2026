@@ -17,7 +17,7 @@ as plans change, and tick them off when they ship.
   - [x] Three hits bring the eagle down, feathers flying: 3 points, or 5 in its dive
   - [x] Settings: picture tiles of the animals to switch on and off (Dainty Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
 - [x] Secondary weapon on B, chosen in settings with picture tiles
-  - [x] The hook: a bendy rope that pays out while held (to a maximum) and swings with gravity, air, wind and loops; press again to reel in
+  - [x] The hook: a bendy rope that pays all the way out with one press and swings with gravity, air, wind and loops; press again to reel in
   - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
   - [x] Chicken feed: chickens gobble it and grow up to 10x, fight over it, and the biggest eats the rest; on the other plane, chickens grab on and drag it down
 - [x] Menus: left and right move between buttons, and the mode arrows can be selected

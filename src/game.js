@@ -170,25 +170,38 @@ export function start(container, opts = {}) {
   // No Players: the mouse or a finger can poke at things (the world does what a poke means).
   // One pointer at a time, so a second finger doesn't yank the hook about.
   let poker = null;
+  const release = () => { if (poker === null) return; poker = null; if (world.pointer) world.pokes.push({ type: 'up' }); };
   const poke = (e, type) => {
-    if (screen !== 'play' || mode !== 'demo') return;
-    if (type === 'down') { if (poker !== null && e.pointerType === 'touch') return; poker = e.pointerId; }
-    else if (e.pointerId !== poker) return;
-    if (type === 'up') poker = null;
+    if (screen !== 'play' || mode !== 'demo') { if (type === 'up') release(); return; }
+    const touch = e.pointerType === 'touch';
+    if (type === 'down') {
+      if (poker !== null && touch) return;
+      poker = e.pointerId;
+      // keep the finger's events coming here, and stop a long press doing anything else
+      if (touch) e.preventDefault();
+      canvas.setPointerCapture?.(e.pointerId);
+    } else if (e.pointerId !== poker) return;
+    if (type === 'up') { release(); return; }
     const r = canvas.getBoundingClientRect();
     const [x, y] = renderer.toWorld(e.clientX - r.left, e.clientY - r.top);
-    const touch = e.pointerType === 'touch';
     if (type === 'down' && renderer.skyBodyAt(x, y, touch ? 1.5 : 1)) { world.pokes.push({ type: 'time' }); return; }
-    if (type !== 'down' && !world.pointer) return;
+    if (type === 'move' && !world.pointer) return;
     world.pokes.push(touch ? { type, x, y, touch } : { type, x, y });
   };
   const onDown = (e) => poke(e, 'down');
   const onMove = (e) => poke(e, 'move');
   const onUp = (e) => poke(e, 'up');
-  window.addEventListener('pointercancel', onUp);
+  // the last finger off the screen always lets go, whatever the pointer events did
+  const onTouchEnd = (e) => { if (!e.touches.length) release(); };
+  const noMenu = (e) => { if (mode === 'demo' && screen === 'play') e.preventDefault(); };
   canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('lostpointercapture', onUp);
+  canvas.addEventListener('contextmenu', noMenu);
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  window.addEventListener('touchend', onTouchEnd);
+  window.addEventListener('touchcancel', onTouchEnd);
   const onKey = (e) => {
     if (e.code === 'Backquote') { dev.toggle(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -267,6 +280,8 @@ export function start(container, opts = {}) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       document.removeEventListener('visibilitychange', onVis);
       root.remove();
     },

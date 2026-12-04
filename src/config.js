@@ -77,7 +77,7 @@ export function classicConfig() {
     // Secondary weapons: B uses the one you've picked, and two more buttons cycle through them
     weapons: [],            // which ones are in the game: 'hook', 'feed'
     hookMaxLen: 48,         // rope length at most, units
-    hookPayRate: 40,        // rope paid out per second while the button is held
+    hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
     hookDrag: 1.6,          // how hard the air pushes the hook about (1/s)
     hookHold: 0.7,          // seconds a hooked plane stays hooked

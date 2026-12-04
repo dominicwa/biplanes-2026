@@ -1,5 +1,5 @@
 // The hook (2026 Special Edition secondary weapon, button B). The pilot throws it out on a
-// rope: the longer the button is held, the more rope pays out. The rope is a chain of little
+// rope: one press pays it all out. The rope is a chain of little
 // weights (verlet), so it bends, goes slack, swings and whips about: gravity hangs it down,
 // the air (and the wind) drags it back as the plane flies, and a loop swings it right round.
 // Press again to reel it in.
@@ -73,7 +73,6 @@ function stepRope(w, k, p, dt, pinEnd) {
 export function stepHooks(w, inputs, dt, pressedAlt) {
   const { cfg, rng } = w;
   for (const p of w.planes) {
-    const alt = !!(inputs[p.id] && inputs[p.id].alt);
     const pressed = pressedAlt[p.id];
     let k = w.hooks[p.id];
 
@@ -97,7 +96,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
       w.events.push({ type: 'hookIn', id: p.id, x: p.x });
     }
     if (k.state === 'pay') {
-      if (alt && k.len < cfg.hookMaxLen) k.len = Math.min(cfg.hookMaxLen, k.len + cfg.hookPayRate * dt);
+      if (k.len < cfg.hookMaxLen) k.len = Math.min(cfg.hookMaxLen, k.len + cfg.hookPayRate * dt);
       else k.state = 'out';
     } else if (k.state === 'reel') {
       k.len -= cfg.hookReelRate * dt;

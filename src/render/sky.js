@@ -119,13 +119,13 @@ export function makeSky() {
       const low = smooth(150, 40, sy);
       const col = mix(hex('#ffb35c'), hex('#fff8dc'), low);
       ctx.fillStyle = rgb(col, 0.9 * clear); ctx.beginPath(); ctx.arc(sx, sy, 9 + (1 - low) * 2, 0, Math.PI * 2); ctx.fill();
-      if (sy < 150) bodies.push([sx, sy, 12]);
+      if (sy < 150) bodies.push([sx, sy, 17]); // the glow counts too
       ctx.fillStyle = rgb(col, 0.18 * clear); ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.fill();
     }
     const mx = 160 - 175 * Math.cos(th + Math.PI), my = 172 - 125 * Math.sin(th + Math.PI);
     if (my < 190) {
       ctx.fillStyle = `rgba(240,240,225,${0.95 * clear})`; ctx.beginPath(); ctx.arc(mx, my, 6.5, 0, Math.PI * 2); ctx.fill();
-      if (my < 150) bodies.push([mx, my, 10]);
+      if (my < 150) bodies.push([mx, my, 12]);
       // a crescent: bite out of it with the sky colour
       ctx.fillStyle = rgb(mix(top, mid, 0.5), 0.9 * clear); ctx.beginPath(); ctx.arc(mx + 2.6, my - 1.2, 5.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = `rgba(240,240,225,${0.1 * clear})`; ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.fill();
