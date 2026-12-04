@@ -66,7 +66,7 @@ export function start(container, opts = {}) {
     // slots: 'h0'/'h1' = human player 1/2, 'ai' = computer
     slots = m === '1p' ? ['h0', 'ai'] : m === '2p' ? ['h0', 'h1'] : ['ai', 'ai'];
     pilots = slots.map((s, i) => (s === 'ai' ? makePilot(i, rng) : null));
-    humans.forEach((hu) => { hu.throttle = 0; });
+    humans.forEach((hu) => { hu.throttle = 0; hu.held = true; });
     touch.setThrottle(0);
     audio.silence();
     finale.stop();
@@ -108,6 +108,9 @@ export function start(container, opts = {}) {
     const alt = ks.alt || (t ? t.alt : false) || (pad ? pad.alt : false);
     const cycle = ks.cycle || (t ? t.cycle : 0) || (pad ? pad.cycle : 0);
     if (pad) { if (pad.start && !hu.padStart) togglePause(); hu.padStart = pad.start; }
+    // the press that started the game (Space, Enter or A on a menu) mustn't fire: wait for
+    // fire and B to be let go first
+    if (hu.held) { if (!fire && !alt) hu.held = false; else return { turn, throttle: hu.throttle, fire: false, alt: false, cycle }; }
     return { turn, throttle: hu.throttle, fire, alt, cycle };
   }
 
@@ -115,7 +118,7 @@ export function start(container, opts = {}) {
     if (screen === 'play') { screen = 'paused'; menu.show('pause'); audio.silence(); }
     else if (screen === 'paused') resume();
   }
-  function resume() { screen = 'play'; menu.hide(); audio.unlock(); }
+  function resume() { screen = 'play'; menu.hide(); audio.unlock(); humans.forEach((hu) => { hu.held = true; }); }
 
   const menu = makeMenu(root, {
     settings,
