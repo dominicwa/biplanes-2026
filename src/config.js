@@ -80,8 +80,8 @@ export function classicConfig() {
     eaglePoints: 3,         // for the final hit
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
-    // Secondary tools: B uses the one you've picked, and two more buttons cycle through them
-    tools: [],            // which ones are in the game: 'hook', 'feed'
+    // The Toolbox: B uses the tool you've picked, and two more buttons cycle through them
+    tools: [],              // which ones are in the game: 'hook', 'feed', 'tea', 'golf'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
@@ -100,6 +100,16 @@ export function classicConfig() {
     feedSticky: 10,         // seconds a plane hit by feed stays tasty
     feedCling: [4, 8],      // seconds a chicken hangs on to a plane
     feedPull: 6,            // how hard a hanging chicken drags a plane down
+    teaTime: 5,             // Cup of Earl Grey: seconds the pilot sips their tea
+    teaBoost: 0.1,          // top speed goes up by this much while they do
+    teaWobble: 0.35,        // how much a sipping pilot's controls wander (1 is full turn)
+    teaCooldown: 2,         // seconds before another cup
+    scaldTime: 3,           // seconds a pilot scalded by spilt tea has very wobbly controls
+    scaldWobble: 1.1,
+    cupSpeed: 85,           // how fast the cup and saucer go over the side
+    madTime: 9,             // seconds a scalded animal runs mad before its finale
+    madSpeed: 30,
+    madKill: 0.35,          // chance a mad animal's bite kills
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -120,14 +130,14 @@ export function classicConfig() {
 export function seConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    tools: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed', 'tea'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
 export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
-/** Secondary tools (button B), in the order they cycle. */
-export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
+/** The Toolbox (button B), in the order the tools cycle. */
+export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
@@ -161,6 +171,8 @@ export const TUNING_TABS = [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
     ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
+    ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
+    ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
   ]],
   ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];

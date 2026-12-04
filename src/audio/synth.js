@@ -301,11 +301,8 @@ export function makeAudio() {
       ? { pitch: [700, 1050, 480], len: 1.3, quaver: 14, depth: 0.05, formants: [[1300, 3, 1.4], [2600, 4, 1]], level: 0.45, breath: 0.3, at }
       : { pitch: [2100, 2900, 1700], len: 0.9, quaver: 20, depth: 0.04, formants: [[2500, 3, 1.2], [3800, 4, 0.7]], level: 0.3, breath: 0.22, at });
   }
-  /** A brassy little fanfare to herald the eagle. */
-  function fanfare() {
-    const t0 = ac.currentTime + 0.05;
-    // G3 C4 E4 G4 . E4 G4 C5 ~
-    const notes = [[196, 0, 0.18], [262, 0.18, 0.18], [330, 0.36, 0.18], [392, 0.54, 0.45], [330, 1.02, 0.16], [392, 1.2, 0.16], [523, 1.38, 1.1]];
+  /** Brass: each note is [Hz, start, length] in seconds from `t0`. */
+  function brass(notes, t0, level = 1, out = sfx) {
     for (const [f, at, len] of notes) {
       const t = t0 + at;
       for (const [mul, lvl] of [[1, 0.16], [2, 0.06], [0.5, 0.07]]) {
@@ -313,11 +310,17 @@ export function makeAudio() {
         const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
         lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(2600, t + 0.06); lp.frequency.exponentialRampToValueAtTime(900, t + len);
         const g = ac.createGain();
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.04);
-        g.gain.setValueAtTime(lvl, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.15);
-        o.connect(lp); lp.connect(g); g.connect(sfx); o.start(t); o.stop(t + len + 0.2);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl * level, t + 0.04);
+        g.gain.setValueAtTime(lvl * level, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.15);
+        o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.2);
       }
     }
+  }
+  /** A brassy little fanfare to herald the eagle. */
+  function fanfare() {
+    const t0 = ac.currentTime + 0.05;
+    // G3 C4 E4 G4 . E4 G4 C5 ~
+    brass([[196, 0, 0.18], [262, 0.18, 0.18], [330, 0.36, 0.18], [392, 0.54, 0.45], [330, 1.02, 0.16], [392, 1.2, 0.16], [523, 1.38, 1.1]], t0);
     // a timpani roll under it
     for (let i = 0; i < 10; i++) {
       const t = t0 + i * 0.05;
@@ -527,11 +530,89 @@ export function makeAudio() {
     updateMusic(w, dt);
   }
 
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  /**
+   * Time for tea: a stately little brass-band tune of our own, all dotted rhythms and a
+   * grand finish, over a side drum and a ting of the teaspoon.
+   */
+  function teaTune() {
+    const t0 = ac.currentTime + 0.05, q = 0.3;
+    // [midi note, beats]: C E G C' | B A G. G | F A C' F' | E' D' C' ~
+    const tune = [[60, 1], [64, 0.75], [67, 0.25], [72, 2], [71, 0.75], [69, 0.25], [67, 1.5], [67, 0.5],
+      [65, 0.75], [69, 0.25], [72, 1], [77, 1.5], [76, 0.5], [74, 0.75], [72, 0.25], [72, 2.5]];
+    let at = 0;
+    const notes = [], bass = [];
+    for (const [m, beats] of tune) { notes.push([hz(m), at, beats * q * 0.92]); at += beats * q; }
+    // a tuba underneath, on the beat
+    const roots = [48, 48, 43, 43, 41, 41, 43, 48];
+    roots.forEach((m, i) => bass.push([hz(m), i * 2 * q, q * 0.8], [hz(m + 7), (i * 2 + 1) * q, q * 0.6]));
+    brass(notes, t0, 0.9);
+    brass(bass, t0, 0.5);
+    // a side drum: a little roll in, then on the off beats
+    for (let i = 0; i < at / q * 2; i++) {
+      const t = t0 + i * q / 2;
+      if (i % 2 === 0 && i > 2) continue;
+      const n = noise(); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+      const g = ac.createGain(); env(g, t, 0.12, 0.002, 0.07);
+      n.connect(hp); hp.connect(g); g.connect(sfx); n.start(t); n.stop(t + 0.1);
+    }
+    // ting, ting goes the spoon on the cup at the end
+    for (const [f, d] of [[2637, 0], [3136, 0.16]]) {
+      const t = t0 + at + d;
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = ac.createGain(); env(g, t, 0.12, 0.002, 0.5);
+      o.connect(g); g.connect(sfx); o.start(t); o.stop(t + 0.6);
+    }
+  }
+  /** A long, satisfied slurp of hot tea, and an "ahh". */
+  function sip(x) {
+    const t = ac.currentTime, out = panner(x);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 6;
+    bp.frequency.setValueAtTime(700, t); bp.frequency.exponentialRampToValueAtTime(2400, t + 0.35);
+    const g = ac.createGain(); env(g, t, 0.35, 0.04, 0.35);
+    // bubbling: the slurp flutters
+    const lfo = ac.createOscillator(); lfo.frequency.value = 32; const lg = ac.createGain(); lg.gain.value = 0.2;
+    lfo.connect(lg); lg.connect(g.gain);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.45); lfo.start(t); lfo.stop(t + 0.45);
+    goatVoice(x, { pitch: [170, 150, 120], len: 0.45, quaver: 5, depth: 0.02, formants: [[700, 5, 1], [1100, 6, 0.6]], level: 0.12, breath: 0.2, at: 0.5 });
+  }
+  /** A pilot scalded by hot tea. */
+  function yelp(x) {
+    const f = 380 + Math.random() * 80;
+    goatVoice(x, { pitch: [f, f * 1.9, f * 1.2], len: 0.9, quaver: 16, depth: 0.05, formants: [[800, 4, 1.4], [1300, 5, 1], [2600, 6, 0.4]], level: 0.45, breath: 0.12 });
+  }
+  /** Cut clean through: a ringing "shing". */
+  function shing(x) {
+    const t = ac.currentTime, out = panner(x);
+    for (const [f, l] of [[2900, 0.1], [4350, 0.07], [6100, 0.04]]) {
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 0.9, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+      const g = ac.createGain(); env(g, t, l, 0.004, 0.9);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 1);
+    }
+    whoosh(x, 0.25, 0.5, 5000, 1200);
+  }
+  /** China breaking on the ground. */
+  function smash(x) {
+    const t = ac.currentTime, out = panner(x);
+    for (let i = 0; i < 7; i++) {
+      const at = t + Math.random() * 0.12, f = 1800 + Math.random() * 3500;
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = ac.createGain(); env(g, at, 0.05, 0.001, 0.15 + Math.random() * 0.2);
+      o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.4);
+    }
+    crackle(x, 0.25, 0.3);
+  }
+  /** A little bugle call, for a flag waved at you. */
+  function bugle() {
+    const t0 = ac.currentTime + 0.05;
+    brass([[hz(67), 0, 0.14], [hz(72), 0.16, 0.14], [hz(76), 0.32, 0.14], [hz(79), 0.48, 0.5], [hz(76), 1.05, 0.14], [hz(79), 1.2, 0.7]], t0, 0.5);
+  }
+
   function onEvents(events) {
     if (!ac || ac.state !== 'running') return;
     for (const e of events) {
       if (e.type === 'fire') shot(e.x);
-      else if (e.type === 'crash') boom(e.x, 1);
+      else if (e.type === 'crash') boom(e.x, e.cause === 'sliced' ? 0.5 : 1);
       else if (e.type === 'hit') tone([1200, 600], 'square', 0.05, 0.04, 0.1);
       else if (e.type === 'pop') pop(e.x);
       else if (e.type === 'engineCut') sputter(e.x, false);
@@ -587,6 +668,17 @@ export function makeAudio() {
       else if (e.type === 'fizzle') crackle(e.x, 0.15, 0.2);
       else if (e.type === 'thunder') thunder(e.x, e.delay, e.big, e.far);
       else if (e.type === 'singerZapped') zap(e.x);
+      else if (e.type === 'teaStart') teaTune();
+      else if (e.type === 'sip') sip(e.x);
+      else if (e.type === 'scald') { yelp(e.x); crackle(e.x, 0.3, 0.15); }
+      else if (e.type === 'scaldAnimal') { shriek(e.x, e.kind); crackle(e.x, 0.3, 0.15); }
+      else if (e.type === 'cupThrow') whoosh(e.x, 0.4, 0.25, 600, 2200);
+      else if (e.type === 'slice') shing(e.x);
+      else if (e.type === 'cupSmash') smash(e.x);
+      else if (e.type === 'attack') { shriek(e.x, e.victim); thump(e.x, 130, 0.35); }
+      else if (e.type === 'mad_flag') bugle();
+      else if (e.type === 'mad_salute') thump(e.x, 200, 0.3);
+      else if (e.type === 'mad_keel') thump(e.x, 70, 0.6);
       else if (e.type === 'win') tone([523, 659, 784, 1046], 'square', 0.16, 0.14, 0.12);
     }
   }

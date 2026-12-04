@@ -7,7 +7,7 @@ import { listPads } from '../input/gamepad.js';
 import { MODES, modeById, ANIMALS, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
 import { drawGoat } from '../render/shapes.js';
-import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag } from '../render/critters.js';
+import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag, drawTeacup } from '../render/critters.js';
 
 /** Little pictures for the animal tiles, drawn with the game's own art. */
 const PORTRAITS = {
@@ -26,6 +26,12 @@ const PORTRAITS = {
     ctx.fillStyle = '#e8c35a';
     for (let i = 0; i < 18; i++) ctx.fillRect(30 + ((i * 37) % 26), 41 + ((i * 13) % 6), 1.6, 1.2);
     ctx.translate(56, 44); ctx.scale(-5.5, 5.5); drawChicken(ctx, { mode: 'peck', phase: 1.2 });
+  },
+  tea: (ctx) => {
+    // a cup of tea, steaming, with a drop or two slopping over the side
+    ctx.save(); ctx.translate(34, 44); ctx.scale(6, 6); drawTeacup(ctx, { steam: 1, t: 0.6 }); ctx.restore();
+    ctx.fillStyle = '#8a5a2b';
+    for (const [x, y] of [[50, 20], [54, 27], [52, 35]]) { ctx.beginPath(); ctx.ellipse(x, y, 1.4, 1.9, 0, 0, Math.PI * 2); ctx.fill(); }
   },
 };
 
@@ -48,6 +54,7 @@ function rules(se) {
     ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
     ['The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score.', [
       "The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
+      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
       'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
     ]],
     ['Lightning burns whatever it hits.'],

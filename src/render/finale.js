@@ -7,7 +7,7 @@
 
 import { WORLD } from '../config.js';
 import { drawPlane, drawGoat, drawBalloon, PLAYER_COLORS } from './shapes.js';
-import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag } from './critters.js';
+import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag, drawTeacup } from './critters.js';
 
 const RAINBOW = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#52a675', '#f15bb5', '#00bbf9', '#fee440'];
 const T = { boom: 1.6, plane: 1.7, flight: 2.6, eagle: 5, swoop: 1.3, fog: 7.6, unlock: 9.6 };
@@ -366,7 +366,12 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     else if (kind === 'head') { ctx.scale(1.35, 1.35); drawSingerHead(ctx, 0, 1.6, 0.2, 0.15); }
     else if (kind === 'feed') { ctx.translate(0, 4); ctx.scale(1.4, 1.4); drawFeedBag(ctx, { open: true }); }
     else if (kind === 'balloon') { ctx.translate(0, -1); ctx.scale(0.75, 0.75); drawBalloon(ctx, 0.5); }
-    else if (kind === 'lightning') {
+    else if (kind === 'cup') {
+      ctx.translate(0, 3.2); ctx.rotate(-0.25); ctx.scale(1.5, 1.5); drawTeacup(ctx, { steam: 1, t: 0.5 });
+      // the cut it made
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.25;
+      ctx.beginPath(); ctx.moveTo(-4, -4.5); ctx.lineTo(4, -1.5); ctx.stroke();
+    } else if (kind === 'lightning') {
       ctx.fillStyle = 'rgba(255,236,140,0.25)'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#fff6c0'; ctx.lineWidth = 0.3;
       ctx.beginPath(); ctx.moveTo(1.5, -6.5); ctx.lineTo(-2.5, 0.5); ctx.lineTo(0, 0.5); ctx.lineTo(-1.5, 6.5); ctx.lineTo(3, -1); ctx.lineTo(0.4, -1); ctx.lineTo(2.2, -6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -428,6 +433,9 @@ export function awards(w, rand = Math.random) {
 
   const l = best((s) => s.struck);
   all.push(most(l, { badge: 'lightning', ribbon: '#3a6fd8', title: 'Struck By The Gods', note: l.v > 1 ? `Struck by Lightning ${l.v} Times` : 'Struck by Lightning', extra: true }));
+
+  const c = best((s) => s.sliced);
+  all.push(most(c, { badge: 'cup', ribbon: '#2f4f8f', title: 'Slice of Cup and Saucer', note: `Sliced ${plural(c.v, 'Plane', 'Planes')} to Pieces`, extra: true }));
 
   // won awards first, in a random order; then, if there are few, some of the usual three
   const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };

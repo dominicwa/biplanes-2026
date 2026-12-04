@@ -94,7 +94,7 @@ export function stepPlane(p, inp, cfg, dt, ev) {
     rel = Math.max(0, Math.min(cfg.takeoffPitch * DEG, rel));
     p.a = wrapAngle(f > 0 ? rel : Math.PI - rel);
     let v = p.vx * f;
-    v += cfg.thrust * p.throttle * dt - cfg.drag * v * v * dt;
+    v += cfg.thrust * (p.thrustK || 1) * p.throttle * dt - cfg.drag * v * v * dt;
     v = Math.max(0, v - cfg.groundFriction * dt);
     p.vx = v * f; p.vy = 0;
     p.x += p.vx * dt;
@@ -114,7 +114,7 @@ export function stepPlane(p, inp, cfg, dt, ev) {
   turn(p, inp.turn, cfg, dt, flying ? cfg.turnRate : cfg.stallTurnRate);
   const hx = Math.cos(p.a), hy = -Math.sin(p.a);
 
-  if (p.engine) { p.vx += hx * cfg.thrust * p.throttle * dt; p.vy += hy * cfg.thrust * p.throttle * dt; }
+  if (p.engine) { p.vx += hx * cfg.thrust * (p.thrustK || 1) * p.throttle * dt; p.vy += hy * cfg.thrust * (p.thrustK || 1) * p.throttle * dt; }
   // gravity: the part along the nose always acts (climbs slow you, dives speed you up);
   // the part across the wings is held up by lift while the wings have grip
   const span = Math.max(1, cfg.fullGripSpeed - cfg.stallSpeed);

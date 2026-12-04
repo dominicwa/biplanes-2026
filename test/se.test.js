@@ -357,7 +357,7 @@ test('2026 SE is deterministic too', () => {
 
 test('toolbox: each plane picks one, and the cycle buttons change it', () => {
   const w = createWorld(se(), { seed: 1 });
-  assert.deepEqual(w.cfg.tools, ['hook', 'feed']);
+  assert.deepEqual(w.cfg.tools, ['hook', 'feed', 'tea']);
   assert.equal(w.planes[0].tool, 'hook');
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK);
   assert.equal(w.planes[0].tool, 'feed');
@@ -550,4 +550,74 @@ test('end of game awards: up to four, won ones first, with the closest each came
   const quiet = awards(createWorld(se(), { seed: 1 }));
   assert.equal(quiet.length, 3);
   assert.ok(quiet.every((a) => a.who === 'NOBODY'));
+});
+
+const teaUp = (w, x = 200, y = 60) => {
+  fly(w, x, y, 60);
+  w.planes[0].tool = 'tea';
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+};
+
+test('Cup of Earl Grey: faster for five seconds, a little wobbly, then the cup goes over the side', () => {
+  const w = createWorld(se(), { seed: 4 });
+  teaUp(w);
+  const p = w.planes[0];
+  assert.ok(w.events.some((e) => e.type === 'teaStart'));
+  assert.ok(p.teaT > 4.9);
+  assert.ok(Math.abs(p.thrustK - 1.21) < 1e-9);
+  let sips = 0, drops = 0, wob = 0;
+  for (let i = 0; i < 4.5 / TICK; i++) {
+    p.a = 0; p.y = 60; p.vy = 0; // keep it level and out of the way
+    stepWorld(w, [level, idle], TICK);
+    sips += w.events.filter((e) => e.type === 'sip').length;
+    drops = Math.max(drops, w.teaDrops.length);
+    wob = Math.max(wob, Math.abs(p.wobble));
+  }
+  assert.ok(sips >= 3, `sips ${sips}`);
+  assert.ok(drops > 5);
+  assert.ok(wob > 0.2);
+  assert.ok(run(w, 1, [level, idle], () => w.cups.length > 0));
+  assert.equal(p.thrustK, 1);
+  assert.ok(p.teaCool > 0);
+  // pressing again during the cooldown does nothing
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+  assert.ok(!(p.teaT > 0));
+});
+
+test('spilt tea scalds the other pilot (very wobbly) and drives an animal mad, red for good', () => {
+  const w = createWorld(se(), { seed: 5 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 300, y: 50, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.teaDrops.push({ owner: 0, x: 300, y: 50, vx: 0, vy: 0, life: 3 });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'scald' && e.id === 1 && e.by === 0));
+  assert.ok(q.scaldT > 2.9);
+
+  const g = put(w, 120, 'goat');
+  const c = put(w, 140, 'chicken', { state: 'walk' });
+  w.teaDrops.push({ owner: 0, x: 120, y: WORLD.groundY - 4, vx: 0, vy: 0, life: 3 });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(g.red);
+  assert.equal(g.state, 'mad');
+  const seen = new Set();
+  run(w, 30, [idle, idle], () => { seen.add(g.state); return g.state === 'dead' || !w.animals.includes(g); });
+  for (const s of ['mad', 'stare', 'flag', 'salute', 'keel', 'fallen']) assert.ok(seen.has(s), s);
+  assert.ok(!w.animals.includes(g));
+  assert.ok(c.state === 'dead' || c.state !== 'mad'); // bitten or not, it never goes mad itself
+});
+
+test('a thrown cup and saucer slices the other plane in two, and scores', async () => {
+  const w = createWorld(se(), { seed: 6 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 300, y: 50, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.cups.push({ owner: 0, x: 296, y: 50, vx: 80, vy: 0, rot: 0, spin: 5, life: 6 });
+  stepWorld(w, [idle, idle], TICK);
+  const e = w.events.find((ev) => ev.type === 'slice');
+  assert.ok(e && e.by === 0 && e.id === 1);
+  assert.equal(q.state, 'dead');
+  assert.equal(w.planes[0].score, 1);
+  assert.equal(w.stats[0].sliced, 1);
+  const { awards } = await import('../src/render/finale.js');
+  const a = awards(w, () => 0.3).find((x) => x.title === 'Slice of Cup and Saucer');
+  assert.ok(a && a.won && a.who === 'PLAYER 1' && a.note === 'Sliced 1 Plane to Pieces');
 });

@@ -9,6 +9,7 @@
 
 import { WORLD } from '../config.js';
 import { HUT } from './plane.js';
+import { stepMad } from './tea.js';
 
 /** Where goats and cows like to graze: the two runways, either side of the hangar. */
 export const RUNWAYS = [[16, 124], [196, 304]];
@@ -413,6 +414,7 @@ export function stepAnimals(w, dt) {
   for (const a of w.animals) {
     if (a.state === 'dead' || a.state === 'hooked') continue;
     if (a.state === 'cling' || a.state === 'flyup') { BRAINS[a.kind](w, a, dt); continue; }
+    if (stepMad(w, a, dt)) continue;
     if (a.state === 'burnt') {
       // soot falls to the ground, then crumbles
       if (a.y < G) { a.vy = (a.vy || 0) + cfg.gravity * dt; a.y = Math.min(G, a.y + a.vy * dt); }
