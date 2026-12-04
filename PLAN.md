@@ -7,19 +7,19 @@ as plans change, and tick them off when they ship.
 
 **v0.4.0: the Toolbox**
 
-- [ ] "Secondary Weapons" become the "Toolbox" everywhere
-- [ ] Toolbox: Cup of Earl Grey
-  - [ ] A melody that sounds incredibly British, and sipping sounds
-  - [ ] 10% more top speed for 5 seconds while the pilot sips, but the controls wobble a little
-  - [ ] Hot tea spills from the cockpit: it scalds the other pilot (a scream, and very wobbly controls for 3 seconds)
-  - [ ] Tea on an animal burns its skin red for good: it goes mad, attacks the other animals (now and then killing one), then looks out at you, waves a British flag, salutes and falls over dead
-  - [ ] After 5 seconds the cup and saucer are thrown out in a random direction; hit the other plane and it's sliced through and falls in pieces
-  - [ ] Achievement: Slice of Cup and Saucer (Sliced # Planes to Pieces)
-- [ ] Toolbox: Golf in Cornflakes
-  - [ ] Sprays hundreds of little yellow cornflakes forwards, curving down a little and jostling
-  - [ ] Now and then a golf ball flies out too: little damage, but an animal it hits gets a huge bump for a while
-  - [ ] A golf ball in an eagle's crater: a flag and a hole pop up on a putting green, spectators wander on, Mr. Dog (a golfer with a dog's face, a black suit and sunglasses) flies in from the sky, pushes everything out of his way, lands and putts, the crowd claps and they all walk off. 5 points
-  - [ ] An almost invisible dome keeps everyone out while that goes on
+- [x] "Secondary Weapons" become the "Toolbox" everywhere
+- [x] Toolbox: Cup of Earl Grey
+  - [x] A melody that sounds incredibly British, and sipping sounds
+  - [x] 10% more top speed for 5 seconds while the pilot sips, but the controls wobble a little
+  - [x] Hot tea spills from the cockpit: it scalds the other pilot (a scream, and very wobbly controls for 3 seconds)
+  - [x] Tea on an animal burns its skin red for good: it goes mad, attacks the other animals (now and then killing one), then looks out at you, waves a British flag, salutes and falls over dead
+  - [x] After 5 seconds the cup and saucer are thrown out in a random direction; hit the other plane and it's sliced through and falls in pieces
+  - [x] Achievement: Slice of Cup and Saucer (Sliced # Planes to Pieces)
+- [x] Toolbox: Golf in Cornflakes
+  - [x] Sprays hundreds of little yellow cornflakes forwards, curving down a little and jostling
+  - [x] Now and then a golf ball flies out too: little damage, but an animal it hits gets a huge bump for a while
+  - [x] A golf ball in an eagle's crater: a flag and a hole pop up on a putting green, spectators wander on, Mr. Dog (a golfer with a dog's face, a black suit and sunglasses) flies in from the sky, pushes everything out of his way, lands and putts, the crowd claps and they all walk off. 5 points
+  - [x] An almost invisible dome keeps everyone out while that goes on
 
 ## Next
 

@@ -17,9 +17,9 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | Path | What |
 |---|---|
 | `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
-| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
+| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `golfers.js` for Mr. Dog and the spectators), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
 | `src/input/` | Keyboard, gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), the animal on the title menu (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
