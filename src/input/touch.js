@@ -4,6 +4,7 @@
 
 import { h } from '../ui/dom.js';
 import { drawToolIcon } from '../render/render.js';
+import { TOOLS } from '../config.js';
 
 export function makeTouch(root) {
   const state = { turn: 0, throttle: 0, fire: false, alt: false, cycle: 0, used: false };
@@ -65,7 +66,7 @@ export function makeTouch(root) {
       prev.classList.toggle('hidden', count < 2); next.classList.toggle('hidden', count < 2);
       if (alt.dataset.kind === kind) return;
       alt.dataset.kind = kind || '';
-      alt.setAttribute('aria-label', kind === 'feed' ? 'Chicken feed' : 'Hook');
+      alt.setAttribute('aria-label', (TOOLS.find(([k]) => k === kind) || [, 'Tool'])[1]);
       const g = icon.getContext('2d');
       if (g && kind) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 96); drawToolIcon(g, kind, 48, 48, 9); }
     },

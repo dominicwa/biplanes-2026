@@ -68,6 +68,7 @@ export function start(container, opts = {}) {
   function newMatch(m) {
     mode = m;
     world = createWorld(cfg, { players: 2, seed: (Date.now() & 0xffff) + 1 });
+    world.noPlayers = m === 'demo'; // the pointer has the toolbox (the HUD shows its tool)
     const rng = makeRng(world.rng.state() ^ 0x9e3779b9);
     // slots: 'h0'/'h1' = human player 1/2, 'ai' = computer
     slots = m === '1p' ? ['h0', 'ai'] : m === '2p' ? ['h0', 'h1'] : ['ai', 'ai'];
@@ -194,6 +195,8 @@ export function start(container, opts = {}) {
     if (type === 'up') { release(); return; }
     const r = canvas.getBoundingClientRect();
     const [x, y] = renderer.toWorld(e.clientX - r.left, e.clientY - r.top);
+    // a tap on either toolbox icon changes the pointer's tool
+    if (type === 'down' && renderer.toolIconAt(x, y, touch ? 1.6 : 1)) { world.pokes.push({ type: 'cycle', dir: 1 }); poker = null; return; }
     if (type === 'down' && renderer.skyBodyAt(x, y, touch ? 1.5 : 1)) { world.pokes.push({ type: 'time' }); return; }
     if (type === 'move' && !world.pointer) return;
     world.pokes.push(touch ? { type, x, y, touch } : { type, x, y });
@@ -228,7 +231,19 @@ export function start(container, opts = {}) {
   titleMatch();
   menu.show('main');
 
-  let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {};
+  let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {}, demoCycle = 0;
+  /** No Players: the usual keys and gamepad buttons change the pointer's tool. */
+  function demoTools(dt) {
+    let c = 0;
+    for (const i of [0, 1]) {
+      const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
+      keyboard.read(i, dt, ks);
+      c ||= ks.cycle;
+    }
+    for (const pad of listPads()) c ||= readPad(pad).cycle;
+    if (c && c !== demoCycle) world.pokes.push({ type: 'cycle', dir: c });
+    demoCycle = c;
+  }
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -246,6 +261,7 @@ export function start(container, opts = {}) {
     cfg.singer = screen !== 'menu';
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
+    if (screen === 'play' && mode === 'demo') demoTools(dt);
     if (running) {
       acc += dt;
       while (acc >= TICK) {

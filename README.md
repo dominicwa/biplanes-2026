@@ -36,7 +36,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toolbox (a hook to throw, chicken feed, a cup of Earl Grey and golf in cornflakes), day and night, and weather.
+- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toolbox (Terry's Crazy Hook, chicken feed, a cup of Earl Grey and golf in cornflakes), day and night, and weather.
 
 Then play:
 
@@ -58,7 +58,7 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
   - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
   - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
   - The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
-    - The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
+    - Terry's Crazy Hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
     - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
     - Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad (anything the mad animal kills scores for you). When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.
     - Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and gives an animal a huge bump on the head. Get one into a crater the eagle made and Mr. Dog flies in to putt it, for 5 points.

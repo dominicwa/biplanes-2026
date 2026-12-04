@@ -92,6 +92,8 @@ export function stepTea(w, dt, pressedAlt, { score }) {
   for (const c of w.cups) {
     c.vy += cfg.gravity * dt; c.life -= dt;
     c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.spin * dt;
+    // a cup dropped from the pointer (No Players) slops tea as it falls
+    if (c.spill && rng() < dt * 14) w.teaDrops.push({ owner: c.owner, x: c.x, y: c.y + 1, vx: c.vx + rng.range(-10, 10), vy: c.vy * 0.8 + rng.range(-6, 6), life: 3 });
     if (cfg.wrap) c.x = ((c.x % WORLD.w) + WORLD.w) % WORLD.w;
     const q = w.planes.find((o) => o.id !== c.owner && o.state === 'air' && Math.hypot(wrapDx(c.x, o.x), o.y - c.y) < PLANE_RADIUS + 1.5);
     if (q) {

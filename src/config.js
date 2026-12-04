@@ -147,7 +147,7 @@ export function seConfig() {
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
 export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
 /** The Toolbox (button B), in the order the tools cycle. */
-export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
+export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [

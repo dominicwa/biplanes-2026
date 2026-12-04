@@ -278,6 +278,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       else if (p.state === 'air' && !p.engine && Math.random() < 0.12) puff(p.x, p.y, 'rgba(90,90,90,0.4)', 1.2);
       else if (p.state === 'air' && p.engine && p.strain > w.cfg.climbLimit * 0.55 && Math.random() < 0.25) puff(p.x - Math.cos(p.a) * 6, p.y + Math.sin(p.a) * 6, 'rgba(70,70,70,0.45)', 1.1);
     }
+    if (w.spray) {
+      // cornflakes out of the pointer (No Players), the way it's moving
+      const sp = w.spray;
+      for (let i = 0; i < 6; i++) {
+        const v = 60 + Math.random() * 50, sx = (Math.random() - 0.5) * 18;
+        fx.parts.push({ x: sp.x, y: sp.y, vx: sp.dx * v - sp.dy * sx, vy: sp.dy * v + sp.dx * sx, life: 1 + Math.random() * 0.8, max: 1.8, r: 0.5 + Math.random() * 0.4,
+          col: FLAKES[Math.floor(Math.random() * FLAKES.length)], g: 28, kind: 'flake', spin: Math.random() * 6, jit: 120, drag: 1.1 });
+      }
+    }
     for (const h of fx.halves) {
       h.vy += 60 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.spin * dt;
       if (Math.random() < 0.5) puff(h.x, h.y, 'rgba(40,40,40,0.55)', 1.4);
@@ -845,7 +854,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.globalAlpha = 1;
   }
 
+  const icons = [];
   function drawHud(w) {
+    icons.length = 0;
     const y = WORLD.groundY + (WORLD.h - WORLD.groundY) / 2 + 3;
     ctx.font = '800 10px system-ui, sans-serif';
     ctx.textBaseline = 'alphabetic';
@@ -867,11 +878,14 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.fillStyle = p.state === 'dead' ? '#555' : p.engine ? '#7bd389' : (Math.floor(performance.now() / 200) % 2 ? '#ff4d4d' : '#552222');
       ctx.beginPath(); ctx.arc(gx + 11, y - 3.8, 1.5, 0, Math.PI * 2); ctx.fill();
       // the tool picked
-      if (p.tool) {
+      // the tool picked (in No Players, the pointer's tool, on both)
+      const tool = w.noPlayers && w.cfg.tools.length ? w.mouseTool : p.tool;
+      if (tool) {
         const ix = right ? gx - 9 : gx + 15, iy = y - 9.5;
+        icons.push([ix, iy]);
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ix, iy, 8, 8, 1.6) : ctx.rect(ix, iy, 8, 8); ctx.fill();
-        drawToolIcon(ctx, p.tool, ix + 4, iy + 4, 1);
+        drawToolIcon(ctx, tool, ix + 4, iy + 4, 1);
       }
     });
   }
@@ -888,7 +902,12 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     return [(view.ox + x * view.s) / dpr, (view.oy + y * view.s) / dpr];
   };
 
-  return { resize, draw, onEvents, stepFx, toScreen, toWorld, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
+  /** Is the world point on a toolbox icon by the scores? `k` widens it for a finger. */
+  const toolIconAt = (x, y, k = 1) => {
+    return icons.some(([ix, iy]) => Math.abs(x - ix - 4) < 4 * k + 1 && Math.abs(y - iy - 4) < 4 * k + 1);
+  };
+
+  return { resize, draw, onEvents, stepFx, toScreen, toWorld, toolIconAt, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
 }
 
 /** A tool's little picture, centred on (x, y), about 6 units across at scale 1. */
