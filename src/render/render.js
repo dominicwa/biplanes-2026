@@ -511,7 +511,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     else if (e.state === 'dive') { rot = Math.atan2(e.vy, Math.abs(e.vx)); flap = -0.25; }
     else if (e.state === 'dead') { rot = e.rot; flap = Math.sin(e.age * 20) * 0.6; beak = 1; }
     ctx.save(); ctx.translate(e.x, e.y); ctx.scale(e.dir * 1.15, 1.15); ctx.rotate(rot);
-    drawEagle(ctx, { flap, glow, look, beak });
+    drawEagle(ctx, { flap, glow, look, beak, sit: e.state === 'perch' || e.state === 'hover' || e.state === 'squawk' ? -rot : 0 });
     ctx.restore();
     if (e.state === 'dive') {
       // speed lines streaming off it

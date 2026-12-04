@@ -44,9 +44,10 @@ export function makeMascot(overlay, box, { onSplat = () => {} } = {}) {
     let i;
     do i = Math.floor(Math.random() * THOUGHTS.length); while (i === lastThought && THOUGHTS.length > 1);
     lastThought = i;
-    bubble.textContent = THOUGHTS[i];
+    // the last two words stay together, so no line ends up with one word on its own
+    bubble.textContent = THOUGHTS[i].replace(/ (\S+)$/, '\u00a0$1');
     bubble.classList.remove('hidden');
-    sayT = 4 + THOUGHTS[i].length / 25;
+    sayT = 6 + THOUGHTS[i].length / 16;
   }
 
   function step(dt, top, left, width, unit, bottom) {
@@ -129,7 +130,7 @@ export function makeMascot(overlay, box, { onSplat = () => {} } = {}) {
     else {
       // the eagle, sitting up, looking about
       ctx.translate(0, -7); ctx.rotate(a.state === 'fall' ? 0 : -1.1);
-      drawEagle(ctx, { flap: a.state === 'fall' ? Math.sin(a.phase += 0.5) : 0.08, look: walking ? 0 : Math.sin(performance.now() / 500) });
+      drawEagle(ctx, { sit: a.state === 'fall' ? 0 : 1.1, flap: a.state === 'fall' ? Math.sin(a.phase += 0.5) : 0.08, look: walking ? 0 : Math.sin(performance.now() / 500) });
     }
     ctx.restore();
     // the bubble floats above its head

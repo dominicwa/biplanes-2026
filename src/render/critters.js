@@ -156,7 +156,9 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = fa
  * -1 (down) to 1 (up); 0.15 is a glide. `look` turns its head (-1 looks right back over
  * its shoulder) and `beak` opens it for a squawk.
  */
-export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0, look = 0, beak = 0 } = {}) {
+// `sit` is how far it is tipped up (radians, nose up): the legs slide down the body to the tail
+// end and hang towards the ground.
+export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0, look = 0, beak = 0, sit = 0 } = {}) {
   const c = soot ? { body: SOOT.a, wing: SOOT.b, tip: SOOT.c, head: SOOT.d, beak: SOOT.c } :
     { body: '#5b3a1e', wing: '#6e4724', tip: '#3a2412', head: '#f5f1e6', beak: '#f2b232' };
   if (glow > 0) {
@@ -192,9 +194,15 @@ export function drawEagle(ctx, { flap = 0.15, soot = false, glow = 0, look = 0, 
   ctx.beginPath(); ctx.moveTo(-6, -0.6); ctx.lineTo(-11.5, -2); ctx.lineTo(-11.5, 1.8); ctx.lineTo(-6, 1); ctx.fill();
   // body
   ctx.fillStyle = c.body; ellipse(ctx, -1, 0, 6.5, 2.6, -0.05); ctx.fill();
-  // talons
+  // talons: tucked under in flight; sitting up, they hang down from the lower body
+  const k = Math.max(0, Math.min(1, sit / 1.05));
+  ctx.save();
+  ctx.translate(-3.6 * k, 2.2 - 0.2 * k); ctx.rotate(sit);
+  if (k > 0) { ctx.fillStyle = c.body; ellipse(ctx, 0, 0.5 * k, 1.3, 1.4 * k + 0.2); ctx.fill(); }
   ctx.strokeStyle = c.beak; ctx.lineWidth = 0.5;
-  line(ctx, [[0, 2.2], [-1, 3.6], [0, 4.2]]); ctx.stroke();
+  if (k > 0.3) { for (const dx of [-0.5, 0.6]) { line(ctx, [[dx, 1.2], [dx, 3.2], [dx + 1, 3.8]]); ctx.stroke(); line(ctx, [[dx, 3.2], [dx - 0.7, 3.8]]); ctx.stroke(); } }
+  else { line(ctx, [[0, 0], [-1, 1.4], [0, 2]]); ctx.stroke(); }
+  ctx.restore();
   // white head and hooked beak, turned to look about
   ctx.fillStyle = c.head; ellipse(ctx, 4.4, -0.8, 1.8, 1.8); ctx.fill();
   ctx.save();

@@ -8,6 +8,7 @@ import { pitchOf } from '../sim/plane.js';
 import { h } from './dom.js';
 
 const FILE_NAME = 'biplanes-2026-settings.json';
+const CONFIRM_MS = 3000; // how long Reset waits for a second press
 
 export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   const readout = h('pre', { class: 'dev-read' });
@@ -15,6 +16,16 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   let tab = 0;
   const tabs = h('div', { class: 'dev-tabs', role: 'tablist' }, TUNING_TABS.map(([name], i) =>
     h('button', { type: 'button', role: 'tab', onclick: () => { tab = i; build(); rows.scrollTop = 0; } }, name)));
+  // the tabs scroll sideways with no scroll bar; the arrows wake up only when they overflow
+  const arrow = (d) => h('button', { type: 'button', class: 'dev-arrow', 'aria-label': d < 0 ? 'Earlier tabs' : 'Later tabs', disabled: '', onclick: () => tabs.scrollBy({ left: d * 120, behavior: 'smooth' }) }, d < 0 ? '‹' : '›');
+  const prevTabs = arrow(-1), nextTabs = arrow(1);
+  const tabBar = h('div', { class: 'dev-tabbar' }, prevTabs, tabs, nextTabs);
+  const arrows = () => {
+    const max = tabs.scrollWidth - tabs.clientWidth;
+    prevTabs.disabled = tabs.scrollLeft <= 1;
+    nextTabs.disabled = tabs.scrollLeft >= max - 1;
+  };
+  tabs.addEventListener('scroll', arrows);
   const note = h('div', { class: 'dev-note', role: 'status' });
   const build = () => {
     [...tabs.children].forEach((b, i) => { b.classList.toggle('on', i === tab); b.setAttribute('aria-selected', String(i === tab)); });
@@ -69,12 +80,26 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
     catch (e) { say(`Couldn't import ${f.name}: ${e.message}`); }
   });
 
-  const btn = (label, onclick) => h('button', { type: 'button', onclick }, label);
+  const btn = (label, onclick, cls) => h('button', { type: 'button', onclick, class: cls }, label);
+  // Reset asks first: the button turns to "Sure?" for a few seconds, with a line counting down
+  const resetBtn = btn('Reset', () => {
+    if (!resetBtn.classList.contains('sure')) {
+      resetBtn.textContent = 'Sure?';
+      resetBtn.classList.add('sure');
+      resetBtn.style.setProperty('--confirm', CONFIRM_MS + 'ms');
+      resetBtn.t = setTimeout(unsure, CONFIRM_MS);
+      return;
+    }
+    unsure();
+    onReset(); build(); say('Back to the defaults');
+  }, 'dev-reset');
+  function unsure() { clearTimeout(resetBtn.t); resetBtn.textContent = 'Reset'; resetBtn.classList.remove('sure'); }
   const title = h('b', { class: 'dev-title' }, 'Advanced Settings');
-  const head = h('div', { class: 'dev-head' }, title,
-    btn('Export...', exportFile), btn('Import...', () => fileInput.click()),
-    btn('Reset', () => { onReset(); build(); say('Back to the defaults'); }), btn('Close', () => toggle(false)));
-  const el = h('div', { class: 'dev hidden', role: 'dialog', 'aria-label': 'Advanced settings' }, head, note, readout, tabs, rows, fileInput);
+  const head = h('div', { class: 'dev-head' }, title, btn('✕', () => toggle(false), 'dev-close'));
+  head.lastChild.setAttribute('aria-label', 'Close');
+  const foot = h('div', { class: 'dev-foot' },
+    btn('Import...', () => fileInput.click()), btn('Export...', exportFile), resetBtn);
+  const el = h('div', { class: 'dev hidden', role: 'dialog', 'aria-label': 'Advanced Settings' }, head, note, readout, tabBar, rows, foot, fileInput);
   root.appendChild(el);
   build();
 
@@ -102,7 +127,7 @@ export function makeDevPanel(root, { cfg, getPlane, onChange, onReset }) {
   function toggle(on) {
     const show = on ?? el.classList.contains('hidden');
     el.classList.toggle('hidden', !show);
-    if (show) build();
+    if (show) { build(); arrows(); } else unsure();
   }
 
   function update() {

@@ -132,12 +132,13 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     if (s.t > T.plane + 1.7) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, (s.t - T.plane - 1.7) / 0.5);
-      // a dark backdrop, fading out just above the buttons
-      const bd = ctx.createLinearGradient(0, WORLD.h - 30, 0, WORLD.h - 14);
-      bd.addColorStop(0, 'rgba(14,24,36,0.94)'); bd.addColorStop(1, 'rgba(14,24,36,0)');
-      ctx.fillStyle = 'rgba(14,24,36,0.94)';
-      ctx.fillRect(-200, -200, WORLD.w + 400, WORLD.h + 170);
-      ctx.fillStyle = bd; ctx.fillRect(-200, WORLD.h - 30, WORLD.w + 400, 16);
+      // a solid backdrop over the whole screen, so nothing of the game shows through
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const bd = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, Math.max(W, H) * 0.75);
+      bd.addColorStop(0, '#1c3043'); bd.addColorStop(1, '#0c1722');
+      ctx.fillStyle = bd; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
       scoreboard(s);
       ctx.restore();
     }

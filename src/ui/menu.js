@@ -210,9 +210,10 @@ export function makeMenu(root, api) {
     if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
     box.scrollTop = 0;
   }
-  // up and down: the next item, or scroll a page with only one (How to Play)
+  // up and down: the next item, or scroll the rules on How to Play
   function move(d) {
-    if (items().length === 1 && box.scrollHeight > box.clientHeight) box.scrollBy({ top: d * 80, behavior: 'smooth' });
+    const pane = box.querySelector('.bp-rules') || box;
+    if (items().length === 1 && pane.scrollHeight > pane.clientHeight) pane.scrollBy({ top: d * 80, behavior: 'smooth' });
     else pick(sel + d);
   }
   function hide() { mascot.stop(); overlay.classList.add('hidden'); if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur(); }
