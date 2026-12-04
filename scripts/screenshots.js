@@ -51,6 +51,33 @@ async function page(opts) {
   await ctx.close();
 }
 
+// 2026 Special Edition: Mr. Dog putts on the eagle's crater; a scalded goat waves its flag
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByText('No Players').click();
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    const w = window.biplanes.world, G = 182;
+    w.cfg.eagle = false; w.eagles.length = 0; w.cfg.balloons = false; w.balloons.length = 0;
+    w.animals = w.animals.filter((a) => Math.abs(a.x - 105) > 45);
+    const put = (id, kind, x, state, extra) => w.animals.push({ id, kind, x, y: G, dir: -1, state, t: 100, phase: 0, hop: 0, rot: 0, hp: 1, speed: 16, say: 0, life: 60, size: 1, ...extra });
+    put(9001, 'goat', 232, 'flag', { red: true });
+    put(9002, 'cow', 270, 'eat', { bump: 14 });
+    w.craters.push({ id: 9003, x: 95, r: 34, t: 40 });
+    w.balls.push({ id: 9004, owner: 0, x: 95, y: G - 0.7, vx: 0, vy: 10, life: 5 });
+  });
+  await p.waitForFunction(() => { const g = window.biplanes.world.green; return g && g.t > 7.75; }, null, { timeout: 30000, polling: 20 });
+  await p.evaluate(() => {
+    const w = window.biplanes.world, q = w.planes[0];
+    Object.assign(q, { state: 'air', x: 175, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, teaT: 3, sipT: 1, spillT: 0.1, thrustK: 1.21 });
+  });
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: out + 'special-edition.png' });
+  await ctx.close();
+}
+
 // 2026 Special Edition: a storm at night, with the singer
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
@@ -107,8 +134,8 @@ async function page(opts) {
     const w = window.biplanes.world, T = w.t;
     w.planes[0].score = 6; w.planes[1].score = 10;
     w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
-    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900, eagleMin: 68, fed: 3, struck: 1 });
-    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, eagleMin: 46, milk: 26, cows: [1, 2], head: 1, balloons: 2 });
+    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900, eagleMin: 68, fed: 3, struck: 1, sliced: 2, teas: 5 });
+    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, eagleMin: 46, milk: 26, cows: [1, 2], head: 1, balloons: 2, holes: 1 });
   });
   await p.getByRole('button', { name: 'End Game' }).click();
   await p.waitForTimeout(11000);

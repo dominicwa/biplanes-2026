@@ -682,6 +682,15 @@ export function makeAudio() {
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
   }
 
+  /** Mr. Dog coughing up cornflakes: a dry, barky hack. */
+  function cough(x) {
+    const t = ac.currentTime, out = panner(x);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(500, t + 0.18);
+    const g = ac.createGain(); env(g, t, 0.45, 0.01, 0.18);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.25);
+    goatVoice(x, { pitch: [260, 220, 180], len: 0.16, quaver: 3, depth: 0.02, formants: [[600, 4, 1], [1000, 5, 0.6]], level: 0.18, breath: 0.4 });
+  }
+
   function onEvents(events) {
     if (!ac || ac.state !== 'running') return;
     for (const e of events) {
@@ -765,6 +774,8 @@ export function makeAudio() {
       else if (e.type === 'putt') tock(e.x, 0.35);
       else if (e.type === 'holed') { rattle(e.x); applause(e.x); }
       else if (e.type === 'domeBump') ping(e.x);
+      else if (e.type === 'dogBonk') { boing(e.x); thump(e.x, 180, 0.3); }
+      else if (e.type === 'dogCough') cough(e.x);
       else if (e.type === 'win') tone([523, 659, 784, 1046], 'square', 0.16, 0.14, 0.12);
     }
   }

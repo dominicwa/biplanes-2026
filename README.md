@@ -9,6 +9,8 @@ Players control little biplanes, flying them around the sky whilst shooting at e
 
 ![Two biplanes dogfighting over the hangar](docs/screenshots/gameplay.png)
 
+![2026 Special Edition: Mr. Dog putts on the eagle's crater while a scalded goat waves a little British flag](docs/screenshots/special-edition.png)
+
 ## Reviews
 
 **human-452843**
@@ -42,7 +44,7 @@ Then play:
 
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
-- No Players: computer vs computer
+- No Players: computer vs computer (click or tap on things to see what happens; in 2026 SE the toolbox is yours, and the usual keys or a tap on a toolbox icon change the tool)
 
 When someone wins, there's a show, a scoreboard and some special achievements. In Endless games, pause and pick End Game to finish.
 

@@ -309,10 +309,11 @@ export function makeMenu(root, api) {
     return now;
   }
 
-  const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind) });
+  const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind), onSound: (type) => api.onMascotSound?.(type) });
 
   return {
     show, hide, pollPad,
+    mascot: (kind, script) => mascot.show(kind, script),
     /** The end-of-game buttons wait under the smoke until it clears. */
     lock(on) { box.inert = on; box.classList.toggle('bp-locked', on); if (!on) pick(0); },
     get visible() { return visible(); },

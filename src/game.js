@@ -144,6 +144,7 @@ export function start(container, opts = {}) {
     onEndGame() { if (world) { endGame(world); screen = 'play'; menu.hide(); } },
     onPlayAgain() { const m = mode; newMatch(m); screen = 'play'; menu.hide(); audio.unlock(); },
     onMascotSplat(kind) { audio.onEvents([{ type: 'mascotSplat', kind, x: WORLD.w / 2 }]); },
+    onMascotSound(type) { audio.onEvents([{ type, x: WORLD.w / 2 }]); },
     onSettings() { applySettings(); saveSettings(settings); },
     onTuning() { dev.toggle(true); },
     onMode(id) {
@@ -315,6 +316,7 @@ export function start(container, opts = {}) {
     cfg,
     audio,
     renderer,
+    menu,
     newMatch,
   };
 }

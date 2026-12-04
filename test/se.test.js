@@ -579,6 +579,7 @@ test('Cup of Earl Grey: faster for five seconds, a little wobbly, then the cup g
   assert.ok(run(w, 1, [level, idle], () => w.cups.length > 0));
   assert.equal(p.thrustK, 1);
   assert.ok(p.teaCool > 0);
+  assert.equal(w.stats[0].teas, 1);
   // pressing again during the cooldown does nothing
   stepWorld(w, [{ ...level, alt: true }, idle], TICK);
   assert.ok(!(p.teaT > 0));
@@ -652,7 +653,7 @@ test('a golf ball does a little damage to a plane', () => {
   assert.equal(q.state, 'air');
 });
 
-test('a golf ball in the eagle\'s crater: the putting green, Mr. Dog putts it, 5 points, and the dome keeps everyone out', () => {
+test('a golf ball in the eagle\'s crater: the putting green, Mr. Dog putts it, 5 points, and the dome keeps everyone out', async () => {
   const w = createWorld(se(), { seed: 10 });
   w.craters.push({ id: 77, x: 120, r: 34, t: 40 });
   w.balls.push({ id: 1, owner: 0, x: 121, y: WORLD.groundY - 0.7, vx: 5, vy: 20, life: 5, rolling: false });
@@ -680,6 +681,9 @@ test('a golf ball in the eagle\'s crater: the putting green, Mr. Dog putts it, 5
   assert.equal(holed, 5);
   assert.equal(w.stats[0].holes, 1);
   assert.equal(w.green, null);
+  const { awards } = await import('../src/render/finale.js');
+  const aw = awards(w, () => 0.3).find((x) => x.title === "Mr Dog's Breakfast");
+  assert.ok(aw && aw.won && aw.who === 'PLAYER 1');
 });
 
 test('the eagle leaves a crater where it lands', () => {

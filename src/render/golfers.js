@@ -9,7 +9,7 @@ function limb(ctx, col, w, pts) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.
 const SUIT = '#17181c', SUIT_HI = '#2a2c33';
 
 /** Mr. Dog's head: a scruffy tan dog with floppy ears and very dark sunglasses. Centre (0, 0). */
-function dogHead(ctx, t = 0, grin = 0) {
+export function dogHead(ctx, t = 0, grin = 0) {
   const flop = Math.sin(t * 3) * 0.15;
   // the far ear
   ctx.fillStyle = '#6b4226'; ellipse(ctx, -1.1, 0.6, 0.8, 1.9, 0.35 + flop); ctx.fill();
@@ -42,7 +42,8 @@ function putter(ctx, a, len = 7) {
 
 /**
  * Mr. Dog: a golfer with a dog's face, in a black suit and sunglasses. About 14 units tall.
- * mode: 'fly' (head first, like a superhero, putter in hand) | 'stand' | 'putt' | 'cheer' | 'walk'.
+ * mode: 'fly' (head first, like a superhero, putter in hand) | 'stand' | 'putt' | 'cheer' | 'walk'
+ * | 'sit' (sitting on a ledge at y = 0, legs hanging over it, looking cool).
  * `swing` is the putter swing from -1 (back) to 1 (through).
  */
 export function drawMrDog(ctx, { mode = 'stand', t = 0, swing = 0, walk = 0 } = {}) {
@@ -53,10 +54,17 @@ export function drawMrDog(ctx, { mode = 'stand', t = 0, swing = 0, walk = 0 } = 
     ctx.translate(0, -3); ctx.rotate(Math.PI / 2 - 0.08);
     ctx.translate(0, 7);
   }
+  if (mode === 'sit') ctx.translate(0, 6.2); // the seat, not the feet, at (0, 0)
   const step = mode === 'walk' ? Math.sin(walk) : 0;
   // legs
   const hip = [0, -6.2];
-  if (mode === 'fly') {
+  if (mode === 'sit') {
+    // thighs along the ledge, shins hanging over it, swinging idly
+    const sw = Math.sin(t * 2.2) * 0.4;
+    limb(ctx, SUIT, 1.3, [hip, [2.4, -6.1], [2.5 + sw * 0.6, -2.4]]);
+    limb(ctx, SUIT_HI, 1.3, [hip, [2.7, -6.3], [3.1 - sw * 0.6, -2.6]]);
+    ctx.fillStyle = '#0b0b0d'; ellipse(ctx, 2.9 + sw * 0.6, -2, 0.9, 0.35); ctx.fill(); ellipse(ctx, 3.5 - sw * 0.6, -2.2, 0.9, 0.35); ctx.fill();
+  } else if (mode === 'fly') {
     limb(ctx, SUIT, 1.3, [hip, [-0.4 + Math.sin(t * 9) * 0.3, -3], [-0.6, 0]]);
     limb(ctx, SUIT_HI, 1.3, [hip, [0.5, -3.2], [0.3 + Math.sin(t * 9 + 1) * 0.3, -0.2]]);
   } else {
@@ -64,7 +72,7 @@ export function drawMrDog(ctx, { mode = 'stand', t = 0, swing = 0, walk = 0 } = 
     limb(ctx, SUIT_HI, 1.3, [hip, [0.6 + step * 1.3, -3], [0.8 + step * 1.8, 0]]);
   }
   ctx.fillStyle = '#0b0b0d';
-  if (mode !== 'fly') { ellipse(ctx, -0.4 - step * 1.8, -0.3, 0.9, 0.35); ctx.fill(); ellipse(ctx, 1.1 + step * 1.8, -0.3, 0.9, 0.35); ctx.fill(); }
+  if (mode !== 'fly' && mode !== 'sit') { ellipse(ctx, -0.4 - step * 1.8, -0.3, 0.9, 0.35); ctx.fill(); ellipse(ctx, 1.1 + step * 1.8, -0.3, 0.9, 0.35); ctx.fill(); }
   // body: jacket, white shirt, thin black tie
   ctx.fillStyle = SUIT;
   ctx.beginPath(); ctx.moveTo(-1.5, -6); ctx.lineTo(-1.6, -10.8); ctx.quadraticCurveTo(0, -11.8, 1.6, -10.8); ctx.lineTo(1.5, -6); ctx.closePath(); ctx.fill();
@@ -76,7 +84,13 @@ export function drawMrDog(ctx, { mode = 'stand', t = 0, swing = 0, walk = 0 } = 
   // arms
   const sh = [0.2, -10.4];
   let grip = null;
-  if (mode === 'fly') {
+  if (mode === 'sit') {
+    // leaning back on one hand, the other resting on a knee
+    limb(ctx, SUIT, 1, [sh, [-1.2, -8.4], [-2.2, -6.4]]);
+    ctx.fillStyle = '#c98f55'; ellipse(ctx, -2.3, -6.2, 0.55, 0.55); ctx.fill();
+    limb(ctx, SUIT_HI, 1, [sh, [1.5, -8.6], [2.3, -6.8]]);
+    ctx.fillStyle = '#c98f55'; ellipse(ctx, 2.4, -6.6, 0.55, 0.55); ctx.fill();
+  } else if (mode === 'fly') {
     limb(ctx, SUIT_HI, 1, [sh, [0.6, -13.5], [0.8, -16.4]]); // fist first
     ctx.fillStyle = '#c98f55'; ellipse(ctx, 0.8, -16.8, 0.65, 0.65); ctx.fill();
     grip = [-0.8, -9.2];
@@ -105,6 +119,7 @@ export function drawMrDog(ctx, { mode = 'stand', t = 0, swing = 0, walk = 0 } = 
   // head
   ctx.save(); ctx.translate(0.6, -12.9);
   if (mode === 'putt' || mode === 'stand') ctx.rotate(0.35); // eye on the ball
+  if (mode === 'sit') ctx.rotate(-0.12); // chin up
   dogHead(ctx, t, mode === 'cheer' ? 1 : 0);
   ctx.restore();
   ctx.restore();

@@ -7,6 +7,7 @@
 
 import { WORLD } from '../config.js';
 import { drawPlane, drawGoat, drawBalloon, PLAYER_COLORS } from './shapes.js';
+import { dogHead } from './golfers.js';
 import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag, drawTeacup } from './critters.js';
 
 const RAINBOW = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#52a675', '#f15bb5', '#00bbf9', '#fee440'];
@@ -366,6 +367,8 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     else if (kind === 'head') { ctx.scale(1.35, 1.35); drawSingerHead(ctx, 0, 1.6, 0.2, 0.15); }
     else if (kind === 'feed') { ctx.translate(0, 4); ctx.scale(1.4, 1.4); drawFeedBag(ctx, { open: true }); }
     else if (kind === 'balloon') { ctx.translate(0, -1); ctx.scale(0.75, 0.75); drawBalloon(ctx, 0.5); }
+    else if (kind === 'tea') { ctx.translate(0, 3); ctx.scale(1.55, 1.55); drawTeacup(ctx, { steam: 1, t: 1.3 }); }
+    else if (kind === 'dog') { ctx.translate(-1, 0.3); ctx.scale(2.1, 2.1); dogHead(ctx, 0, 1); }
     else if (kind === 'cup') {
       ctx.translate(0, 3.2); ctx.rotate(-0.25); ctx.scale(1.5, 1.5); drawTeacup(ctx, { steam: 1, t: 0.5 });
       // the cut it made
@@ -436,6 +439,12 @@ export function awards(w, rand = Math.random) {
 
   const c = best((s) => s.sliced);
   all.push(most(c, { badge: 'cup', ribbon: '#2f4f8f', title: 'Slice of Cup and Saucer', note: `Sliced ${plural(c.v, 'Plane', 'Planes')} to Pieces`, extra: true }));
+
+  const tc = best((s) => s.teas);
+  all.push(most(tc, { badge: 'tea', ribbon: '#8a5a2b', title: "I've Seen Everything", note: plural(tc.v, 'Cup of Tea', 'Cups of Tea'), extra: true }));
+
+  const hl = best((s) => s.holes);
+  all.push(most(hl, { badge: 'dog', ribbon: '#2e7d32', title: "Mr Dog's Breakfast", note: hl.v > 1 ? `${hl.v} Golf Balls in the Eagle's Crater` : "Got a Golf Ball in the Eagle's Crater", extra: true }));
 
   // won awards first, in a random order; then, if there are few, some of the usual three
   const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
