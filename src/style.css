@@ -47,7 +47,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 }
 /* the animal on top of the title menu, and what it's thinking */
 .bp-mascot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.bp-bubble { text-wrap: balance; position: absolute; z-index: 3; max-width: min(260px, 70%); padding: 9px 12px; border-radius: 16px; background: #fffdf6; color: #2a2420; font-size: 13px; line-height: 1.35; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; }
+.bp-bubble { position: absolute; z-index: 3; max-width: min(260px, 70%); padding: 9px 12px; border-radius: 16px; background: #fffdf6; color: #2a2420; font-size: 13px; line-height: 1.35; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.25); pointer-events: none; }
 .bp-bubble::before, .bp-bubble::after { content: ''; position: absolute; border-radius: 50%; background: #fffdf6; left: var(--tail, 30px); }
 .bp-bubble::before { width: 10px; height: 10px; bottom: -9px; }
 .bp-bubble::after { width: 6px; height: 6px; bottom: -17px; margin-left: 2px; }

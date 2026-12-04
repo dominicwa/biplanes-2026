@@ -44,8 +44,7 @@ export function makeMascot(overlay, box, { onSplat = () => {} } = {}) {
     let i;
     do i = Math.floor(Math.random() * THOUGHTS.length); while (i === lastThought && THOUGHTS.length > 1);
     lastThought = i;
-    // the last two words stay together, so no line ends up with one word on its own
-    bubble.textContent = THOUGHTS[i].replace(/ (\S+)$/, '\u00a0$1');
+    bubble.textContent = THOUGHTS[i];
     bubble.classList.remove('hidden');
     sayT = 6 + THOUGHTS[i].length / 16;
   }
