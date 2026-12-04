@@ -1,10 +1,12 @@
 // On-screen controls for phones and tablets: rotate buttons under the left thumb,
-// fire and a throttle slider under the right. Shown once the screen is touched.
+// fire, the secondary weapon (with arrows to pick it) and a throttle slider under the
+// right. Shown once the screen is touched.
 
 import { h } from '../ui/dom.js';
+import { drawWeaponIcon } from '../render/render.js';
 
 export function makeTouch(root) {
-  const state = { turn: 0, throttle: 0, fire: false, used: false };
+  const state = { turn: 0, throttle: 0, fire: false, alt: false, cycle: 0, used: false };
   const held = { l: new Set(), r: new Set() };
 
   const btn = (cls, label, onDown, onUp) => {
@@ -19,6 +21,12 @@ export function makeTouch(root) {
   const left = btn('tc-left', 'Turn left', (id) => { held.l.add(id); sync(); }, (id) => { held.l.delete(id); sync(); });
   const right = btn('tc-right', 'Turn right', (id) => { held.r.add(id); sync(); }, (id) => { held.r.delete(id); sync(); });
   const fire = btn('tc-fire', 'Fire', () => { state.fire = true; }, () => { state.fire = false; });
+  const icon = h('canvas', { width: 96, height: 96, 'aria-hidden': 'true' });
+  const alt = btn('tc-alt', 'Secondary weapon', () => { state.alt = true; }, () => { state.alt = false; });
+  alt.appendChild(icon);
+  const prev = btn('tc-cycle tc-prev', 'Previous weapon', () => { state.cycle = -1; }, () => { state.cycle = 0; });
+  const next = btn('tc-cycle tc-next', 'Next weapon', () => { state.cycle = 1; }, () => { state.cycle = 0; });
+  const weapon = h('div', { class: 'tc-weapon' }, prev, alt, next);
 
   const knob = h('div', { class: 'tc-knob' });
   const fill = h('div', { class: 'tc-fill' });
@@ -40,7 +48,7 @@ export function makeTouch(root) {
 
   const el = h('div', { class: 'touch hidden' },
     h('div', { class: 'tc-pad tc-l' }, left, right),
-    h('div', { class: 'tc-pad tc-r' }, slider, fire));
+    h('div', { class: 'tc-pad tc-r' }, slider, h('div', { class: 'tc-fires' }, weapon, fire)));
   root.appendChild(el);
 
   const onFirstTouch = (e) => { if (e.pointerType === 'touch') { state.used = true; el.classList.remove('hidden'); } };
@@ -51,6 +59,16 @@ export function makeTouch(root) {
     el,
     setThrottle(v) { state.throttle = v; paint(); },
     show(on) { el.classList.toggle('hidden', !on || !state.used); },
+    /** The weapon picked (or none), and how many there are to cycle through. */
+    weapon(kind, count) {
+      weapon.classList.toggle('hidden', !kind); if (!kind) state.alt = false;
+      prev.classList.toggle('hidden', count < 2); next.classList.toggle('hidden', count < 2);
+      if (alt.dataset.kind === kind) return;
+      alt.dataset.kind = kind || '';
+      alt.setAttribute('aria-label', kind === 'feed' ? 'Chicken feed' : 'Hook');
+      const g = icon.getContext('2d');
+      if (g && kind) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 96); drawWeaponIcon(g, kind, 48, 48, 9); }
+    },
     destroy() { window.removeEventListener('pointerdown', onFirstTouch, true); el.remove(); },
   };
 }

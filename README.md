@@ -33,15 +33,34 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 
 ### Game modes
 
-- 1 player vs computer
-- 2 players on one keyboard, one tablet or with two gamepads
-- watch the computer fight itself
+Pick a mode with the arrows under the title:
+
+- **Classic**: the original dogfight.
+- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, secondary weapons (a hook to throw and chicken feed), day and night, and weather.
+
+Then play:
+
+- One Player: human vs computer
+- Two Players: human vs human, on one keyboard, one tablet or with two gamepads
+- No Players: computer vs computer
+
+When someone wins, there's a show, a scoreboard and some special achievements. In Endless games, pause and pick End Game to finish.
 
 ### Rules
 
 - Shoot the other plane down for a point.
 - Crashing into the ground, the hangar or a balloon gives your opponent a point.
 - Balloons can be shot out of the sky.
+- First to the Game Length in Settings wins.
+- 2026 Special Edition:
+  - Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
+  - Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot.
+  - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
+  - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
+  - Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
+    - The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
+    - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
+  - Lightning burns whatever it hits.
 
 ### Controls
 
@@ -49,14 +68,16 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 |---|---|---|---|---|
 | Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
-| Fire | Space | Enter | Button A | Button (Right Side) |
+| Fire | Space | Enter | Button A or X | Button (Right Side) |
+| Secondary Weapon (2026 SE) | E | Right Ctrl | Button B | Weapon Button (Right Side) |
+| Change Weapon (2026 SE) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Weapon Button) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
-Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B).
+Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). Left and right move between buttons too, and change a setting. The arrows either side of the mode change it.
 
 ### Settings & Advanced Settings
 
-A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive.
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition the special edition settings get a column of their own: pictures of the animals and the secondary weapons to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules.
 
 There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 
@@ -83,15 +104,16 @@ npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 ### Files
 
 ```
-src/config.js       every gameplay number; the Classic preset
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), rng.js
+src/config.js       every gameplay number; the Classic and 2026 Special Edition presets
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, eagle.js, hook.js, feed.js, poke.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer and the vector art
-src/audio/synth.js  Web Audio engines and effects
+src/render/         canvas renderer, the vector art (shapes.js, critters.js), the sky (sky.js) and the end of the game (finale.js)
+src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
-src/ui/             menus and the tuning panel
+src/ui/             menus, the animal on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
 docs/screenshots/   screenshots used in this README
+docs/barbara.svg    Barbara, drawn by scripts/barbara.js
 icons/              favicon and home-screen icons, drawn from the game's own plane
 PLAN.md             what's being worked on now, next and later
 AGENTS.md           technical notes and the release checklist
@@ -107,3 +129,5 @@ The whole game builds to one self-contained HTML file with no runtime dependenci
 ### Contributions
 
 PRs from anyone or anything go to a fleshy human for review. If they humbly and often ignorantly approve them, changes are merged into `main`. GitHub workflows then perform wizard builds and tests fit for mighty wind-powered pencil sharpeners. If such tests pass (they always do), the updated travesty is published from `dist/` to GitHub Pages for all to see (until the ends of time!).
+
+<p align="center"><img src="docs/barbara.svg" width="140" alt="Barbara, mid-song, a bolt of lightning behind her and a question mark beside her"><br><em>Barbara, the Mysterious Meteorologist who sings to the Weather Gods</em></p>

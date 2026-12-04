@@ -25,7 +25,7 @@ async function run(name, ctxOpts, fn) {
 
 await run('desktop', { viewport: { width: 1280, height: 800 } }, async (page) => {
   await page.screenshot({ path: root + 'shots/menu.png' });
-  await page.getByText('1 player vs computer').click();
+  await page.getByText('One Player').click();
   await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW');
   await page.keyboard.down('KeyA'); await page.waitForTimeout(150); await page.keyboard.up('KeyA');
   await page.waitForTimeout(1200);
@@ -45,13 +45,13 @@ await run('desktop', { viewport: { width: 1280, height: 800 } }, async (page) =>
 
 await run('phone', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, async (page) => {
   await page.screenshot({ path: root + 'shots/phone-menu.png' });
-  await page.getByText('1 player vs computer').tap();
+  await page.getByText('One Player').tap();
   await page.waitForTimeout(3000);
   await page.screenshot({ path: root + 'shots/phone-play.png' });
 });
 
 await run('demo', { viewport: { width: 1920, height: 1080 } }, async (page) => {
-  await page.getByText('Watch the computer').click();
+  await page.getByText('No Players').click();
   await page.waitForTimeout(9000);
   await page.screenshot({ path: root + 'shots/demo-1080p.png' });
 });

@@ -46,7 +46,67 @@ export function classicConfig() {
     balloonEvery: [7, 16],  // seconds between balloons (min, max)
     balloonSpeed: 9,
     balloonHp: 1,
+    balloonBurners: false,  // the burner flares now and then above the basket
+    poop: false,            // a near miss scares the poop out of an animal
+    poopMargin: 9,          // how close (units, edge to edge) a plane must pass to count as a near miss
+    poopMin: 0.6,           // poops smaller than this don't happen
+    poopChance: 1 / 3,      // the chance a near miss does it at all
+    poopLife: 12,           // seconds a poop stays...
+    poopLifePerSize: 5,     // ...plus this many per unit of size
     clouds: 5,
+    goats: false,           // goats wander onto the runways (2026 Special Edition)
+    goatEvery: [5, 12],     // seconds between goats (min, max)
+    goatSpeed: 16,          // running speed, units/s
+    goatGraze: [3, 8],      // seconds a goat stays on the runway (min, max)
+    maxGoats: 3,
+    goatSpray: 1,           // how much of a mess animals make when they splat (0 = none)
+    chickens: false,        // barn chickens (and the odd chick) come out of the hangar
+    chickenEvery: [8, 18],
+    maxChickens: 4,
+    chickSpawn: 0.3,        // chance a chicken brings a chick
+    cows: false,            // a big cow that wanders on, mooing and squirting milk
+    cowEvery: [25, 50],
+    cowSpeed: 7,
+    cowHp: 2,
+    eagle: false,           // a mighty eagle crosses now and then
+    eagleEvery: [45, 90],
+    eagleSpeed: 24,
+    eagleSense: 42,         // a plane this close makes it stop and blast
+    eagleBlast: 56,         // radius of its blast of light
+    eaglePerch: 1.6,        // seconds it sits up and looks about before the blast
+    eagleDiveSpeed: 240,    // how fast it nose dives into the ground afterwards
+    eagleImpact: 34,        // radius of the crater it makes: everything in it is wiped out
+    eagleHp: 3,             // hits to bring it down
+    eaglePoints: 3,         // for the final hit
+    eagleDivePoints: 5,     // for the final hit while it's diving
+    splatSpeed: 45,         // a flung animal landing faster than this splats
+    // Secondary weapons: B uses the one you've picked, and two more buttons cycle through them
+    weapons: [],            // which ones are in the game: 'hook', 'feed'
+    hookMaxLen: 48,         // rope length at most, units
+    hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
+    hookReelRate: 90,
+    hookDrag: 1.6,          // how hard the air pushes the hook about (1/s)
+    hookHold: 0.7,          // seconds a hooked plane stays hooked
+    hookPull: 7,            // how hard a hooked plane is dragged along (1/s)
+    hookCarry: [0.8, 1.6],  // seconds an animal is carried before it flies off
+    hookEagleHold: 1.8,     // seconds the eagle whirls a plane round before the rope gives
+    hookEagleSpin: 120,     // how fast it whirls round
+    feedCooldown: 0.6,      // chicken feed: seconds between sacks
+    feedServings: 4,        // mouthfuls in a sack
+    feedEatTime: 0.7,       // seconds a mouthful takes
+    feedGrow: 0.5,          // how much a chicken grows per mouthful (1 is its own size)
+    feedMaxSize: 10,
+    feedBully: 2,           // a chicken this big eats chicks and smaller chickens
+    feedSticky: 10,         // seconds a plane hit by feed stays tasty
+    feedCling: [4, 8],      // seconds a chicken hangs on to a plane
+    feedPull: 6,            // how hard a hanging chicken drags a plane down
+    // Sky
+    dayNight: false,        // the sun sets, the stars come out, the moon rises
+    dayLength: 420,         // seconds for a whole day and night
+    dayStart: 0.38,         // where the day starts (0 midnight, 0.25 dawn, 0.5 noon, 0.75 dusk)
+    weather: false,         // clear spells, rain, storms with lightning, snow
+    windMax: 26,            // strongest wind, units/s
+    singer: true,           // someone always runs out to sing to a big storm
     // Rules
     crashGivesPoint: true,  // crashing on your own gives the other player a point
     targetScore: 10,        // first to this many points wins (0 = play on forever)
@@ -56,14 +116,52 @@ export function classicConfig() {
   };
 }
 
-/** Sliders shown in the tuning panel: [key, min, max, step]. */
-export const TUNING = [
-  ['gravity', 10, 150, 1], ['thrust', 20, 200, 1], ['drag', 0.002, 0.03, 0.0005],
-  ['grip', 0, 20, 0.5], ['stallSpeed', 5, 80, 1], ['fullGripSpeed', 10, 120, 1],
-  ['turnRate', 60, 500, 5], ['stallTurnRate', 30, 500, 5], ['rotationSteps', 0, 64, 1],
-  ['climbAngle', 10, 85, 1], ['climbLimit', 0.2, 5, 0.05], ['strainRecover', 0.1, 3, 0.05],
-  ['restartAngle', 0, 90, 1], ['restartSpeed', 0, 120, 1], ['restartDelay', 0, 2, 0.05],
-  ['bulletSpeed', 40, 400, 5], ['bulletInherit', 0, 1, 0.05], ['bulletLife', 0.2, 4, 0.1],
-  ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
-  ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
+/** 2026 Special Edition: Classic plus the new features, one at a time. */
+export function seConfig() {
+  return {
+    ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
+    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+  };
+}
+
+/** The animals that can be switched on and off in 2026 Special Edition settings. */
+export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
+/** Secondary weapons (button B), in the order they cycle. */
+export const WEAPONS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
+
+/** The game modes, in carousel order. Each one is a preset of the numbers above. */
+export const MODES = [
+  { id: 'classic', name: 'Classic', config: classicConfig },
+  { id: 'se', name: '2026 Special Edition', config: seConfig },
 ];
+export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
+
+/** Sliders shown in the tuning panel: [key, min, max, step]. */
+// The Advanced settings sliders, in tabs: [key, min, max, step]
+export const TUNING_TABS = [
+  ['Flight', [
+    ['gravity', 10, 150, 1], ['thrust', 20, 200, 1], ['drag', 0.002, 0.03, 0.0005],
+    ['grip', 0, 20, 0.5], ['stallSpeed', 5, 80, 1], ['fullGripSpeed', 10, 120, 1],
+    ['turnRate', 60, 500, 5], ['stallTurnRate', 30, 500, 5], ['rotationSteps', 0, 64, 1],
+    ['climbAngle', 10, 85, 1], ['climbLimit', 0.2, 5, 0.05], ['strainRecover', 0.1, 3, 0.05],
+    ['restartAngle', 0, 90, 1], ['restartSpeed', 0, 120, 1], ['restartDelay', 0, 2, 0.05],
+  ]],
+  ['Guns', [
+    ['bulletSpeed', 40, 400, 5], ['bulletInherit', 0, 1, 0.05], ['bulletLife', 0.2, 4, 0.1],
+    ['bulletGravity', 0, 150, 1], ['fireCooldown', 0.03, 2, 0.01], ['maxBullets', 1, 30, 1],
+    ['planeHp', 1, 10, 1], ['bulletDamage', 0.1, 5, 0.1],
+  ]],
+  ['Animals', [
+    ['goatSpeed', 4, 60, 1], ['maxGoats', 0, 8, 1], ['goatSpray', 0, 3, 0.1],
+    ['maxChickens', 0, 10, 1], ['cowSpeed', 2, 30, 1], ['splatSpeed', 10, 120, 1],
+    ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
+    ['poopMargin', 0, 30, 0.5],
+  ]],
+  ['Weapons', [
+    ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
+    ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
+    ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
+  ]],
+  ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
+];
+export const TUNING = TUNING_TABS.flatMap(([, rows]) => rows);

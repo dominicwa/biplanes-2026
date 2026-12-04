@@ -5,18 +5,46 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.1.0: Classic mode** (released, live on GitHub Pages)
+**v0.3.0: 2026 Special Edition**
 
-- [x] Flight model: rotation steps, analog throttle, climb strain, engine cut-out, stall, dive to restart
-- [x] Dogfight rules: single-shot guns, one-hit kills, hangar, balloons, clouds, scores, no ceiling, screen wrap
-- [x] Computer pilot (easy, normal, hard)
-- [x] Vector art and synthesised sound
-- [x] Keyboard, gamepad and touch controls; mobile layout
-- [x] Menus, settings and the tuning panel
+- [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
+- [x] Goats: they prance onto the runways and bleat. Shoot one for a point; hit one on the runway and you both explode, and you lose a point
+- [x] More animals
+  - [x] Barn chickens from the hangar: cluck, peck, panic and flap; goats butt them away; the odd chick
+  - [x] A big cow: moos, drags her udders squirting milk, chews while looking out at you, unimpressed
+  - [x] A mighty eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
+  - [x] The mighty eagle sits up and looks about before its blast, then squawks and nose dives into the ground: the screen shudders, the ground cracks and everything near is wiped out
+  - [x] Three hits bring the eagle down, feathers flying: 3 points, or 5 in its dive
+  - [x] Settings: picture tiles of the animals to switch on and off (Dainty Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
+- [x] Secondary weapon on B, chosen in settings with picture tiles
+  - [x] The hook: a bendy rope that pays all the way out with one press and swings with gravity, air, wind and loops; press again to reel in
+  - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
+  - [x] Chicken feed: chickens gobble it and grow up to 10x, fight over it, and the biggest eats the rest; on the other plane, chickens grab on and drag it down
+- [x] Menus: left and right move between buttons, and the mode arrows can be selected
+- [x] Title screen: a random animal wanders on top of the menu, thinking out loud (and sometimes falls off and splats); One Player, Two Players and No Players, with small subtitles; How to Play (controls and rules) and Settings
+- [x] 2026 SE title screen starts in the middle of things: animals about and rain or snow
+- [x] The mode's name at the top of the screen while playing
+- [x] Settings: Capital Case labels; equal columns; secondary weapons switched on and off like the animals
+- [x] Secondary weapons: B uses the one picked, Q/R, [ and ], LB/RB or the touch arrows change it; its picture is by the score
+- [x] Touch buttons bigger; the weapon button shows the weapon, with arrows either side
+- [x] No Players: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
+- [x] Balloon burners flare now and then (2026 SE)
+- [x] The end of the game: everything explodes in colour, a giant biplane fills the screen with smoke, a giant eagle blows it away to show the scoreboard (trophy, score, a graph of the score, up to four ribbon-badge special achievements); End Game in the pause menu
+- [x] Near misses scare the poop out of animals (sized by the animal and how close the miss was; snow-capped and steaming in winter)
+- [x] The hook can scoop up Barbara's fallen head
+- [x] Barbara in the README
+- [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
+- [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles
+- [x] Storm music, generated, and a singer who runs out to sing to the storm (until the lightning finds her)
 
 ## Next
 
-**v0.2.0**
+- Computer pilot uses the hook and chicken feed
+- Penguins in the snow
+
+## Done
+
+**v0.2.0** (released)
 
 - [x] Settings menu tweaks
   - [x] "Match" moved to the top and relabelled "Game length", with "Endless" last in the list (still the default)
@@ -35,10 +63,19 @@ as plans change, and tick them off when they ship.
   - [x] Version shown on the title screen
   - [x] Touch turn buttons are ← / → arrows
 
+**v0.1.0: Classic mode** (released)
+
+- [x] Flight model: rotation steps, analog throttle, climb strain, engine cut-out, stall, dive to restart
+- [x] Dogfight rules: single-shot guns, one-hit kills, hangar, balloons, clouds, scores, no ceiling, screen wrap
+- [x] Computer pilot (easy, normal, hard)
+- [x] Vector art and synthesised sound
+- [x] Keyboard, gamepad and touch controls; mobile layout
+- [x] Menus, settings and the tuning panel
+
 ## Backlog
 
 - Mix file support
-- **2026 mode**
+- **2026 Special Edition**
   - More players
   - More weapons (machine guns, maybe lasers for a "3099" mode), bullets that drop with gravity
   - Power-ups
