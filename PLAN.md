@@ -5,7 +5,30 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.3.0: 2026 Special Edition**
+**v0.4.0: the Toolbox**
+
+- [ ] "Secondary Weapons" become the "Toolbox" everywhere
+- [ ] Toolbox: Cup of Earl Grey
+  - [ ] A melody that sounds incredibly British, and sipping sounds
+  - [ ] 10% more top speed for 5 seconds while the pilot sips, but the controls wobble a little
+  - [ ] Hot tea spills from the cockpit: it scalds the other pilot (a scream, and very wobbly controls for 3 seconds)
+  - [ ] Tea on an animal burns its skin red for good: it goes mad, attacks the other animals (now and then killing one), then looks out at you, waves a British flag, salutes and falls over dead
+  - [ ] After 5 seconds the cup and saucer are thrown out in a random direction; hit the other plane and it's sliced through and falls in pieces
+  - [ ] Achievement: Slice of Cup and Saucer (Sliced # Planes to Pieces)
+- [ ] Toolbox: Golf in Cornflakes
+  - [ ] Sprays hundreds of little yellow cornflakes forwards, curving down a little and jostling
+  - [ ] Now and then a golf ball flies out too: little damage, but an animal it hits gets a huge bump for a while
+  - [ ] A golf ball in an eagle's crater: a flag and a hole pop up on a putting green, spectators wander on, Mr. Dog (a golfer with a dog's face, a black suit and sunglasses) flies in from the sky, pushes everything out of his way, lands and putts, the crowd claps and they all walk off. 5 points
+  - [ ] An almost invisible dome keeps everyone out while that goes on
+
+## Next
+
+- Computer pilot uses the hook and chicken feed
+- Penguins in the snow
+
+## Done
+
+**v0.3.0: 2026 Special Edition** (released)
 
 - [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
 - [x] Goats: they prance onto the runways and bleat. Shoot one for a point; hit one on the runway and you both explode, and you lose a point
@@ -15,7 +38,7 @@ as plans change, and tick them off when they ship.
   - [x] A mighty eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
   - [x] The mighty eagle sits up and looks about before its blast, then squawks and nose dives into the ground: the screen shudders, the ground cracks and everything near is wiped out
   - [x] Three hits bring the eagle down, feathers flying: 3 points, or 5 in its dive
-  - [x] Settings: picture tiles of the animals to switch on and off (Dainty Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
+  - [x] Settings: picture tiles of the animals to switch on and off (Frolicking Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
 - [x] Secondary weapon on B, chosen in settings with picture tiles
   - [x] The hook: a bendy rope that pays all the way out with one press and swings with gravity, air, wind and loops; press again to reel in
   - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
@@ -36,13 +59,6 @@ as plans change, and tick them off when they ship.
 - [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
 - [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles
 - [x] Storm music, generated, and a singer who runs out to sing to the storm (until the lightning finds her)
-
-## Next
-
-- Computer pilot uses the hook and chicken feed
-- Penguins in the snow
-
-## Done
 
 **v0.2.0** (released)
 
