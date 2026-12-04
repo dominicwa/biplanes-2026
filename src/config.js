@@ -110,6 +110,16 @@ export function classicConfig() {
     madTime: 9,             // seconds a scalded animal runs mad before its finale
     madSpeed: 30,
     madKill: 0.35,          // chance a mad animal's bite kills
+    flakeTime: 1.6,         // Golf in Cornflakes: seconds a spray of cornflakes lasts
+    flakeCooldown: 1.2,
+    golfEvery: [0.5, 1.3],  // seconds between golf balls in a spray
+    golfSpeed: 120,
+    golfGravity: 45,
+    golfDamage: 0.34,       // a ball does about a third of a bullet's damage
+    bumpTime: 14,           // seconds an animal keeps the bump on its head
+    craterLife: 45,         // seconds an eagle's crater stays
+    domeR: 38,              // the dome over the putting green
+    golfPoints: 5,          // for the ball Mr. Dog putts
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -130,14 +140,14 @@ export function classicConfig() {
 export function seConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    tools: ['hook', 'feed', 'tea'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed', 'tea', 'golf'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
 export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
 /** The Toolbox (button B), in the order the tools cycle. */
-export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey']];
+export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
@@ -173,6 +183,7 @@ export const TUNING_TABS = [
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
     ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
     ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
+    ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],
   ]],
   ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];

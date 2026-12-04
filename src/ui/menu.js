@@ -8,6 +8,7 @@ import { MODES, modeById, ANIMALS, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
 import { drawGoat } from '../render/shapes.js';
 import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag, drawTeacup } from '../render/critters.js';
+import { drawCornflakeBox, drawFlake, drawGolfBall } from '../render/golfers.js';
 
 /** Little pictures for the animal tiles, drawn with the game's own art. */
 const PORTRAITS = {
@@ -33,6 +34,14 @@ const PORTRAITS = {
     ctx.fillStyle = '#8a5a2b';
     for (const [x, y] of [[50, 20], [54, 27], [52, 35]]) { ctx.beginPath(); ctx.ellipse(x, y, 1.4, 1.9, 0, 0, Math.PI * 2); ctx.fill(); }
   },
+  golf: (ctx) => {
+    // a box of cornflakes pouring out, and a golf ball flying with them
+    ctx.save(); ctx.translate(22, 46); ctx.rotate(0.5); ctx.scale(4.2, 4.2); drawCornflakeBox(ctx); ctx.restore();
+    for (let i = 0; i < 16; i++) {
+      ctx.save(); ctx.translate(34 + ((i * 37) % 30), 12 + ((i * 23) % 22) + i * 0.4); ctx.rotate(i * 1.7); ctx.scale(2.6, 2.6); drawFlake(ctx, ['#f2c14e', '#e8a93a', '#f7d27a'][i % 3]); ctx.restore();
+    }
+    ctx.save(); ctx.translate(58, 18); ctx.scale(3.4, 3.4); drawGolfBall(ctx); ctx.restore();
+  },
 };
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
@@ -54,8 +63,9 @@ function rules(se) {
     ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
     ['The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score.', [
       "The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
-      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
       'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
+      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad (anything the mad animal kills scores for you). When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
+      "Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and gives an animal a huge bump on the head. Get one into a crater the eagle made and Mr. Dog flies in to putt it, for 5 points.",
     ]],
     ['Lightning burns whatever it hits.'],
   ]);

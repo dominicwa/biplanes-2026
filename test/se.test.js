@@ -357,7 +357,7 @@ test('2026 SE is deterministic too', () => {
 
 test('toolbox: each plane picks one, and the cycle buttons change it', () => {
   const w = createWorld(se(), { seed: 1 });
-  assert.deepEqual(w.cfg.tools, ['hook', 'feed', 'tea']);
+  assert.deepEqual(w.cfg.tools, ['hook', 'feed', 'tea', 'golf']);
   assert.equal(w.planes[0].tool, 'hook');
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK);
   assert.equal(w.planes[0].tool, 'feed');
@@ -620,4 +620,72 @@ test('a thrown cup and saucer slices the other plane in two, and scores', async 
   const { awards } = await import('../src/render/finale.js');
   const a = awards(w, () => 0.3).find((x) => x.title === 'Slice of Cup and Saucer');
   assert.ok(a && a.won && a.who === 'PLAYER 1' && a.note === 'Sliced 1 Plane to Pieces');
+});
+
+test('Golf in Cornflakes: a spray now and then lets a golf ball go, which bumps an animal on the head', () => {
+  const w = createWorld(se(), { seed: 8 });
+  fly(w, 60, 60, 60);
+  w.planes[0].tool = 'golf';
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'flakes'));
+  assert.ok(w.planes[0].flakeT > 1.5);
+  let balls = 0;
+  for (let i = 0; i < 1.7 / TICK; i++) { w.planes[0].a = 0; w.planes[0].y = 60; w.planes[0].vy = 0; stepWorld(w, [level, idle], TICK); balls += w.events.filter((e) => e.type === 'golfBall').length; }
+  assert.ok(balls >= 1, `balls ${balls}`);
+  assert.equal(w.planes[0].flakeT, 0);
+  // a ball on an animal's head
+  const g = put(w, 250, 'goat');
+  w.balls.push({ id: 1, owner: 0, x: 246, y: WORLD.groundY - 6, vx: 60, vy: 0, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'bonk' && e.id === g.id));
+  assert.ok(g.bump > 10);
+  assert.equal(g.state, 'dazed');
+});
+
+test('a golf ball does a little damage to a plane', () => {
+  const w = createWorld(se(), { seed: 9 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 200, y: 60, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.balls.push({ id: 1, owner: 0, x: 199, y: 60, vx: 50, vy: 0, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(Math.abs(q.hp - (w.cfg.planeHp - w.cfg.golfDamage)) < 1e-9);
+  assert.equal(q.state, 'air');
+});
+
+test('a golf ball in the eagle\'s crater: the putting green, Mr. Dog putts it, 5 points, and the dome keeps everyone out', () => {
+  const w = createWorld(se(), { seed: 10 });
+  w.craters.push({ id: 77, x: 120, r: 34, t: 40 });
+  w.balls.push({ id: 1, owner: 0, x: 121, y: WORLD.groundY - 0.7, vx: 5, vy: 20, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  const g = w.green;
+  assert.ok(g && g.owner === 0);
+  assert.ok(w.events.some((e) => e.type === 'greenStart'));
+  assert.equal(w.craters.length, 0);
+  assert.ok(g.crowd.length >= 3);
+  // a plane flying at the dome bounces off it
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: g.x + 60, y: WORLD.groundY - 20, a: Math.PI, vx: -80, vy: 0, engine: true, strain: 0 });
+  let bumped = false, holed = 0, before = 0;
+  const seen = new Set();
+  run(w, 17, [idle, { turn: 0, throttle: 1, fire: false }], () => {
+    if (w.events.some((e) => e.type === 'domeBump')) bumped = true;
+    if (w.events.some((e) => e.type === 'holed')) holed = w.planes[0].score - before;
+    before = w.planes[0].score;
+    if (w.green) seen.add(w.green.dog.state);
+    if (w.green && w.green.t < 6 && q.state === 'air') assert.ok(Math.abs(q.x - w.green.x) > 20, 'plane inside the dome');
+    return !w.green;
+  });
+  assert.ok(bumped);
+  for (const s of ['fly', 'stand', 'putt', 'cheer', 'walk']) assert.ok(seen.has(s), s);
+  assert.equal(holed, 5);
+  assert.equal(w.stats[0].holes, 1);
+  assert.equal(w.green, null);
+});
+
+test('the eagle leaves a crater where it lands', () => {
+  const w = createWorld(se({ eagle: true }), { seed: 11 });
+  const e = eagle(w, 150, 120, { state: 'dive', vx: 0, vy: 80 });
+  run(w, 3, [idle, idle], () => w.craters.length > 0);
+  assert.equal(w.craters.length, 1);
+  assert.ok(Math.abs(w.craters[0].x - e.x) < 1e-6);
 });

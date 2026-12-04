@@ -9,6 +9,7 @@ import { stepEagles, eagleAt, eagleAlive, shootEagle } from './eagle.js';
 import { stepHooks, stepMouseHook } from './hook.js';
 import { stepFeed } from './feed.js';
 import { stepTea, wobbly } from './tea.js';
+import { stepGolf } from './golf.js';
 import { applyPokes } from './poke.js';
 import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
@@ -37,14 +38,27 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [],
+    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null,
     // for the end of the game: the score as it went, and the awards
     scoreLog: [[0, ...planes.map(() => 0)]],
-    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0 })),
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
   };
+}
+
+/** A plane takes a hit (a bullet, a golf ball): down it goes when it has no hit points left. */
+function damagePlane(w, p, by, dmg) {
+  const { cfg, rng } = w;
+  p.hp -= dmg;
+  p.lastHitBy = by; p.lastHitT = w.t;
+  w.events.push({ type: 'hit', id: p.id, by, x: p.x, y: p.y });
+  if (p.hp > 1e-6) return;
+  w.events.push({ type: 'shotDown', id: p.id, by, x: p.x, y: p.y });
+  score(w, by);
+  if (p.state === 'ground') { crash(p, 'shot', w.events); p.respawnT = cfg.respawnDelay; }
+  else { p.state = 'falling'; p.engine = false; p.spin = (rng() < 0.5 ? -1 : 1) * (2 + rng() * 2); }
 }
 
 function score(w, id, pts = 1) {
@@ -195,15 +209,7 @@ export function stepWorld(w, inputs, dt = TICK) {
       if (p.id === b.owner || (p.state !== 'air' && p.state !== 'ground')) continue;
       if (Math.hypot(p.x - b.x, p.y - b.y) < PLANE_RADIUS) {
         b.life = 0;
-        p.hp -= cfg.bulletDamage;
-        p.lastHitBy = b.owner; p.lastHitT = w.t;
-        w.events.push({ type: 'hit', id: p.id, by: b.owner, x: p.x, y: p.y });
-        if (p.hp <= 1e-6) {
-          w.events.push({ type: 'shotDown', id: p.id, by: b.owner, x: p.x, y: p.y });
-          score(w, b.owner);
-          if (p.state === 'ground') { crash(p, 'shot', w.events); p.respawnT = cfg.respawnDelay; }
-          else { p.state = 'falling'; p.engine = false; p.spin = (rng() < 0.5 ? -1 : 1) * (2 + rng() * 2); }
-        }
+        damagePlane(w, p, b.owner, cfg.bulletDamage);
         break;
       }
     }
@@ -259,8 +265,9 @@ export function stepWorld(w, inputs, dt = TICK) {
   const crashIt = (p) => { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; };
   const before = w.events.length;
   stepAnimals(w, dt);
-  // a goat or cow flung off a hook that splats on landing scores like shooting one
-  for (const e of w.events.slice(before)) if (e.type === 'splat' && e.landed && e.by >= 0 && e.points) score(w, e.by, e.points);
+  // a goat or cow flung off a hook that splats on landing scores like shooting one, and so
+  // does one killed by an animal your tea drove mad
+  for (const e of w.events.slice(before)) if (e.type === 'splat' && (e.landed || e.mad) && e.by >= 0 && e.points) score(w, e.by, e.points);
   stepEagles(w, dt, { burnPlane: burnIt, crashPlane: crashIt });
   // button B: pressed this tick, not held from before
   const pressedAlt = w.planes.map((p) => {
@@ -283,6 +290,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   stepHooks(w, inputs, dt, pressedAlt);
   stepFeed(w, dt, pressedAlt);
   stepTea(w, dt, pressedAlt, { score });
+  stepGolf(w, dt, pressedAlt, { score, damage: (p, by, dmg) => damagePlane(w, p, by, dmg) });
   stepMouseHook(w, dt);
   stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
@@ -333,6 +341,7 @@ function tally(w, dt) {
     if (e.type === 'crash' && e.cause === 'balloon' && st[e.id]) st[e.id].balloons++;
     if (e.type === 'burnPlane' && e.cause === 'lightning' && st[e.id]) st[e.id].struck++;
     if (e.type === 'slice' && st[e.by]) st[e.by].sliced++;
+    if (e.type === 'holed' && st[e.by]) st[e.by].holes++;
     if (e.kind !== 'cow') continue;
     if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
     else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);

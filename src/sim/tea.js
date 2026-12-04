@@ -141,7 +141,7 @@ export function stepMad(w, a, dt) {
       const v = w.animals.find((b) => b !== a && LIVING(b) && !b.red && b.y >= G - 1 && b.state !== 'hooked' && Math.hypot(b.x - x, centre(b)[1] - y) < KINDS[a.kind].r * size(a) + KINDS[b.kind].r * size(b) + 2);
       if (v) {
         w.events.push({ type: 'attack', kind: a.kind, x: v.x, y: centre(v)[1], victim: v.kind });
-        if (rng() < cfg.madKill) splat(w, v, a.madBy ?? -1, a.dir * 20);
+        if (rng() < cfg.madKill) { splat(w, v, a.madBy ?? -1, a.dir * 20); w.events[w.events.length - 1].mad = true; }
         else { v.state = 'dazed'; v.t = 1.2; v.hop = 0; v.rot = 0; }
         a.biteT = 1.4;
       }

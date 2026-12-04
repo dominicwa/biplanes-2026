@@ -608,6 +608,80 @@ export function makeAudio() {
     brass([[hz(67), 0, 0.14], [hz(72), 0.16, 0.14], [hz(76), 0.32, 0.14], [hz(79), 0.48, 0.5], [hz(76), 1.05, 0.14], [hz(79), 1.2, 0.7]], t0, 0.5);
   }
 
+  /** A box of cornflakes emptied out of a plane: a dry, crunchy rustle. */
+  function rustle(x, len = 1.4) {
+    const t = ac.currentTime, out = panner(x);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.value = 3800;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.05);
+    g.gain.setValueAtTime(0.22, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    const lfo = ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 23; const lg = ac.createGain(); lg.gain.value = 0.1;
+    lfo.connect(lg); lg.connect(g.gain);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + len + 0.05); lfo.start(t); lfo.stop(t + len + 0.05);
+    crackle(x, len, 0.12);
+  }
+  /** A golf ball off a club (or a plane): a clean "tock". */
+  function tock(x, level = 0.35) {
+    const t = ac.currentTime, out = panner(x);
+    for (const [f, l] of [[1650, level], [2950, level * 0.4]]) {
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = ac.createGain(); env(g, t, l, 0.001, 0.07);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+    }
+  }
+  /** Boing: a golf ball off an animal's head. */
+  function boing(x) {
+    const t = ac.currentTime, out = panner(x);
+    const o = ac.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.08); o.frequency.exponentialRampToValueAtTime(240, t + 0.5);
+    const vib = ac.createOscillator(); vib.frequency.value = 18; const vg = ac.createGain(); vg.gain.value = 40;
+    vib.connect(vg); vg.connect(o.frequency);
+    const g = ac.createGain(); env(g, t, 0.35, 0.005, 0.5);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.6); vib.start(t); vib.stop(t + 0.6);
+    tock(x, 0.25);
+  }
+  /** A magical rising chime, as the green appears. */
+  function chime(level = 0.08) {
+    const t0 = ac.currentTime;
+    [72, 76, 79, 84, 88].forEach((m, i) => {
+      const t = t0 + i * 0.09;
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = hz(m);
+      const g = ac.createGain(); env(g, t, level, 0.005, 0.9);
+      o.connect(g); g.connect(sfx); o.start(t); o.stop(t + 1);
+    });
+  }
+  /** The ball drops in: a rattle round the cup. */
+  function rattle(x) {
+    const t0 = ac.currentTime, out = panner(x);
+    for (let i = 0; i < 5; i++) {
+      const t = t0 + i * (0.07 - i * 0.008);
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 900 - i * 60;
+      const g = ac.createGain(); env(g, t, 0.18 - i * 0.025, 0.001, 0.06);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+    }
+  }
+  /** A crowd clapping politely, then a bit less politely. */
+  function applause(x, len = 2.2) {
+    const t0 = ac.currentTime, out = panner(x);
+    for (let i = 0; i < len * 40; i++) {
+      const t = t0 + Math.random() * len;
+      const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.5; bp.frequency.value = 1200 + Math.random() * 1500;
+      const g = ac.createGain(); env(g, t, 0.12 + Math.random() * 0.1, 0.001, 0.04);
+      n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.06);
+    }
+  }
+  /** Mr. Dog flies in: a heroic swell of brass. */
+  function heroic() {
+    const t0 = ac.currentTime + 0.05;
+    brass([[hz(55), 0, 0.3], [hz(62), 0.3, 0.3], [hz(67), 0.6, 0.25], [hz(74), 0.85, 0.9], [hz(72), 1.8, 0.2], [hz(74), 2, 0.2], [hz(79), 2.2, 0.9]], t0, 0.7);
+  }
+  /** The dome: a glassy ping. */
+  function ping(x) {
+    const t = ac.currentTime, out = panner(x);
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.4);
+    const g = ac.createGain(); env(g, t, 0.12, 0.002, 0.45);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
+  }
+
   function onEvents(events) {
     if (!ac || ac.state !== 'running') return;
     for (const e of events) {
@@ -679,6 +753,18 @@ export function makeAudio() {
       else if (e.type === 'mad_flag') bugle();
       else if (e.type === 'mad_salute') thump(e.x, 200, 0.3);
       else if (e.type === 'mad_keel') thump(e.x, 70, 0.6);
+      else if (e.type === 'flakes') rustle(e.x);
+      else if (e.type === 'golfBall') tock(e.x, 0.2);
+      else if (e.type === 'golfHit') { tock(e.x, 0.4); clank(e.x); }
+      else if (e.type === 'golfBounce') tock(e.x, 0.12);
+      else if (e.type === 'bonk') { boing(e.x); shriek(e.x, e.kind); }
+      else if (e.type === 'greenStart') chime();
+      else if (e.type === 'dogFly') { heroic(); whoosh(e.x, 2, 0.4, 300, 2000); }
+      else if (e.type === 'dogLand') thump(e.x, 60, 0.7);
+      else if (e.type === 'shove') thump(e.x, 140, 0.4);
+      else if (e.type === 'putt') tock(e.x, 0.35);
+      else if (e.type === 'holed') { rattle(e.x); applause(e.x); }
+      else if (e.type === 'domeBump') ping(e.x);
       else if (e.type === 'win') tone([523, 659, 784, 1046], 'square', 0.16, 0.14, 0.12);
     }
   }

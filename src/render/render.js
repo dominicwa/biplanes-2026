@@ -6,6 +6,8 @@ import { HUT, pitchOf } from '../sim/plane.js';
 import { drawPlane, drawHangar, drawWindsock, drawBalloon, drawCloud, drawGoat, PLAYER_COLORS } from './shapes.js';
 import { drawChicken, drawChick, drawCow, drawEagle, drawSinger, drawSingerHead, drawHook, drawFeedBag, drawTeacup, drawUnionFlag } from './critters.js';
 import { KINDS } from '../sim/animals.js';
+import { GREEN } from '../sim/golf.js';
+import { drawMrDog, drawSpectator, drawPin, drawGolfBall, drawFlake, drawCornflakeBox } from './golfers.js';
 import { makeSky } from './sky.js';
 
 const G = WORLD.groundY;
@@ -16,6 +18,8 @@ const FEATHERS = ['#5b3a1e', '#6e4724', '#3a2412', '#f5f1e6'];
 const GRAIN = ['#e8c35a', '#d4a637', '#f2dc8a', '#b98a2c'];
 const HEN = ['#c0703a', '#9c5228', '#e3b07a'];
 const TEA = ['#8a5a2b', '#a06a35', '#6e4420'];
+const RAINBOW_CONFETTI = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ffffff'];
+const FLAKES = ['#f2c14e', '#e8a93a', '#f7d27a', '#d9962b'];
 const CHINA = ['#fbfaf6', '#f4f1ea', '#3d5a99', '#7d8fb3'];
 // how big a mess each animal makes, and what flies off it
 const MESS = {
@@ -34,7 +38,7 @@ const wrapDx = (a, b) => { let d = b - a; if (d > WORLD.w / 2) d -= WORLD.w; if 
 
 export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const ctx = canvas.getContext('2d');
-  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], shake: 0, flash: 0, flashCol: '255,255,255' };
+  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
   const sky = makeSky();
   const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
   const props = [];
@@ -210,6 +214,26 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         fx.texts.push({ x: e.x, y: e.y - 6, text: '!', col: '#ff6b6b', life: 0.7 });
       } else if (e.type === 'mad_keel') {
         burst(e.x, G - 0.5, 6, { col: ['rgba(180,150,100,0.7)'], speed: 10, up: 4, life: 0.6, r: 1.2, g: 0, kind: 'smoke' });
+      } else if (e.type === 'bonk') {
+        burst(e.x, e.y, 6, { col: ['#ffffff', '#ffd166'], speed: 18, life: 0.5, r: 0.5, g: 0 });
+        fx.texts.push({ x: e.x, y: e.y - 5, text: 'BONK!', col: '#ffffff', life: 1 });
+      } else if (e.type === 'golfHit') {
+        burst(e.x, e.y, 8, { col: ['#ffffff', '#ffd166'], speed: 25, life: 0.35, r: 0.6, g: 0 });
+      } else if (e.type === 'greenStart') {
+        // the crater it fell in is covered over by the green
+        fx.cracks = fx.cracks.filter((c) => Math.abs(c.x - e.x) > 4);
+        burst(e.hx, G - 1, 20, { col: ['#7d6a4f', '#5a4630', '#8bc34a'], speed: 25, up: 25, life: 1, r: 0.7, kind: 'chunk', g: 100 });
+      } else if (e.type === 'domeBump') {
+        fx.dome = 1;
+        burst(e.x, e.y, 6, { col: ['rgba(200,235,255,0.9)', '#ffffff'], speed: 18, life: 0.4, r: 0.5, g: 0 });
+      } else if (e.type === 'dogLand') {
+        burst(e.x, G - 0.5, 14, { col: ['rgba(180,150,100,0.7)'], speed: 22, up: 6, life: 0.7, r: 1.6, g: 0, kind: 'smoke' });
+        fx.shake = Math.max(fx.shake, 2.5);
+      } else if (e.type === 'shove') {
+        burst(e.x, e.y, 8, { col: ['#ffffff', '#ffd166'], speed: 25, life: 0.4, r: 0.6, g: 0 });
+      } else if (e.type === 'holed') {
+        if (e.by >= 0) fx.texts.push({ x: e.x, y: G - 22, text: '+' + e.points, col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 2.4, big: true });
+        burst(e.x, G - 3, 30, { col: RAINBOW_CONFETTI, speed: 30, up: 40, life: 2, r: 0.5, g: 30, kind: 'chunk' });
       } else if (e.type === 'land' || e.type === 'takeoff') {
         burst(e.x, WORLD.groundY, 6, { col: ['rgba(180,150,100,0.7)'], speed: 10, up: 4, life: 0.6, r: 1.2, g: 0, kind: 'smoke' });
       }
@@ -236,6 +260,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const e of w.eagles || []) if ((e.state === 'dive' || e.hp < w.cfg.eagleHp) && Math.random() < (e.state === 'dive' ? 0.5 : 0.04)) burst(e.x, e.y, 1, { col: FEATHERS, speed: 8, life: 1.6, r: 0.8, g: 10, kind: 'chunk' });
     for (const p of w.planes) {
       // covered in chicken feed: it trickles off as it flies
+      if (p.flakeT > 0 && p.state === 'air') {
+        // hundreds of cornflakes out of the front: they jostle each other and curve down a little
+        const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+        for (let i = 0; i < 6; i++) {
+          const sp = 70 + Math.random() * 50, sx = (Math.random() - 0.5) * 18;
+          fx.parts.push({ x: p.x + hx * 6, y: p.y + hy * 6, vx: p.vx * 0.6 + hx * sp - hy * sx, vy: p.vy * 0.6 + hy * sp + hx * sx, life: 1 + Math.random() * 0.8, max: 1.8, r: 0.5 + Math.random() * 0.4,
+            col: FLAKES[Math.floor(Math.random() * FLAKES.length)], g: 28, kind: 'flake', spin: Math.random() * 6, jit: 120, drag: 1.1 });
+        }
+      }
       if (p.scaldT > 0 && p.state === 'air' && Math.random() < 0.4) puff(p.x, p.y - 3, 'rgba(255,255,255,0.6)', 1.1);
       if (p.feedT > 0 && p.state === 'air' && Math.random() < 0.5) burst(p.x, p.y + 1, 1, { col: GRAIN, speed: 4, life: 0.8, r: 0.35, g: 60 });
       if (p.burning && p.state === 'falling') {
@@ -257,6 +290,12 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     }
     fx.halves = fx.halves.filter((h) => !h.gone);
     for (const q of fx.parts) {
+      if (q.jit) {
+        // bumping into each other: never quite a straight line
+        q.vx += (Math.random() - 0.5) * q.jit * dt * 6; q.vy += (Math.random() - 0.5) * q.jit * dt * 6;
+        q.vx -= q.vx * q.drag * dt; q.vy -= q.vy * q.drag * dt * 0.5;
+        q.spin += dt * 9;
+      }
       q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
       if (q.grow) q.r += q.grow * dt;
       if (q.y > WORLD.groundY && (q.kind === 'blood' || q.kind === 'milk')) {
@@ -275,6 +314,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     fx.texts = fx.texts.filter((t) => t.life > 0);
     fx.shake = Math.max(0, fx.shake - dt * 8);
     fx.flash = Math.max(0, fx.flash - dt);
+    fx.dome = Math.max(0, fx.dome - dt * 2.5);
   }
 
   function draw(w, frameT) {
@@ -377,6 +417,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       }
     }
 
+    // the putting green, under everything that stands on it
+    if (w.green) drawGreen(w.green, w.cfg, frameT);
+
     // poops, from near misses: a swirl sized by the fright, capped with snow in winter
     for (const pp of w.poops || []) drawPoop(pp, frameT, w.weather ? w.weather.snow : 0);
 
@@ -407,6 +450,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
     // the singer
     if (w.singer) drawTheSinger(w.singer);
+    // the spectators and Mr. Dog
+    if (w.green) drawGolfers(w.green, frameT);
 
     // hooks on their ropes, which bend and swing
     for (const k of w.hooks || []) {
@@ -430,6 +475,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const b of w.bags || []) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.scale(0.9, 0.9); ctx.translate(0, 2.6); drawFeedBag(ctx); ctx.restore();
     }
+    // golf balls
+    for (const b of w.balls || []) { ctx.save(); ctx.translate(b.x, b.y); drawGolfBall(ctx); ctx.restore(); }
     // eggs from the eagle
     for (const e of w.eggs || []) {
       ctx.fillStyle = '#f7f3ea'; ctx.strokeStyle = '#cfc6b4'; ctx.lineWidth = 0.2;
@@ -514,6 +561,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       }
     }
 
+    // the dome over the putting green: you can only just see it, unless something hits it
+    if (w.green) drawDome(w.green, w.cfg, frameT);
+
     // sparks and debris on top
     for (const q of fx.parts) if (q.kind !== 'smoke') drawPart(q);
 
@@ -583,6 +633,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         const ang = t + (i * Math.PI * 2) / 3;
         ctx.beginPath(); ctx.arc(a.x + Math.cos(ang) * 3, a.y - cy * 2 - 2 + Math.sin(ang) * 0.8, 0.5, 0, Math.PI * 2); ctx.fill();
       }
+    }
+    if (a.bump > 0 && !soot) {
+      // a huge bump on the head from a golf ball, going down as it heals
+      const hx = a.x + dir * r * (a.kind === 'cow' ? 0.95 : a.kind === 'goat' ? 0.75 : 0.55);
+      const hy = a.y - (a.hop || 0) - cy * (a.kind === 'chick' ? 1.5 : a.kind === 'cow' ? 1.3 : a.kind === 'goat' ? 1.45 : 1.6);
+      const k = Math.min(1, a.bump / 3) * (0.35 + 0.12 * r);
+      ctx.fillStyle = red ? '#e06a5a' : '#f2a0a0'; ctx.strokeStyle = 'rgba(120,40,40,0.5)'; ctx.lineWidth = 0.15;
+      ctx.beginPath(); ctx.ellipse(hx, hy - 1.6 * k, 1.6 * k + 0.4, 1.9 * k + 0.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(hx - 0.5 * k, hy - 2.4 * k, 0.4 * k + 0.1, 0.5 * k + 0.1, -0.4, 0, Math.PI * 2); ctx.fill();
     }
     if (a.state === 'stare') {
       // it stops, and turns to look at you
@@ -686,6 +745,65 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     drawSingerHead(ctx, hx, hy, 0, rot);
   }
 
+  function drawGreen(g, cfg, t) {
+    const rise = Math.min(1, g.t / 1.2);
+    const fade = g.t > GREEN.fade ? Math.max(0, 1 - (g.t - GREEN.fade) / (GREEN.end - GREEN.fade)) : 1;
+    const R = 30 * (rise < 1 ? 1 - (1 - rise) ** 3 : 1);
+    ctx.save(); ctx.globalAlpha = fade;
+    // a nice mown green, in stripes
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(g.x, G + 0.6, R, 2.6, 0, 0, Math.PI * 2); ctx.clip();
+    for (let i = -8; i < 8; i++) { ctx.fillStyle = i % 2 ? '#6fd06a' : '#5fc25a'; ctx.fillRect(g.x + i * 4, G - 3, 4, 7); }
+    ctx.restore();
+    ctx.fillStyle = '#7ee07a'; ctx.fillRect(g.x - R * 0.98, G - 0.3, R * 1.96, 0.6);
+    // the hole, and the flag rising out of it
+    ctx.fillStyle = '#1f2a1b'; ctx.beginPath(); ctx.ellipse(g.hx, G + 0.2, 1.3 * rise, 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    const up = g.t < GREEN.fade ? Math.min(1, g.t / 1) : Math.max(0, 1 - (g.t - GREEN.fade) / 1.2);
+    ctx.save(); ctx.translate(g.hx + 0.9, G); drawPin(ctx, { h: 15 * up, t }); ctx.restore();
+    if (g.ball) { ctx.save(); ctx.translate(g.ball.x, G - 0.6); drawGolfBall(ctx); ctx.restore(); }
+    ctx.restore();
+  }
+
+  function drawGolfers(g, t) {
+    const fade = g.t > GREEN.end - 1 ? Math.max(0, GREEN.end - g.t) : 1;
+    ctx.save(); ctx.globalAlpha = fade;
+    for (const sp of g.crowd) {
+      if (g.t < GREEN.crowd + sp.delay) continue;
+      ctx.save(); ctx.translate(sp.x, G); ctx.scale(sp.dir, 1);
+      drawSpectator(ctx, { look: sp.look, walk: sp.walk, moving: sp.moving, clap: sp.clap, t });
+      ctx.restore();
+    }
+    const d = g.dog;
+    if (d.state !== 'away') {
+      ctx.save(); ctx.translate(d.x, d.y); ctx.scale(d.dir, 1);
+      if (d.state === 'fly') {
+        // along his line of flight, with speed lines streaming off him
+        ctx.translate(0, -7); ctx.rotate(Math.atan2(d.vy || 0, Math.abs(d.vx || 1))); ctx.translate(0, 7);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.4;
+        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-6, -7 + i * 2); ctx.lineTo(-16 - Math.random() * 4, -7 + i * 2); ctx.stroke(); }
+      }
+      const swing = d.state === 'putt' ? Math.sin(Math.min(1, (g.t - GREEN.putt) / 0.6) * Math.PI * 1.5 - Math.PI * 0.5) : 0;
+      drawMrDog(ctx, { mode: d.state, t, swing, walk: d.walk });
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawDome(g, cfg, t) {
+    if (g.t > GREEN.fade + 1) return;
+    const R = cfg.domeR, rise = Math.min(1, g.t / 1.2);
+    const a = (0.05 + fx.dome * 0.35) * rise * Math.min(1, Math.max(0, GREEN.fade + 1 - g.t));
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(g.x, G, R, R / 0.9, 0, Math.PI, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,235,255,${a * 0.5})`; ctx.fill();
+    ctx.strokeStyle = `rgba(230,245,255,${a * 2})`; ctx.lineWidth = 0.4; ctx.stroke();
+    // a faint shimmer runs over it
+    const k = (t * 0.4) % 1;
+    ctx.beginPath(); ctx.ellipse(g.x, G, R, R / 0.9, 0, Math.PI + k * Math.PI * 0.8, Math.PI + k * Math.PI * 0.8 + 0.35);
+    ctx.strokeStyle = `rgba(255,255,255,${a * 3})`; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.restore();
+  }
+
   function drawPoop(pp, t, snowing) {
     const s = 0.28 * pp.amt; // straight in proportion to how much came out
     const fade = Math.min(1, pp.t / 1.5);
@@ -721,7 +839,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     const a = Math.max(0, q.life / q.max);
     ctx.globalAlpha = q.kind === 'smoke' ? a * 0.9 : Math.min(1, a * 1.5);
     ctx.fillStyle = q.col;
-    if (q.kind === 'chunk') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin += 0.2); ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
+    if (q.kind === 'flake') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin); ctx.scale(q.r * 1.6, q.r * 1.3); drawFlake(ctx, q.col); ctx.restore(); }
+    else if (q.kind === 'chunk') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin += 0.2); ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
     else { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
@@ -781,6 +900,7 @@ export function drawToolIcon(ctx, kind, x, y, s = 1) {
     ctx.fillStyle = '#c9ced6'; ctx.beginPath(); ctx.arc(0, -0.6, 0.55, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#c9ced6'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(0, -0.4); ctx.lineTo(0, 2.2); ctx.arc(-1.1, 2.2, 1.1, 0, Math.PI * 0.95); ctx.stroke();
   } else if (kind === 'feed') { ctx.translate(0, 2.8); ctx.scale(1.05, 1.05); drawFeedBag(ctx); }
+  else if (kind === 'golf') { ctx.translate(-0.4, 3); drawCornflakeBox(ctx); }
   else if (kind === 'tea') { ctx.translate(-0.3, 2.4); ctx.scale(0.95, 0.95); drawTeacup(ctx, { steam: 1, t: performance.now() / 1000 }); }
   ctx.restore();
 }
