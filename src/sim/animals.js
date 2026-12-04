@@ -2,7 +2,7 @@
 // Goats and the cow wander in from the edges of the field, graze on the runways and wander
 // off again. Chickens come out of the hangar, peck about and go back in. Any of them can be
 // shot, run into, hooked and flung, or burnt to soot.
-// Chicken feed (a secondary weapon) brings the chickens running: they gobble it and grow,
+// Chicken feed (a tool from the toolbox) brings the chickens running: they gobble it and grow,
 // up to ten times their size, fight over it, and the biggest eats the rest. Feed on a plane
 // makes them fly up and cling on to it.
 // Part of the deterministic simulation: every random choice comes from the world's rng.

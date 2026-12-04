@@ -36,7 +36,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, secondary weapons (a hook to throw and chicken feed), day and night, and weather.
+- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toolbox (a hook to throw and chicken feed), day and night, and weather.
 
 Then play:
 
@@ -57,7 +57,7 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
   - Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot.
   - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
   - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
-  - Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
+  - The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
     - The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
     - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
   - Lightning burns whatever it hits.
@@ -69,15 +69,15 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
 | Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A or X | Button (Right Side) |
-| Secondary Weapon (2026 SE) | E | Right Ctrl | Button B | Weapon Button (Right Side) |
-| Change Weapon (2026 SE) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Weapon Button) |
+| Toolbox (2026 SE) | E | Right Ctrl | Button B | Toolbox Button (Right Side) |
+| Change Tool (2026 SE) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Toolbox Button) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). Left and right move between buttons too, and change a setting. The arrows either side of the mode change it.
 
 ### Settings & Advanced Settings
 
-A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition the special edition settings get a column of their own: pictures of the animals and the secondary weapons to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules.
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition the special edition settings get a column of their own: pictures of the animals and the toolbox to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules.
 
 There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 

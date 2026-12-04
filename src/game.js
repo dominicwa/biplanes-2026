@@ -1,7 +1,7 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById, ANIMALS, WEAPONS } from './config.js';
+import { WORLD, modeById, ANIMALS, TOOLS } from './config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
@@ -17,7 +17,13 @@ import { h } from './ui/dom.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
-const loadSettings = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } };
+const loadSettings = () => {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* storage unavailable */ }
+  // v0.3 called the toolbox "weapons"
+  if (s.weapons && !s.tools) { s.tools = s.weapons; delete s.weapons; }
+  return s;
+};
 const saveSettings = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ } };
 
 export function start(container, opts = {}) {
@@ -37,9 +43,9 @@ export function start(container, opts = {}) {
     Object.assign(cfg, modeById(settings.mode).config());
     for (const k of ['ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
     if (modeById(settings.mode).id === 'se') {
-      // 2026 SE: animals, the secondary weapon and the sky, all on unless switched off
+      // 2026 SE: animals, the tool and the sky, all on unless switched off
       for (const [k] of ANIMALS) cfg[k] = !(settings.animals && settings.animals[k] === false);
-      cfg.weapons = WEAPONS.map(([k]) => k).filter((k) => !(settings.weapons && settings.weapons[k] === false));
+      cfg.tools = TOOLS.map(([k]) => k).filter((k) => !(settings.tools && settings.tools[k] === false));
       for (const k of ['dayNight', 'weather']) if (k in settings) cfg[k] = settings[k];
     }
     if (settings.tuning) Object.assign(cfg, settings.tuning);
@@ -231,7 +237,7 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    touch.weapon(world.planes[0].weapon, cfg.weapons.length);
+    touch.tool(world.planes[0].tool, cfg.tools.length);
     // the mode's name at the top while playing
     const tag = screen === 'play' || screen === 'paused' ? modeById(settings.mode) : null;
     modeTag.classList.toggle('hidden', !tag || screen === 'paused');

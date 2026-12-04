@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
-import { MODES, modeById, ANIMALS, WEAPONS } from '../config.js';
+import { MODES, modeById, ANIMALS, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
 import { drawGoat } from '../render/shapes.js';
 import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag } from '../render/critters.js';
@@ -46,7 +46,7 @@ function rules(se) {
     ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
     ["Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop."],
     ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
-    ['Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score.', [
+    ['The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score.', [
       "The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
       'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
     ]],
@@ -99,7 +99,7 @@ export function makeMenu(root, api) {
       arrow(1, 'Next mode', '›'));
   };
 
-  // 2026 SE: picture tiles. Animals switch on and off; the secondary weapon is one of a few
+  // 2026 SE: picture tiles. Animals switch on and off; the tool is one of a few
   // (press the chosen one again for none).
   const tile = (k, label, pressed, onclick) => {
     const cv = h('canvas', { width: 144, height: 104, 'aria-hidden': 'true' });
@@ -115,17 +115,17 @@ export function makeMenu(root, api) {
     return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Animals' }, ANIMALS.map(([k, label]) =>
       tile(k, label, () => on(k), () => { settings.animals = { ...(settings.animals || {}), [k]: !on(k) }; })));
   };
-  const weaponGrid = () => {
-    const on = (k) => !(settings.weapons && settings.weapons[k] === false);
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Secondary weapons' }, WEAPONS.map(([k, label]) =>
-      tile(k, label, () => on(k), () => { settings.weapons = { ...(settings.weapons || {}), [k]: !on(k) }; })));
+  const toolGrid = () => {
+    const on = (k) => !(settings.tools && settings.tools[k] === false);
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Toolbox' }, TOOLS.map(([k, label]) =>
+      tile(k, label, () => on(k), () => { settings.tools = { ...(settings.tools || {}), [k]: !on(k) }; })));
   };
   const seColumn = () => h('div', { class: 'bp-col bp-col-se' },
     h('p', { class: 'bp-group bp-se-title' }, '2026 Special Edition'),
     h('p', { class: 'bp-sub' }, 'Animals'),
     animalGrid(),
-    h('p', { class: 'bp-sub' }, 'Secondary Weapons'),
-    weaponGrid(),
+    h('p', { class: 'bp-sub' }, 'Toolbox'),
+    toolGrid(),
     toggle('Day and Night', 'dayNight', true),
     toggle('Weather', 'weather', true));
 
@@ -175,10 +175,10 @@ export function makeMenu(root, api) {
       if (isTouch()) cols.push(['Touch', '← / → Buttons', 'Slider', 'Fire Button', '❚❚ Button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
       if (se()) {
-        // the secondary weapons (2026 SE)
-        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Weapon Button' };
+        // the toolbox (2026 SE)
+        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Toolbox Button' };
         const pick = { 'Keys (P1)': 'Q / R', 'Keys (P2)': '[ / ]', Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
-        rows.splice(4, 0, 'Secondary Weapon', 'Change Weapon');
+        rows.splice(4, 0, 'Toolbox', 'Change Tool');
         cols.forEach((c) => c.splice(4, 0, use[c[0]], pick[c[0]]));
       }
       return [

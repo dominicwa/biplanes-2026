@@ -34,7 +34,7 @@ test('modes: Classic has no goats, 2026 Special Edition does', () => {
   run(w, 120);
   assert.equal(w.animals.length + w.eagles.length, 0);
   for (const k of ['goats', 'chickens', 'cows', 'eagle', 'dayNight', 'weather']) assert.equal(classicConfig()[k], false, k);
-  assert.deepEqual(classicConfig().weapons, []);
+  assert.deepEqual(classicConfig().tools, []);
 });
 
 test('goats come onto the runways, bleat, and wander off again', () => {
@@ -228,7 +228,7 @@ test('hook the eagle and it whirls your plane round it instead', () => {
 });
 
 test('chicken feed on the ground brings the chickens, who eat it and grow, and the biggest eats the chick', () => {
-  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, tools: ['feed'] }), { seed: 2 });
   w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
   w.spawnT.chicken = 1e9;
   const hen = put(w, 120, 'chicken', { state: 'peck', t: 1, speed: 6 });
@@ -249,7 +249,7 @@ test('chicken feed on the ground brings the chickens, who eat it and grow, and t
 });
 
 test('chicken feed on a plane: chickens fly up and hang on, and drag it down a little', () => {
-  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, tools: ['feed'] }), { seed: 2 });
   w.spawnT.chicken = 1e9;
   const hen = put(w, 150, 'chicken', { state: 'peck', t: 1, speed: 6 });
   const q = Object.assign(w.planes[1], { state: 'air', x: 140, y: WORLD.groundY - 40, a: 0, vx: 0, vy: 0, engine: true });
@@ -355,20 +355,20 @@ test('2026 SE is deterministic too', () => {
   assert.equal(play(), play());
 });
 
-test('secondary weapons: each plane picks one, and the cycle buttons change it', () => {
+test('toolbox: each plane picks one, and the cycle buttons change it', () => {
   const w = createWorld(se(), { seed: 1 });
-  assert.deepEqual(w.cfg.weapons, ['hook', 'feed']);
-  assert.equal(w.planes[0].weapon, 'hook');
+  assert.deepEqual(w.cfg.tools, ['hook', 'feed']);
+  assert.equal(w.planes[0].tool, 'hook');
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK);
-  assert.equal(w.planes[0].weapon, 'feed');
-  assert.ok(w.events.some((e) => e.type === 'weaponSwitch'));
+  assert.equal(w.planes[0].tool, 'feed');
+  assert.ok(w.events.some((e) => e.type === 'toolSwitch'));
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK); // held: no change
-  assert.equal(w.planes[0].weapon, 'feed');
+  assert.equal(w.planes[0].tool, 'feed');
   stepWorld(w, [idle, idle], TICK);
   stepWorld(w, [{ ...idle, cycle: -1 }, idle], TICK);
-  assert.equal(w.planes[0].weapon, 'hook');
-  assert.equal(w.planes[1].weapon, 'hook');
-  assert.equal(createWorld(classicConfig(), { seed: 1 }).planes[0].weapon, null);
+  assert.equal(w.planes[0].tool, 'hook');
+  assert.equal(w.planes[1].tool, 'hook');
+  assert.equal(createWorld(classicConfig(), { seed: 1 }).planes[0].tool, null);
 });
 
 test('End Game: the leader wins, a tie is a draw, and the game stops', () => {

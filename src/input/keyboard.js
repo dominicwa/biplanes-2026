@@ -1,6 +1,6 @@
 // Two players share one keyboard. Turn keys rotate the plane (left = anticlockwise),
 // throttle keys move the throttle up and down, and it stays where you leave it. `alt` uses
-// the secondary weapon picked; `prev` and `next` cycle through them.
+// the tool picked; `prev` and `next` cycle through them.
 
 export const KEY_SETS = [
   { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], fire: ['Space', 'KeyF', 'ShiftLeft'], alt: ['KeyE'], prev: ['KeyQ'], next: ['KeyR'] },

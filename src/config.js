@@ -80,8 +80,8 @@ export function classicConfig() {
     eaglePoints: 3,         // for the final hit
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
-    // Secondary weapons: B uses the one you've picked, and two more buttons cycle through them
-    weapons: [],            // which ones are in the game: 'hook', 'feed'
+    // Secondary tools: B uses the one you've picked, and two more buttons cycle through them
+    tools: [],            // which ones are in the game: 'hook', 'feed'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
@@ -120,14 +120,14 @@ export function classicConfig() {
 export function seConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
 /** The animals that can be switched on and off in 2026 Special Edition settings. */
 export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
-/** Secondary weapons (button B), in the order they cycle. */
-export const WEAPONS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
+/** Secondary tools (button B), in the order they cycle. */
+export const TOOLS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
 
 /** The game modes, in carousel order. Each one is a preset of the numbers above. */
 export const MODES = [
@@ -157,7 +157,7 @@ export const TUNING_TABS = [
     ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
     ['poopMargin', 0, 30, 0.5],
   ]],
-  ['Weapons', [
+  ['Tools', [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
     ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],

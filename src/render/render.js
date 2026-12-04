@@ -649,12 +649,12 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.fillStyle = strain > 0.7 ? '#ff6b35' : '#f2c14e'; ctx.fillRect(gx, y - 3.5, 8 * strain, 2);
       ctx.fillStyle = p.state === 'dead' ? '#555' : p.engine ? '#7bd389' : (Math.floor(performance.now() / 200) % 2 ? '#ff4d4d' : '#552222');
       ctx.beginPath(); ctx.arc(gx + 11, y - 3.8, 1.5, 0, Math.PI * 2); ctx.fill();
-      // the secondary weapon picked
-      if (p.weapon) {
+      // the tool picked
+      if (p.tool) {
         const ix = right ? gx - 9 : gx + 15, iy = y - 9.5;
         ctx.fillStyle = 'rgba(0,0,0,0.22)';
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ix, iy, 8, 8, 1.6) : ctx.rect(ix, iy, 8, 8); ctx.fill();
-        drawWeaponIcon(ctx, p.weapon, ix + 4, iy + 4, 1);
+        drawToolIcon(ctx, p.tool, ix + 4, iy + 4, 1);
       }
     });
   }
@@ -674,8 +674,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   return { resize, draw, onEvents, stepFx, toScreen, toWorld, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
 }
 
-/** A secondary weapon's little picture, centred on (x, y), about 6 units across at scale 1. */
-export function drawWeaponIcon(ctx, kind, x, y, s = 1) {
+/** A tool's little picture, centred on (x, y), about 6 units across at scale 1. */
+export function drawToolIcon(ctx, kind, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   if (kind === 'hook') {
     ctx.strokeStyle = '#d9c9a8'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(-1.5, -3.2); ctx.quadraticCurveTo(1.6, -2, 0.4, -0.8); ctx.stroke();

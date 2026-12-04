@@ -112,7 +112,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .tc-fire { width: 96px; height: 96px; background: rgba(214,69,69,0.45); border-color: rgba(255,210,210,0.7); }
 .tc-fire::after { content: '●'; font-size: 24px; }
 .tc-fires { display: flex; align-items: flex-end; gap: 10px; }
-.tc-weapon { display: flex; align-items: center; gap: 4px; }
+.tc-tool { display: flex; align-items: center; gap: 4px; }
 .tc-alt { width: 64px; height: 64px; }
 .tc-alt canvas { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
 .tc-cycle { width: 34px; height: 46px; border-radius: 12px; }

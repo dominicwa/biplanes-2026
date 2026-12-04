@@ -564,7 +564,7 @@ export function makeAudio() {
       else if (e.type === 'gobble') { if (e.eaten) { squawk(e.x, 3); thump(e.x, 140, 0.4); } else cluck(e.x, 1); }
       else if (e.type === 'chickenFight') { squawk(e.x, 3); crackle(e.x, 0.4, 0.15); }
       else if (e.type === 'latch') squawk(e.x, 2);
-      else if (e.type === 'weaponSwitch') tone([520, 780], 'triangle', 0.05, 0.04, 0.07);
+      else if (e.type === 'toolSwitch') tone([520, 780], 'triangle', 0.05, 0.04, 0.07);
       else if (e.type === 'burner') whoosh(e.x, 0.5, 0.05, 300, 700);
       else if (e.type === 'balloonRocket') { whoosh(e.x, 1.6, 0.5, 200, 1400); crackle(e.x, 1.2, 0.2); }
       else if (e.type === 'nugget') { squawk(e.x, 1); pop(e.x); }

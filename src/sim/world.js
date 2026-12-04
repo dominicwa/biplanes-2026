@@ -28,7 +28,7 @@ export function spawnPoints(n) {
 export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   const rng = makeRng(seed);
   const planes = spawnPoints(players).map((s, i) => makePlane(i, s));
-  planes.forEach((p) => { placeOnRunway(p, cfg); p.weapon = cfg.weapons[0] || null; });
+  planes.forEach((p) => { placeOnRunway(p, cfg); p.tool = cfg.tools[0] || null; });
   const clouds = [];
   for (let i = 0; i < cfg.clouds; i++) {
     clouds.push({ x: rng() * WORLD.w, y: 18 + rng() * 80, s: 0.6 + rng() * 0.8, v: 3 + rng() * 5, seed: Math.floor(rng() * 1e6) });
@@ -253,7 +253,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   }
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
 
-  // animals, the eagle, the secondary weapons and the weather
+  // animals, the eagle, the toolbox and the weather
   const burnIt = (p, cause) => burnPlane(w, p, cause);
   const crashIt = (p) => { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; };
   const before = w.events.length;
@@ -268,14 +268,14 @@ export function stepWorld(w, inputs, dt = TICK) {
     w.altHeld[p.id] = alt;
     return pressed;
   });
-  // the other two: cycle through the secondary weapons
+  // the other two: cycle through the toolbox
   for (const p of w.planes) {
     const c = (inputs[p.id] && inputs[p.id].cycle) || 0;
-    const list = cfg.weapons;
-    if (!list.includes(p.weapon)) p.weapon = list[0] || null;
+    const list = cfg.tools;
+    if (!list.includes(p.tool)) p.tool = list[0] || null;
     if (c && c !== w.cycleHeld[p.id] && list.length > 1) {
-      p.weapon = list[(list.indexOf(p.weapon) + c + list.length) % list.length];
-      w.events.push({ type: 'weaponSwitch', id: p.id, weapon: p.weapon, x: p.x });
+      p.tool = list[(list.indexOf(p.tool) + c + list.length) % list.length];
+      w.events.push({ type: 'toolSwitch', id: p.id, tool: p.tool, x: p.x });
     }
     w.cycleHeld[p.id] = c;
   }

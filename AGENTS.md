@@ -33,7 +33,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
    Never use `Math.random()`, `Date.now()` or wall-clock time inside `src/sim/` or `src/ai/`;
    use the world's `rng`. Renderer effects and audio may use `Math.random()`.
 2. **Every player and the computer drive the same input record**: `{ turn, throttle, fire, alt, cycle }`
-   (`alt` uses the secondary weapon picked, button B; `cycle` is -1, 0 or 1 to pick the previous or
+   (`alt` uses the tool picked, button B; `cycle` is -1, 0 or 1 to pick the previous or
    next one). The mouse in No Players mode reaches the simulation as pokes queued on `w.pokes`.
    The computer pilot never touches physics directly; it predicts by stepping a cloned plane.
 3. **Planes never mirror mid-flight.** Each plane is drawn one way round for the whole game
@@ -42,7 +42,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 4. **Modes are presets.** A mode is a function in `src/config.js` that returns a full config
    (`seConfig()` is `classicConfig()` plus its features). New 2026 features go behind a config
    flag that is off in Classic, so Classic never changes (Classic also keeps its fixed sky). The
-   chosen mode is `settings.mode`; the 2026 SE choices are `settings.animals`, `settings.weapons`,
+   chosen mode is `settings.mode`; the 2026 SE choices are `settings.animals`, `settings.tools`,
    `settings.dayNight` and `settings.weather`.
    The simulation decides what happens (where lightning strikes, when it snows); the renderer
    and audio only decide how it looks and sounds, from world events and state.
