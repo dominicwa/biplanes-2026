@@ -70,45 +70,40 @@ const PORTRAITS = {
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
-const TOY_BOX = 'The Toy Box: B uses the toy you have picked, and two more buttons change it. Its picture is next to your score.';
-
-/** The rules, for the How to Play screen (README.md has the same), for mode `id`. */
+/** The rules, for the How to Play screen, for mode `id`: the same words as the Rules in README.md. */
 function rules(id) {
-  const out = [
-    ['Shoot the other plane down for a point.'],
-    ['Crashing into the ground, the hangar or a balloon gives your opponent a point.'],
-    ['Balloons can be shot out of the sky.'],
-    ['First to the Game Length in Settings wins.'],
+  const base = [
+    ["Shoot the other plane down for a point."],
+    ["Crashing gives your opponent a point."],
+    ["Balloons can be shot out of the sky but count for nothing."],
+    ["First to the Game Length in Settings wins."],
   ];
-  if (id === 'club') return out.concat([
-    ['The characters come one at a time.'],
-    ["Little Sausage wriggles about the field, and he's worth a point to shoot. But he sees you coming and dives out of the way, digs a hole where he lands and hides in it. Sometimes he burrows along under the ground and pops up somewhere else."],
-    ['JLP beams down from space now and then, and despairs of you. Hurt him and he beams straight back up.'],
-    ["Geordie Clubber staggers about, and wherever he stops to dance a nightclub springs up round him. He drinks can after can, and when he's had a few he gets angry and throws one into the sky: if it hits you, down you go. Music floats up out of the club."],
-    ['Sancho struts about, plays his guitar and asks if you are Sancho. Shoot him and you become Sancho: a banner says so behind your plane. Keep it for five seconds, till it falls off, for 3 points. Go down with it and the other player gets a point, and if they shot you down, they become Sancho.'],
-    ['Run into JLP, Geordie or Sancho and your plane explodes, and you lose a point.'],
-    [TOY_BOX, [
-      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit and scalds the other pilot (very wobbly controls), but JLP catches it in his own cup and sips it: a point for you. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
-      "Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Spray them into the front of the other plane and they clog its engine, which cuts out for a while. They stick to the characters, who keep stopping to shake them off, and they push balloons along. Now and then a golf ball flies out with them: it does a little damage to a plane, knocks a character dizzy and pops a balloon. Get one into Little Sausage's hole and Mr. Dog flies in to putt it, for 5 points.",
-      "Data's Left Ear: pick it and it's strapped to the side of your plane. Fly through the music floating up from Geordie's nightclub and every note you catch goes in the ear. Fill it right up for 5 points.",
-      'Star Wars on VHS: press B and your plane becomes a pod racer for six seconds. It goes like a rocket and its engines never cut out, but it turns very badly.',
+  if (id === 'se') return base.concat([
+    ["Goats and cows are a point if you shoot them."],
+    ["Chickens are worth nothing until they've eaten a lot... then they're worth a point."],
+    ["Shoot the magnificent eagle three times for 3 points (5 during a dive!) but careful not to get too close!"],
+    ["The toys:", [
+      "Terry's Crazy Hook lets you hook onto most things and drag / spin / fling them around!",
+      "The chicken feed grows the chickens making them score points. Or, if you manage to drop feed on the other plane, chickens will grab on to it and drag it down!",
+      "Poop Flute: it's errr... well, just play it and see.",
+      "Giraffe Neck: nobody knows quite... why. But... fly close to the other plane and it'll swing out and clobber them! You can also activate it yourself at other times to push things away... even bullets!",
     ]],
-    ['Lightning burns whatever it hits.'],
   ]);
-  if (id !== 'se') return out;
-  return out.concat([
-    ['Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.'],
-    ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
-    ["Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop."],
-    ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
-    [TOY_BOX, [
-      "Terry's Crazy Hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
-      'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
-      "Poop Flute: press B and your pilot plays a mesmerising tune for five seconds. Any animal you pass close to is charmed, sways along, then turns its bum up at the other plane and lets go a stream of brown sludge at it (a river, from a giant chicken). Sludge sticks to a plane for ten seconds: the pilot coughs, splutters and is sick over the side, and the plane lurches off its line now and then.",
-      "Giraffe Neck: nobody knows how your pilot got it. Fly close to the other plane and it swings out of the cockpit in a full circle, clobbering anything in the way: planes, animals, balloons, the eagle, even bullets (which fly off the other way, and now they're yours). It doesn't break anything, it just knocks it a very long way. Into the ground, the hangar or another plane, though, and that's that. B swings it too.",
+  if (id === 'club') return base.concat([
+    ["Little Sausage wriggles about the field, shoot him for a point. But he'll dive out of the way and dig a hole if he sees you coming! (It looks a bit like a golf hole. Maybe..?)"],
+    ["JLP beams down from space now and then, and despairs of you. Hurt him and he beams straight back up. Run into him and you'll lose a point."],
+    ["The Geordie Clubber drinks a lot and likes house music. Then gets angry and throws things at you! But he's a treasured member of society so you'll lose a point if you fly into him.", [
+      "Run into JLP, Geordie or Sancho and your plane explodes, and you lose a point.",
     ]],
-    ['Lightning burns whatever it hits.'],
+    ["Sancho... well, he... he is Sancho. Are you Sancho? No... no you are not. However, if you shoot Sancho... you become Sancho! Stay alive for five seconds longer and you get 3 points! Careful someone else doesn't become Sancho though!"],
+    ["The toys:", [
+      "Your pilot loves a nice Cup of Earl Grey. For five seconds your plane will go a little faster, but the controls wobble with him being distracted. And he'll spill tea all over the place. If JLP catches it in his cup and sips it: that's a point for you! After your pilot is done he'll chuck the tea cup away... if it hits the other plane it'll slice them in two! And you'll get a point!",
+      "Golf in Cornflakes: spray cornflakes out of the front of your plane. Spray them into the front of the other plane and they clog its engine, which cuts out for a while. Now and then a golf ball flies out: it does a little damage to a plane, knocks a character dizzy and pops balloons. And if you get one into Little Sausage's hole... Mr. Dog flies in and plays golf, for 5 points!",
+      "Data's Left Ear: strap this to the side of your plane and fly through the music floating up from Geordie Clubber's nightclub. Every note you catch goes in the ear. Fill up the ear for 5 points!",
+      "Star Wars on VHS: your plane becomes a pod racer for six seconds. It goes like a rocket and its engines never cut out, but it turns very badly.",
+    ]],
   ]);
+  return base;
 }
 
 const isTouch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
