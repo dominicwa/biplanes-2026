@@ -12,6 +12,7 @@ import { HUT } from './plane.js';
 import { stepMad } from './tea.js';
 import { FLUTED } from './flute.js';
 import { FOLK_KINDS, UNTOUCHABLE, folkBase, spawnFolk, stepFolk, knock, stepTunnels } from './folk.js';
+import * as M from './dmath.js';
 
 /** Where goats and cows like to graze: the two runways, either side of the hangar. */
 export const RUNWAYS = [[16, 124], [196, 304]];
@@ -52,7 +53,7 @@ export function animalAt(w, x, y, r, test = () => true) {
     const k = KINDS[a.kind], half = (k.half || 0) * size(a);
     // the nearest point of its body (a person is a tall capsule, an animal a round blob)
     const dy = Math.max(0, Math.abs(ay - y) - half);
-    return Math.hypot(ax - x, dy) < r + k.r * size(a);
+    return M.hypot(ax - x, dy) < r + k.r * size(a);
   });
 }
 
@@ -120,7 +121,7 @@ function blocked(w, a, reach = 16) {
 function walk(a, dt, scale = 1, hop = 0) {
   a.x += a.dir * a.speed * scale * dt;
   a.phase += dt * 13 * Math.max(0.4, scale);
-  a.hop = hop ? Math.abs(Math.sin(a.phase)) * hop : 0;
+  a.hop = hop ? Math.abs(M.sin(a.phase)) * hop : 0;
 }
 
 const AIRBORNE = new Set(['flung', 'hooked', 'cling', 'flyup']);
@@ -132,14 +133,14 @@ function threat(w, a) {
   for (const p of w.planes) {
     if (p.state === 'dead') continue;
     if (p.state === 'ground' && Math.abs(p.vx) < 3) continue;
-    if (Math.hypot(p.x - a.x, p.y - a.y) < 32) return p.x;
+    if (M.hypot(p.x - a.x, p.y - a.y) < 32) return p.x;
   }
   for (const b of w.animals) {
     if (b === a || !alive(b)) continue;
     const near = b.state === 'flung' ? 22 : b.kind === 'goat' ? 9 : b.kind === 'cow' ? 15 : 0;
-    if (near && Math.hypot(b.x - a.x, b.y - a.y) < near) return b.x;
+    if (near && M.hypot(b.x - a.x, b.y - a.y) < near) return b.x;
   }
-  for (const e of w.eagles) if (Math.hypot(e.x - a.x, e.y - a.y) < 60) return e.x;
+  for (const e of w.eagles) if (M.hypot(e.x - a.x, e.y - a.y) < 60) return e.x;
   return null;
 }
 
@@ -170,9 +171,9 @@ function goat(w, a, dt) {
     // clicked: it leaps about, spinning this way and that
     a.t -= dt;
     a.phase += dt * 16;
-    a.hop = Math.abs(Math.sin(a.t * 7)) * 7;
-    a.dir = Math.sin(a.t * 5) > 0 ? 1 : -1;
-    a.rot = Math.sin(a.t * 14) * 0.3;
+    a.hop = Math.abs(M.sin(a.t * 7)) * 7;
+    a.dir = M.sin(a.t * 5) > 0 ? 1 : -1;
+    a.rot = M.sin(a.t * 14) * 0.3;
     say(w, a, 'bleat', 1.2, dt);
     if (a.t <= 0) { a.state = 'graze'; a.t = 2; a.hop = 0; a.rot = 0; }
     return;
@@ -316,7 +317,7 @@ function chicken(w, a, dt) {
     }
     const s = size(a);
     a.x = p.x + a.ox; a.y = p.y + 2 + 2 * KINDS.chicken.cy * s;
-    a.rot = Math.PI + Math.sin(a.phase * 0.4) * 0.25 - Math.atan2(p.vx, 60) * 0.3;
+    a.rot = Math.PI + M.sin(a.phase * 0.4) * 0.25 - M.atan2(p.vx, 60) * 0.3;
     // the weight drags the plane down a little
     p.vy += cfg.feedPull * Math.sqrt(s) * dt;
     say(w, a, 'squawk', 0.5, dt);
@@ -330,8 +331,8 @@ function chicken(w, a, dt) {
     if (!p || p.state !== 'air' || a.t <= 0) { Object.assign(a, { state: 'flung', vx: 0, vy: 0, flungBy: -1, spin: 0 }); return; }
     const s = size(a);
     const tx = p.x + a.ox, ty = p.y + 2 + 2 * KINDS.chicken.cy * s;
-    const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
-    const sp = (90 + Math.hypot(p.vx, p.vy)) * dt;
+    const dx = tx - a.x, dy = ty - a.y, d = M.hypot(dx, dy);
+    const sp = (90 + M.hypot(p.vx, p.vy)) * dt;
     if (d <= sp + 1) {
       a.state = 'cling'; a.t = rng.range(cfg.feedCling[0], cfg.feedCling[1]); a.x = tx; a.y = ty;
       w.events.push({ type: 'latch', x: a.x, y: p.y, id: p.id });
@@ -437,7 +438,7 @@ export function stepAnimals(w, dt) {
       a.rot += (a.spin || 0) * dt;
       if (cfg.wrap) a.x = ((a.x % WORLD.w) + WORLD.w) % WORLD.w;
       if (a.y >= G) {
-        const speed = Math.hypot(a.vx, a.vy);
+        const speed = M.hypot(a.vx, a.vy);
         a.y = G;
         if (speed > cfg.splatSpeed) splat(w, a, a.flungBy, a.vx, true);
         else { a.state = 'dazed'; a.t = 1.5; a.rot = 0; a.vx = a.vy = 0; a.hop = 0; }

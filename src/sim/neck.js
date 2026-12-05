@@ -10,6 +10,7 @@ import { WORLD } from '../config.js';
 import { KINDS, size, centre } from './animals.js';
 import { UNTOUCHABLE } from './folk.js';
 import { eagleAlive } from './eagle.js';
+import * as M from './dmath.js';
 
 const wrapDx = (a, b) => {
   let d = b - a;
@@ -29,12 +30,12 @@ const reach = (k) => Math.min(1, k / 0.15, (1 - k) / 0.15);
  */
 export function neckHead(s, x, y, len) {
   const k = Math.min(1, s.t / s.max), ang = s.a0 + s.dir * TAU * k, l = len * reach(k);
-  return { x: x + Math.cos(ang) * l, y: y + Math.sin(ang) * l, ang, k, l };
+  return { x: x + M.cos(ang) * l, y: y + M.sin(ang) * l, ang, k, l };
 }
 
 /** Start a swing from (x, y) that comes round to (tx, ty) a fifth of the way round, then carries on. */
 function startSwing(w, x, y, tx, ty, dir) {
-  const at = Math.atan2(ty - y, wrapDx(x, tx));
+  const at = M.atan2(ty - y, wrapDx(x, tx));
   return { t: 0, max: w.cfg.neckSwing, a0: at - Math.PI * 2 * 0.2 * dir, dir, hit: [] };
 }
 
@@ -44,9 +45,9 @@ function knockAway(w, s, owner, hx, hy, ox, oy) {
   const r = cfg.neckHead;
   // which way: out from where the neck comes from, swept round the way it's swinging
   const away = (x, y) => {
-    const dx = wrapDx(ox, x), dy = y - oy, d = Math.hypot(dx, dy) || 1;
+    const dx = wrapDx(ox, x), dy = y - oy, d = M.hypot(dx, dy) || 1;
     const rx = dx / d, ry = dy / d, tx = -ry * s.dir, ty = rx * s.dir;
-    const nx = rx + tx * 0.7, ny = ry + ty * 0.7, n = Math.hypot(nx, ny);
+    const nx = rx + tx * 0.7, ny = ry + ty * 0.7, n = M.hypot(nx, ny);
     return [nx / n, ny / n];
   };
   // each thing is knocked once a swing
@@ -54,7 +55,7 @@ function knockAway(w, s, owner, hx, hy, ox, oy) {
   const swat = (what, x, y, extra = {}) => w.events.push({ type: 'neckSwat', what, x, y, by: owner, ...extra });
   for (const p of w.planes) {
     if (p.id === owner || (p.state !== 'air' && p.state !== 'ground')) continue;
-    if (Math.hypot(wrapDx(hx, p.x), p.y - hy) > r + 5 || !hit(p)) continue;
+    if (M.hypot(wrapDx(hx, p.x), p.y - hy) > r + 5 || !hit(p)) continue;
     const [nx, ny] = away(p.x, p.y);
     // (a plane on the ground just slides along it)
     p.shx = (p.shx || 0) + nx * cfg.neckPush; p.shy = p.state === 'ground' ? 0 : (p.shy || 0) + ny * cfg.neckPush;
@@ -64,27 +65,27 @@ function knockAway(w, s, owner, hx, hy, ox, oy) {
   for (const a of w.animals) {
     if (!ALIVE(a) || a.state === 'flung') continue;
     const [ax, ay] = centre(a);
-    if (Math.hypot(wrapDx(hx, ax), ay - hy) > r + KINDS[a.kind].r * size(a) || !hit(a)) continue;
+    if (M.hypot(wrapDx(hx, ax), ay - hy) > r + KINDS[a.kind].r * size(a) || !hit(a)) continue;
     const [nx, ny] = away(ax, ay), k = cfg.neckPush / Math.sqrt(size(a));
     Object.assign(a, { state: 'flung', flungBy: owner, vx: nx * k, vy: Math.min(ny * k, -k * 0.35), spin: rng.range(-12, 12), y: Math.min(a.y, WORLD.groundY - 0.5) });
     swat('animal', hx, hy, { kind: a.kind, id: a.id });
   }
   for (const b of w.balloons) {
-    if (b.hp <= 0 || Math.hypot(wrapDx(hx, b.x), b.y - 4 - hy) > r + 8 || !hit(b)) continue;
+    if (b.hp <= 0 || M.hypot(wrapDx(hx, b.x), b.y - 4 - hy) > r + 8 || !hit(b)) continue;
     const [nx, ny] = away(b.x, b.y - 4);
     b.shx = (b.shx || 0) + nx * cfg.neckPush * 0.6; b.shy = (b.shy || 0) + ny * cfg.neckPush * 0.6;
     swat('balloon', hx, hy);
   }
   for (const e of w.eagles) {
-    if (!eagleAlive(e) || Math.hypot(wrapDx(hx, e.x), e.y - hy) > r + 7 || !hit(e)) continue;
+    if (!eagleAlive(e) || M.hypot(wrapDx(hx, e.x), e.y - hy) > r + 7 || !hit(e)) continue;
     const [nx, ny] = away(e.x, e.y);
     e.shx = (e.shx || 0) + nx * cfg.neckPush * 0.8; e.shy = (e.shy || 0) + ny * cfg.neckPush * 0.8;
     swat('eagle', hx, hy);
   }
   // bullets are batted back, and now they're yours
   for (const b of w.bullets) {
-    if (b.owner === owner || Math.hypot(wrapDx(hx, b.x), b.y - hy) > r + 1) continue;
-    const [nx, ny] = away(b.x, b.y), sp = Math.hypot(b.vx, b.vy);
+    if (b.owner === owner || M.hypot(wrapDx(hx, b.x), b.y - hy) > r + 1) continue;
+    const [nx, ny] = away(b.x, b.y), sp = M.hypot(b.vx, b.vy);
     b.vx = nx * sp; b.vy = ny * sp; b.owner = owner;
     swat('bullet', hx, hy);
   }
@@ -94,9 +95,9 @@ function knockAway(w, s, owner, hx, hy, ox, oy) {
 function glide(w, o, dt) {
   if (!o.shx && !o.shy) return;
   o.x += o.shx * dt; o.y += o.shy * dt;
-  const k = Math.exp(-w.cfg.neckDecay * dt);
+  const k = M.exp(-w.cfg.neckDecay * dt);
   o.shx *= k; o.shy *= k;
-  if (Math.hypot(o.shx, o.shy) < 0.3) o.shx = o.shy = 0;
+  if (M.hypot(o.shx, o.shy) < 0.3) o.shx = o.shy = 0;
 }
 
 /** A plane knocked by the head slides away on top of its own flying. */
@@ -117,11 +118,11 @@ export function stepNeck(w, dt, pressedAlt) {
       let near = null, nd = Infinity;
       for (const q of w.planes) {
         if (q === p || (q.state !== 'air' && q.state !== 'ground')) continue;
-        const d = Math.hypot(wrapDx(p.x, q.x), q.y - p.y);
+        const d = M.hypot(wrapDx(p.x, q.x), q.y - p.y);
         if (d < nd) { nd = d; near = q; }
       }
       if (nd < cfg.neckReach || pressedAlt[p.id]) {
-        const t = near && nd < cfg.neckReach * 2 ? near : { x: p.x + Math.cos(p.a) * 10, y: p.y - Math.sin(p.a) * 10 };
+        const t = near && nd < cfg.neckReach * 2 ? near : { x: p.x + M.cos(p.a) * 10, y: p.y - M.sin(p.a) * 10 };
         p.neck = startSwing(w, p.x, p.y, t.x, t.y, p.spawn.facing);
         w.events.push({ type: 'neckOut', id: p.id, x: p.x, y: p.y });
       }

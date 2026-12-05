@@ -48,6 +48,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - No Players: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
+- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Every result goes on the Scoreboard.
 
 ### Rules
 
@@ -132,19 +133,30 @@ npm run smoke      # build, play it headless in Chromium, screenshots in shots/ 
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run gallery    # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
+npm run server     # the online server on http://localhost:8787 (npm install --prefix server first)
+docker compose up --build   # the whole online stack: game server, scoreboard and HTTPS
 ```
+
+### The Server
+
+Online play and the scoreboard run on a small server that's all in this repo: Node, WebSockets and a SQLite file, in one Docker container with Caddy in front for HTTPS. The server runs every match itself and the players' browsers play along. Run it anywhere with Docker; GitHub Actions can build and deploy it, but doesn't have to. All the details are in [docs/server.md](docs/server.md).
 
 ### Files
 
 ```
 src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js, dmath.js (maths that's the same in every browser)
+src/net/            online play: sync.js (shared with the server: snapshots, hashes, inputs), client.js (the connection, and playing the match back)
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
 src/render/         canvas renderer, the vector art (shapes.js, critters.js, toys.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus, the visitor on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
+server/             the online server: index.js (HTTP and WebSocket), lobby.js (matchmaking and matches), db.js (the SQLite scoreboard)
+Dockerfile          the server image, with the game built in
+docker-compose.yml  the server and Caddy (Caddyfile), set up from .env (see .env.example)
+docs/server.md      how the server works, and how to run and deploy it
 docs/screenshots/   screenshots used in this README
 docs/gallery/       ten staged shots of each release, to pick README pictures from
 docs/barbara.svg    Barbara, drawn by scripts/barbara.js
@@ -158,7 +170,7 @@ All "art" in the game is vector-based, drawn in code, so it's sharp at any resol
 
 All sound is synthesised with Web Audio (no audio files).
 
-The whole game builds to one self-contained HTML file with no runtime dependencies.
+The whole game builds to one self-contained HTML file with no runtime dependencies (online play needs the server, which has one: `ws`).
 
 ### Contributions
 

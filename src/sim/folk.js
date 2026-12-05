@@ -28,6 +28,7 @@
 
 import { WORLD } from '../config.js';
 import { HUT, PLANE_RADIUS } from './plane.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -133,7 +134,7 @@ function incoming(w, a) {
   for (const p of w.planes) {
     if (p.state !== 'air' && !(p.state === 'ground' && Math.abs(p.vx) > 12)) continue;
     const dx = wrapDx(p.x, a.x), dy = a.y - p.y;
-    if (Math.hypot(dx, dy) > R) continue;
+    if (M.hypot(dx, dy) > R) continue;
     // coming towards him, or right on top of him
     if (dx * p.vx > 0 || Math.abs(dx) < 10) return p;
   }
@@ -173,8 +174,8 @@ function sausage(w, a, dt) {
   }
   if (a.state === 'inch') {
     // inching along: his middle humps up, and he moves while it comes down
-    const hump = Math.sin(a.phase * 6);
-    a.x += a.dir * a.speed * Math.max(0, -Math.cos(a.phase * 6)) * 1.6 * dt;
+    const hump = M.sin(a.phase * 6);
+    a.x += a.dir * a.speed * Math.max(0, -M.cos(a.phase * 6)) * 1.6 * dt;
     a.arch = (hump + 1) / 2;
     if (a.x < 10) a.dir = 1; else if (a.x > WORLD.w - 10) a.dir = -1;
     if (Math.abs(a.x - HUT.x) < HUT.w / 2 + 4) a.dir = a.x < HUT.x ? -1 : 1;
@@ -219,7 +220,7 @@ function sausage(w, a, dt) {
   } else if (a.state === 'dig') {
     // wriggling down into his hole
     a.y = G + 3 * (1 - Math.max(0, a.t) / 0.8);
-    a.arch = Math.abs(Math.sin(a.phase * 14)) * 0.4;
+    a.arch = Math.abs(M.sin(a.phase * 14)) * 0.4;
     if (a.t <= 0) {
       if (a.leaving) { a.state = 'dead'; a.gone = true; return; }
       a.state = 'hide'; a.t = rng.range(cfg.sausageHide[0], cfg.sausageHide[1]); a.y = G + 3;
@@ -241,7 +242,7 @@ function sausage(w, a, dt) {
     }
   } else if (a.state === 'burrow') {
     a.x += a.dir * a.speed * 3 * dt;
-    a.arch = (Math.sin(a.phase * 10) + 1) / 4;
+    a.arch = (M.sin(a.phase * 10) + 1) / 4;
     if (a.tunnel) a.tunnel.x1 = a.x;
     if ((a.tx - a.x) * a.dir <= 0 || Math.abs(a.x - HUT.x) < HUT.w / 2 + 3) {
       // and up he comes, through a new hole
@@ -318,7 +319,7 @@ function geordie(w, a, dt) {
   if (a.state === 'ko') { if (a.t <= 0) leave(a); return; }
   if (a.state === 'stagger') {
     // all over the place: lurching on, stopping, swaying back
-    const lurch = 0.35 + 0.65 * Math.max(0, Math.sin(a.phase * 2.3));
+    const lurch = 0.35 + 0.65 * Math.max(0, M.sin(a.phase * 2.3));
     walk(a, dt, 0.55 * lurch);
     if (rng() < dt * 0.6) a.dir = (a.tx - a.x) >= 0 ? 1 : -1;
     else if (rng() < dt * 0.35) a.dir = -a.dir;
@@ -372,7 +373,7 @@ function throwDrink(w, a) {
   let best = null, bd = 170;
   for (const p of w.planes) {
     if (p.state !== 'air') continue;
-    const d = Math.hypot(wrapDx(hx, p.x), p.y - hy);
+    const d = M.hypot(wrapDx(hx, p.x), p.y - hy);
     if (d < bd && p.y < G - 15) { bd = d; best = p; }
   }
   const sp = cfg.drinkSpeed * rng.range(0.9, 1.1);
@@ -381,12 +382,12 @@ function throwDrink(w, a) {
     // lead the plane a little, and allow for the drop
     const T = bd / sp;
     const tx = hx + wrapDx(hx, best.x) + best.vx * T, ty = best.y + best.vy * T - 0.5 * cfg.gravity * T * T;
-    const d = Math.hypot(tx - hx, ty - hy) || 1;
+    const d = M.hypot(tx - hx, ty - hy) || 1;
     vx = (tx - hx) / d * sp; vy = (ty - hy) / d * sp;
     a.dir = vx >= 0 ? 1 : -1;
   } else {
     const ang = -Math.PI / 2 + a.dir * rng.range(0.2, 0.6);
-    vx = Math.cos(ang) * sp; vy = Math.sin(ang) * sp;
+    vx = M.cos(ang) * sp; vy = M.sin(ang) * sp;
   }
   w.drinks = w.drinks || [];
   w.drinks.push({ x: hx + a.dir * 2, y: hy, vx, vy, kind: a.drink, rot: 0, spin: rng.range(-12, 12), life: 6 });
@@ -401,7 +402,7 @@ export function stepDrinks(w, dt, damage) {
     d.vy += cfg.gravity * dt; d.life -= dt;
     d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.spin * dt;
     if (cfg.wrap) d.x = ((d.x % WORLD.w) + WORLD.w) % WORLD.w;
-    const q = w.planes.find((o) => o.state === 'air' && Math.hypot(wrapDx(d.x, o.x), o.y - d.y) < PLANE_RADIUS + 1);
+    const q = w.planes.find((o) => o.state === 'air' && M.hypot(wrapDx(d.x, o.x), o.y - d.y) < PLANE_RADIUS + 1);
     if (q) {
       d.gone = true;
       w.events.push({ type: 'drinkHit', id: q.id, x: d.x, y: d.y, drink: d.kind });

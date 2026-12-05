@@ -11,6 +11,7 @@
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS, inHut } from './plane.js';
 import { KINDS, size, centre } from './animals.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -35,7 +36,7 @@ export function slimy(w, p, inp) {
 /** Where a charmed animal's bum is (the sludge comes out of it), tipped up by `elev`. */
 export function bumOf(a) {
   const [cx, cy] = centre(a), r = KINDS[a.kind].r * size(a), e = a.elev || 0;
-  return [cx - a.dir * r * 0.95 * Math.cos(e), cy - r * 0.95 * Math.sin(e)];
+  return [cx - a.dir * r * 0.95 * M.cos(e), cy - r * 0.95 * M.sin(e)];
 }
 
 /** Charm an animal: from a plane (`by` its id) or the pointer (-1). */
@@ -49,7 +50,7 @@ function targetFor(w, a) {
   let best = null, bd = Infinity;
   for (const p of w.planes) {
     if (p.id === a.charmBy || (p.state !== 'air' && p.state !== 'ground')) continue;
-    const d = Math.hypot(wrapDx(a.x, p.x), p.y - a.y);
+    const d = M.hypot(wrapDx(a.x, p.x), p.y - a.y);
     if (d < bd) { bd = d; best = p; }
   }
   return best;
@@ -61,11 +62,11 @@ function aimAt(w, a) {
   a.target = p ? p.id : -1;
   if (!p) { a.elev = 1.2; return; }
   const [bx, by] = bumOf(a);
-  const lead = Math.hypot(wrapDx(bx, p.x), p.y - by) / w.cfg.sludgeSpeed;
+  const lead = M.hypot(wrapDx(bx, p.x), p.y - by) / w.cfg.sludgeSpeed;
   const tx = bx + wrapDx(bx, p.x + p.vx * lead), ty = p.y + p.vy * lead - 0.5 * w.cfg.sludgeGravity * lead * lead;
   // the bum points away from the head, so it faces away from the target
   a.dir = tx < bx ? 1 : -1;
-  a.elev = Math.max(0.15, Math.min(1.45, Math.atan2(by - ty, Math.abs(tx - bx))));
+  a.elev = Math.max(0.15, Math.min(1.45, M.atan2(by - ty, Math.abs(tx - bx))));
 }
 
 export function stepFlute(w, dt, pressedAlt) {
@@ -115,7 +116,7 @@ export function stepFlute(w, dt, pressedAlt) {
     if (KINDS[a.kind].folk) continue;
     a.fluteCool = Math.max(0, (a.fluteCool || 0) - dt);
     if (CHARMABLE.has(a.state) && !a.fluteCool) {
-      const near = players.find((q) => Math.hypot(wrapDx(a.x, q.x), q.y - (a.y - KINDS[a.kind].cy * size(a))) < cfg.fluteReach);
+      const near = players.find((q) => M.hypot(wrapDx(a.x, q.x), q.y - (a.y - KINDS[a.kind].cy * size(a))) < cfg.fluteReach);
       if (near) {
         a.charm = (a.charm || 0) + dt; a.charmBy = near.id;
         if (a.charm >= cfg.fluteCharm) charm(w, a, near.id);
@@ -142,7 +143,7 @@ export function stepFlute(w, dt, pressedAlt) {
       while (a.spurt >= 1) {
         a.spurt -= 1;
         const e = a.elev + rng.range(-0.05, 0.05), s = sp * rng.range(0.92, 1.05);
-        w.sludge.push({ x: bx, y: by, vx: -a.dir * Math.cos(e) * s, vy: -Math.sin(e) * s, r: Math.min(3.2, (river ? 1.4 : 0.9) + big * 0.08) * rng.range(0.8, 1.2), owner: a.charmBy, life: 3 });
+        w.sludge.push({ x: bx, y: by, vx: -a.dir * M.cos(e) * s, vy: -M.sin(e) * s, r: Math.min(3.2, (river ? 1.4 : 0.9) + big * 0.08) * rng.range(0.8, 1.2), owner: a.charmBy, life: 3 });
       }
       if (a.t <= 0) {
         a.state = 'dazed'; a.t = 1.5; a.elev = 0; a.rot = 0; a.fluteCool = cfg.fluteRest;
@@ -157,7 +158,7 @@ export function stepFlute(w, dt, pressedAlt) {
     s.vx += wind * 0.2 * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (cfg.wrap) s.x = ((s.x % WORLD.w) + WORLD.w) % WORLD.w;
-    const p = w.planes.find((q) => q.id !== s.owner && (q.state === 'air' || q.state === 'ground') && Math.hypot(wrapDx(s.x, q.x), q.y - s.y) < PLANE_RADIUS + s.r * 0.5);
+    const p = w.planes.find((q) => q.id !== s.owner && (q.state === 'air' || q.state === 'ground') && M.hypot(wrapDx(s.x, q.x), q.y - s.y) < PLANE_RADIUS + s.r * 0.5);
     if (p) {
       s.gone = true;
       if (!(p.slimeT > 0)) { p.fitGap = 0.4; w.events.push({ type: 'slimed', id: p.id, by: s.owner, x: s.x, y: s.y }); }

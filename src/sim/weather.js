@@ -6,6 +6,7 @@
 
 import { WORLD } from '../config.js';
 import { burn } from './animals.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 
@@ -50,7 +51,7 @@ function makeBolt(rng, x0, toGround) {
 const segDist = (px, py, [ax, ay], [bx, by]) => {
   const dx = bx - ax, dy = by - ay;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+  return M.hypot(px - (ax + dx * t), py - (ay + dy * t));
 };
 
 function strike(w, x0, toGround, burnPlane, aim) {
@@ -83,7 +84,7 @@ function stepHead(hd, dt) {
     hd.x += hd.vx * dt; hd.y += hd.vy * dt;
     if (hd.y >= G - 2) { hd.y = G - 2; hd.vy = hd.vy > 40 ? -hd.vy * 0.3 : 0; }
   } else {
-    hd.vx *= Math.exp(-0.8 * dt);
+    hd.vx *= M.exp(-0.8 * dt);
     hd.x += hd.vx * dt;
   }
   hd.x = Math.max(2, Math.min(WORLD.w - 2, hd.x));

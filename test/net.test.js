@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MODES } from '../src/config.js';
+import { createWorld, stepWorld, liven, TICK } from '../src/sim/world.js';
+import { makePilot, think } from '../src/ai/pilot.js';
+import { makeRng } from '../src/sim/rng.js';
+import { onlineConfig, snapshot, restore, hashWorld, encodeInput, decodeInput, cleanName } from '../src/net/sync.js';
+
+/** Inputs from two computer pilots, with the toy box pressed and cycled now and then. */
+function driver(w, seed) {
+  const rng = makeRng(seed);
+  const pilots = [0, 1].map((i) => makePilot(i, rng));
+  let n = 0;
+  return () => {
+    n++;
+    return w.planes.map((p, i) => decodeInput(encodeInput({ ...think(pilots[i], w), alt: n % 500 < 2, cycle: n % 1700 === 3 ? 1 : 0 })));
+  };
+}
+
+for (const md of MODES) {
+  test(`${md.name}: a world back from its snapshot plays on exactly the same`, () => {
+    for (const seed of [3, 11]) {
+      const w = createWorld(onlineConfig(md.id, 15), { seed });
+      liven(w);
+      const next = driver(w, seed);
+      for (let t = 0; t < 90 / TICK; t++) stepWorld(w, next(), TICK);
+      assert.ok(!w.over && w.animals.length + w.planes[0].score > 0, 'still playing');
+      const copy = restore(snapshot(w), onlineConfig(md.id, 15));
+      assert.equal(hashWorld(copy), hashWorld(w));
+      for (let t = 0; t < 60 / TICK; t++) {
+        const inputs = next();
+        stepWorld(w, inputs, TICK);
+        stepWorld(copy, inputs.map((x) => ({ ...x })), TICK);
+      }
+      assert.equal(hashWorld(copy), hashWorld(w), `seed ${seed} drifted`);
+      assert.equal(snapshot(copy), snapshot(w));
+      assert.ok(w.t > 140, 'played on');
+    }
+  });
+}
+
+test('snapshots keep shared objects shared, and numbers JSON cannot hold', () => {
+  const w = createWorld(onlineConfig('se', 10), { seed: 1 });
+  w.planes[0].neck = { hit: [w.planes[1]] };
+  w.planes[1].odd = [-0, Infinity, undefined];
+  const c = restore(snapshot(w), w.cfg);
+  assert.equal(c.planes[0].neck.hit[0], c.planes[1]);
+  assert.ok(Object.is(c.planes[1].odd[0], -0));
+  assert.equal(c.planes[1].odd[1], Infinity);
+  assert.equal(c.planes[1].odd.length, 3);
+  assert.equal(c.rng(), w.rng());
+});
+
+test('inputs survive the trip as the same numbers; names are tidied', () => {
+  const i = decodeInput(encodeInput({ turn: -0.4567, throttle: 1.2, fire: true, alt: 0, cycle: -3 }));
+  assert.deepEqual(i, { turn: -0.46, throttle: 1, fire: true, alt: false, cycle: -1 });
+  assert.deepEqual(decodeInput(JSON.parse(JSON.stringify(encodeInput(i)))), i);
+  assert.equal(cleanName('  <b>Ace</b>   Pilot!!  '), 'bAceb Pilot');
+  assert.equal(cleanName(''), 'Pilot');
+  assert.equal(cleanName('x'.repeat(40)).length, 16);
+});
+
+test('online games always end: no Endless', () => {
+  assert.equal(onlineConfig('classic', 0).targetScore, 10);
+  assert.equal(onlineConfig('club', 5).targetScore, 5);
+});
+
+test('the simulation only uses maths that is the same in every browser', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../src/sim/', import.meta.url);
+  for (const f of readdirSync(dir)) {
+    if (f === 'dmath.js') continue;
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    assert.doesNotMatch(src, /Math\.(sin|cos|tan|asin|acos|atan2?|exp|expm1|log\w*|pow|hypot|cbrt|sinh|cosh|tanh)\(|[^/*]\*\*[^/*]/, `${f} uses engine maths: use dmath.js`);
+  }
+});
+
+test('dmath agrees with Math to a unit or two in the last place', async () => {
+  const M = await import('../src/sim/dmath.js');
+  const rng = makeRng(9);
+  for (let i = 0; i < 20000; i++) {
+    const x = (rng() - 0.5) * 50, y = (rng() - 0.5) * 400, z = rng() * 2 - 1;
+    assert.ok(Math.abs(M.sin(x) - Math.sin(x)) < 3e-16 && Math.abs(M.cos(x) - Math.cos(x)) < 3e-16, `sin/cos ${x}`);
+    assert.ok(Math.abs(M.atan2(y, x) - Math.atan2(y, x)) < 1e-15, `atan2 ${y} ${x}`);
+    assert.ok(Math.abs(M.asin(z) - Math.asin(z)) < 1e-15, `asin ${z}`);
+    assert.ok(Math.abs(M.exp(x / 5) / Math.exp(x / 5) - 1) < 1e-15, `exp ${x}`);
+    assert.ok(Math.abs(M.hypot(x, y) / Math.hypot(x, y) - 1) < 1e-15, `hypot ${x} ${y}`);
+  }
+  for (const [y, x] of [[0, 0], [-0, 0], [0, -0], [-0, -0], [1, 0], [-1, 0], [0, -1], [-0, -1]]) assert.ok(Object.is(M.atan2(y, x), Math.atan2(y, x)), `atan2(${y}, ${x})`);
+});

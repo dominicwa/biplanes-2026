@@ -8,6 +8,7 @@
 import { WORLD } from '../config.js';
 import { burn, splat } from './animals.js';
 import { zapSinger } from './weather.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 export const EAGLE_RADIUS = 9;
@@ -34,14 +35,14 @@ export function stepEagles(w, dt, { burnPlane, crashPlane }) {
     if (e.state === 'fly') {
       e.x += e.dir * cfg.eagleSpeed * dt;
       // long glides, sinking gently, then a few slow beats of the wings to climb back
-      const rising = Math.sin(e.age * 0.45) > 0.35;
+      const rising = M.sin(e.age * 0.45) > 0.35;
       e.flapping = rising;
       if (rising) e.phase += dt * 3.2;
       e.y += (rising ? -5 : 2.2) * dt;
       e.y += (e.baseY - e.y) * 0.1 * dt;
       const onScreen = e.x > 10 && e.x < WORLD.w - 10;
       if (!e.cool && onScreen) {
-        const near = w.planes.some((p) => (p.state === 'air' || p.state === 'falling') && Math.hypot(wrapDx(e.x, p.x), p.y - e.y) < cfg.eagleSense);
+        const near = w.planes.some((p) => (p.state === 'air' || p.state === 'falling') && M.hypot(wrapDx(e.x, p.x), p.y - e.y) < cfg.eagleSense);
         if (near) { e.state = 'perch'; e.t = cfg.eaglePerch; e.phase = 0; w.events.push({ type: 'eaglePerch', x: e.x, y: e.y }); }
       }
     } else if (e.state === 'perch') {
@@ -92,7 +93,7 @@ const wrapDx = (a, b) => {
 
 function blast(w, e, burnPlane) {
   const r = w.cfg.eagleBlast;
-  const inside = (x, y) => Math.hypot(wrapDx(e.x, x), y - e.y) < r;
+  const inside = (x, y) => M.hypot(wrapDx(e.x, x), y - e.y) < r;
   w.events.push({ type: 'eagleBlast', x: e.x, y: e.y, r });
   for (const p of w.planes) if (p.state !== 'dead' && inside(p.x, p.y)) burnPlane(p);
   for (const a of w.animals) if (inside(a.x, a.y - 3)) burn(w, a);
@@ -108,7 +109,7 @@ function impact(w, e, crashPlane) {
   w.events.push({ type: 'eagleImpact', x: e.x, y: G, r });
   // it leaves a crater (a golf ball that lands in one starts the putting green)
   (w.craters ||= []).push({ id: w.nextAnimalId++, x: e.x, r, t: w.cfg.craterLife });
-  const near = (x, y) => Math.hypot(wrapDx(e.x, x), (y - G) * 0.8) < r;
+  const near = (x, y) => M.hypot(wrapDx(e.x, x), (y - G) * 0.8) < r;
   for (const p of w.planes) if (p.state !== 'dead' && near(p.x, p.y)) crashPlane(p);
   for (const a of w.animals) if (a.state !== 'dead' && near(a.x, a.y)) splat(w, a, -1, wrapDx(e.x, a.x) * 4);
   if (w.singer && w.singer.state !== 'down' && Math.abs(wrapDx(e.x, w.singer.x)) < r) zapSinger(w, w.singer);
@@ -125,4 +126,4 @@ export function shootEagle(w, e, by, bvx) {
 }
 
 /** The live eagle a bullet at (x, y) hits, if any. */
-export const eagleAt = (w, x, y) => w.eagles.find((e) => eagleAlive(e) && Math.hypot(wrapDx(e.x, x), y - e.y) < EAGLE_RADIUS);
+export const eagleAt = (w, x, y) => w.eagles.find((e) => eagleAlive(e) && M.hypot(wrapDx(e.x, x), y - e.y) < EAGLE_RADIUS);
