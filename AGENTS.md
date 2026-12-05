@@ -17,9 +17,9 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | Path | What |
 |---|---|
 | `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, Animal Mayhem, Mr. Dog Fan Club) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `folk.js` (the Mr. Dog Fan Club characters: Little Sausage, his holes and tunnels, JLP (kind `jayel`), Geordie and his drinks, Sancho and the banner rules; only one about at a time), `club.js` (Geordie's nightclub, its music notes and Data's Left Ear), `pod.js` (Star Wars on VHS: the pod racer), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, JLP's cup, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters and Little Sausage's holes, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `folk.js` (the Mr. Dog Fan Club characters: Little Sausage, his holes and tunnels, JLP (kind `jayel`), Geordie and his drinks, Sancho and the banner rules; only one about at a time), `club.js` (Geordie's nightclub, its music notes and Data's Left Ear), `pod.js` (Star Wars on VHS: the pod racer), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `flute.js` (the Poop Flute: charmed animals, their sludge, a slimed pilot's fits), `neck.js` (the Giraffe Neck: its swing, and things knocked away gliding off), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, JLP's cup, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters and Little Sausage's holes, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
-| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `golfers.js` for Mr. Dog and the spectators, `folk.js` for the Mr. Dog Fan Club characters, `club.js` for the nightclub, the notes, the ear and the pod racer), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
+| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `toys.js` for the Poop Flute and the Giraffe Neck, `golfers.js` for Mr. Dog and the spectators, `folk.js` for the Mr. Dog Fan Club characters, `club.js` for the nightclub, the notes, the ear and the pod racer), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
 | `src/input/` | Keyboard, gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), the visitor on the title menu, one per mode (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
@@ -46,7 +46,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
    saved settings carry over). A mode's `cast` is what its settings switch on and off: Animal
    Mayhem's `settings.animals`, Mr. Dog Fan Club's `settings.characters`; both share
    `settings.tools`, `settings.dayNight` and `settings.weather`. The characters live in
-   `w.animals` as kinds of their own, flagged `folk` in `FOLK_KINDS`.
+   `w.animals` as kinds of their own, flagged `folk` in `FOLK_KINDS`; people are tall, so their
+   `half` stretches the hit area from feet to head (`animalAt`).
    The simulation decides what happens (where lightning strikes, when it snows); the renderer
    and audio only decide how it looks and sounds, from world events and state.
 5. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to

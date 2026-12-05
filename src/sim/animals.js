@@ -10,6 +10,7 @@
 import { WORLD } from '../config.js';
 import { HUT } from './plane.js';
 import { stepMad } from './tea.js';
+import { FLUTED } from './flute.js';
 import { FOLK_KINDS, UNTOUCHABLE, folkBase, spawnFolk, stepFolk, knock, stepTunnels } from './folk.js';
 
 /** Where goats and cows like to graze: the two runways, either side of the hangar. */
@@ -48,7 +49,10 @@ export function animalAt(w, x, y, r, test = () => true) {
   return w.animals.find((a) => {
     if (!alive(a) || UNTOUCHABLE.has(a.state) || !test(a)) return false;
     const [ax, ay] = centre(a);
-    return Math.hypot(ax - x, ay - y) < r + KINDS[a.kind].r * size(a);
+    const k = KINDS[a.kind], half = (k.half || 0) * size(a);
+    // the nearest point of its body (a person is a tall capsule, an animal a round blob)
+    const dy = Math.max(0, Math.abs(ay - y) - half);
+    return Math.hypot(ax - x, dy) < r + k.r * size(a);
   });
 }
 
@@ -417,7 +421,7 @@ export function stepAnimals(w, dt) {
   spawn(w, dt);
   stepTunnels(w, dt);
   for (const a of w.animals) {
-    if (a.state === 'dead' || a.state === 'hooked') continue;
+    if (a.state === 'dead' || a.state === 'hooked' || FLUTED.has(a.state)) continue; // charmed by the Poop Flute: see flute.js
     if (a.state === 'cling' || a.state === 'flyup') { BRAINS[a.kind](w, a, dt); continue; }
     if (stepMad(w, a, dt)) continue;
     if (a.state === 'burnt') {

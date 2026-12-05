@@ -12,6 +12,8 @@ import { makeSky } from './sky.js';
 import { drawSausage, drawJayEl, drawGeordie, drawSancho, drawDrink, drawBanner, drawEar, drawVhs, SAUSAGE_MID } from './folk.js';
 import { drawClub, drawLasers, drawNote, drawStrappedEar, drawPod, NEON } from './club.js';
 import { SANCHO_PLAY } from '../sim/folk.js';
+import { neckHead } from '../sim/neck.js';
+import { drawFlute, drawSludgeBlob, drawSlime, drawNeck, drawFluteIcon, drawNeckIcon, SLUDGE, FLUTE_NOTES } from './toys.js';
 
 const G = WORLD.groundY;
 const BLOOD = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
@@ -23,6 +25,7 @@ const HEN = ['#c0703a', '#9c5228', '#e3b07a'];
 const TEA = ['#8a5a2b', '#a06a35', '#6e4420'];
 const RAINBOW_CONFETTI = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ffffff'];
 const FLAKES = ['#f2c14e', '#e8a93a', '#f7d27a', '#d9962b'];
+const SICK = ['#a8b84a', '#c9c25a', '#8a9a3a'];
 const CHINA = ['#fbfaf6', '#f4f1ea', '#3d5a99', '#7d8fb3'];
 // how big a mess each animal makes, and what flies off it
 const MESS = {
@@ -46,7 +49,7 @@ const wrapDx = (a, b) => { let d = b - a; if (d > WORLD.w / 2) d -= WORLD.w; if 
 
 export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const ctx = canvas.getContext('2d');
-  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], banners: [], beams: [], plucks: {}, vhs: null, dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
+  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], banners: [], beams: [], plucks: {}, bonks: {}, vhs: null, dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
   const sky = makeSky();
   const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
   const props = [];
@@ -289,6 +292,21 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         const ang = Math.atan2(e.vy, e.vx);
         fx.banners.push({ x: e.x - Math.cos(ang) * 8, y: e.y - Math.sin(ang) * 8, vx: e.vx * 0.3, vy: e.vy * 0.3 - 10, rot: ang, flip: e.vx < 0, life: 3.5 });
         if (e.type === 'sanchoDone') fx.texts.push({ x: e.x, y: e.y - 9, text: '+' + e.points, col: PLAYER_COLORS[e.id % PLAYER_COLORS.length].wing, life: 2, big: true });
+      } else if (e.type === 'slimed' || e.type === 'sludgeHit') {
+        burst(e.x, e.y, e.type === 'slimed' ? 22 : 6, { col: SLUDGE, speed: 26, life: 0.8, r: 0.7, g: 90, kind: 'milk' });
+        if (e.type === 'slimed') fx.texts.push({ x: e.x, y: e.y - 8, text: 'SPLAT!', col: '#c98f4a', life: 1.2 });
+      } else if (e.type === 'sludgeLand') {
+        burst(e.x, e.y, 4, { col: SLUDGE, speed: 14, up: 10, life: 0.6, r: 0.5, g: 120, kind: 'milk' });
+      } else if (e.type === 'splutter') {
+        fx.texts.push({ x: e.x, y: e.y - 7, text: Math.random() < 0.5 ? '*cough*' : '*splutter*', col: '#e9dcc2', life: 1 });
+        for (let i = 0; i < 3; i++) puff(e.x, e.y - 2, 'rgba(120,90,50,0.5)', 1);
+      } else if (e.type === 'planeSick') {
+        fx.texts.push({ x: e.x, y: e.y - 7, text: 'BLEURGH', col: SICK[0], life: 1.1 });
+        burst(e.x, e.y, 26, { col: SICK, speed: 22, up: -4, life: 1, r: 0.5, g: 110, kind: 'milk' });
+      } else if (e.type === 'neckSwat') {
+        burst(e.x, e.y, e.what === 'bullet' ? 5 : 14, { col: ['#ffffff', '#ffd166', '#f0c04a'], speed: 35, life: 0.35, r: 0.6, g: 0 });
+        if (e.what !== 'bullet') { fx.texts.push({ x: e.x, y: e.y - 6, text: 'BONK!', col: '#ffd166', life: 0.9 }); fx.shake = Math.max(fx.shake, 2); }
+        if (e.by >= 0) fx.bonks[e.by] = performance.now();
       } else if (e.type === 'land' || e.type === 'takeoff') {
         burst(e.x, WORLD.groundY, 6, { col: ['rgba(180,150,100,0.7)'], speed: 10, up: 4, life: 0.6, r: 1.2, g: 0, kind: 'smoke' });
       }
@@ -320,6 +338,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       else if (v.t < 1.5) for (let i = 0; i < 3; i++) fx.parts.push({ x: v.x + v.dir * 0.8, y: G - 7.5, vx: v.dir * (6 + Math.random() * 10), vy: 2 + Math.random() * 6, life: 0.8, max: 0.8, r: 0.35 + Math.random() * 0.3, col: ['#a8b84a', '#c9c25a', '#8a9a3a'][Math.floor(Math.random() * 3)], g: 120, kind: 'milk', spin: 0 });
     }
     if (fx.vhs) { fx.vhs.t -= dt; if (fx.vhs.t <= 0) fx.vhs = null; }
+    // the Poop Flute: notes drifting off the plane (or the pointer) and over charmed animals
+    const tune = (x, y, rate) => { if (Math.random() < rate * dt) fx.parts.push({ x, y, vx: (Math.random() - 0.5) * 10, vy: -8 - Math.random() * 6, life: 1.4, max: 1.4, r: 0.55, col: FLUTE_NOTES[Math.floor(Math.random() * 3)], g: -2, kind: 'note', n: Math.floor(Math.random() * 3), spin: 0 }); };
+    for (const p of w.planes) {
+      if (p.fluteT > 0 && p.state === 'air') tune(p.x + 4, p.y - 4, 5);
+      // sludge dripping off a plane that's covered in it
+      if (p.slimeT > 0 && p.state === 'air' && Math.random() < 0.35) fx.parts.push({ x: p.x + (Math.random() - 0.5) * 8, y: p.y + 1, vx: p.vx * 0.3, vy: 4, life: 0.9, max: 0.9, r: 0.35 + Math.random() * 0.3, col: SLUDGE[Math.floor(Math.random() * 4)], g: 90, kind: 'milk', spin: 0 });
+    }
+    if (w.pointerFlute) tune(w.pointerFlute.x + 3, w.pointerFlute.y - 3, 5);
+    for (const a of w.animals || []) if (a.state === 'charmed') tune(a.x, a.y - KINDS[a.kind].cy * (a.size || 1) * 2 - 2, 2.5);
     for (const e of w.eagles || []) if ((e.state === 'dive' || e.hp < w.cfg.eagleHp) && Math.random() < (e.state === 'dive' ? 0.5 : 0.04)) burst(e.x, e.y, 1, { col: FEATHERS, speed: 8, life: 1.6, r: 0.8, g: 10, kind: 'chunk' });
     for (const p of w.planes) {
       // covered in chicken feed: it trickles off as it flies
@@ -598,6 +625,15 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       drawNote(ctx, n.kind, NEON[(n.kind + Math.floor(n.sway)) % NEON.length]);
       ctx.restore();
     }
+    // the Poop Flute's sludge, flying (a darker rim first, so a stream reads as one)
+    const sludge = w.sludge || [];
+    ctx.globalAlpha = 0.9;
+    for (const q of sludge) drawSludgeBlob(ctx, q.x, q.y, q.r * 1.25, 0);
+    ctx.globalAlpha = 1;
+    sludge.forEach((q, i) => drawSludgeBlob(ctx, q.x, q.y, q.r, 1 + (i % 3)));
+    // the pointer's flute and neck, in No Players mode
+    if (w.pointerFlute) { const f = w.pointerFlute; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(-0.5 + Math.sin(frameT * 5) * 0.08); ctx.scale(1.3, 1.3); drawFlute(ctx); ctx.restore(); }
+    if (w.mouseNeck) { const m = w.mouseNeck, hd = neckHead(m, m.x, m.y, w.cfg.neckLen); if (hd.l > 1) drawNeck(ctx, m.x, m.y, hd.x, hd.y, hd.ang + m.dir * Math.PI / 2, { bend: -m.dir * 0.5 * Math.sin(Math.PI * hd.k) }); }
     ctx.globalAlpha = 1;
     // banners that have come off, fluttering down
     for (const b of fx.banners) {
@@ -678,6 +714,11 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
           drawBanner(ctx, { t: frameT, turn: Math.cos(ang) < 0 });
           ctx.restore(); ctx.save(); ctx.translate(x, p.y); ctx.rotate(-p.a + cough); if (p.spawn.facing < 0) ctx.scale(1, -1);
         }
+        if (p.slimeT > 0) drawSlime(ctx, p.id + 1, Math.min(1, p.slimeT / (w.cfg.slimeTime * 0.4)));
+        if (p.fluteT > 0) {
+          // the pilot plays the Poop Flute, swaying with it
+          ctx.save(); ctx.translate(3.6, -2.9); ctx.rotate(0.35 + Math.sin(frameT * 4.5) * 0.12); ctx.scale(0.42, 0.42); drawFlute(ctx); ctx.restore();
+        }
         if (p.teaT > 0) {
           // a cup of tea in the cockpit, tipped up to the pilot's lips for a sip now and then
           const since = (performance.now() - (fx.sips[p.id] || -1e9)) / 1000;
@@ -686,6 +727,17 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
           drawTeacup(ctx, { steam: 1, t: frameT }); ctx.restore();
         }
         ctx.restore();
+      }
+      // the Giraffe Neck, swinging round out of the cockpit
+      if (p.neck && p.state === 'air') {
+        const hd = neckHead(p.neck, p.x, p.y, w.cfg.neckLen);
+        if (hd.l > 1) {
+          const since = (performance.now() - (fx.bonks[p.id] || -1e9)) / 1000;
+          for (const dx of [0, -WORLD.w, WORLD.w]) {
+            if (p.x + dx < -40 || p.x + dx > WORLD.w + 40) continue;
+            drawNeck(ctx, p.x + dx, p.y - 1.5, hd.x + dx, hd.y, hd.ang + p.neck.dir * Math.PI / 2, { bend: -p.neck.dir * 0.5 * Math.sin(Math.PI * hd.k), bonk: since < 0.2 ? 1 - since / 0.2 : 0 });
+          }
+        }
       }
       // off the top of the screen: a marker with the height
       if (p.y < -6) {
@@ -758,7 +810,13 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     const mad = a.state === 'mad';
     ctx.save();
     ctx.translate(a.x + (mad ? (Math.random() - 0.5) * 0.4 : 0), a.y - (a.hop || 0));
-    if (rear) { ctx.translate(0, -r * Math.abs(Math.sin(rear)) * 0.6); ctx.rotate(rear); }
+    if (a.state === 'charmed') ctx.rotate(Math.sin(a.phase * 1.6) * 0.16); // swaying to the flute
+    else if (a.state === 'aim' || a.state === 'blast') {
+      // bum up at the sky, tipped over its front feet, shaking with the effort
+      const k = a.state === 'aim' ? Math.min(1, (0.8 - a.t) / 0.35) : 1, piv = dir * r * 0.6;
+      if (a.state === 'blast') ctx.translate((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.3);
+      ctx.translate(piv, 0); ctx.rotate(dir * (a.elev || 0) * k); ctx.translate(-piv, 0);
+    } else if (rear) { ctx.translate(0, -r * Math.abs(Math.sin(rear)) * 0.6); ctx.rotate(rear); }
     else if (a.dizzy > 0 && !flying) ctx.rotate(Math.sin(performance.now() / 160) * 0.12 * Math.min(1, a.dizzy)); // swaying, dizzy
     else if (flying || a.rot) { ctx.translate(0, -cy); ctx.rotate(a.rot || 0); ctx.translate(0, cy); }
     const s = (a.kind === 'goat' ? 1.2 : 1) * sz;
@@ -770,14 +828,14 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       grazing.set(a.id, head);
       drawGoat(ctx, { phase: still ? 0 : a.phase, run: a.hop > 0 || flying ? 1 : 0, graze: head, soot, red });
     } else if (a.kind === 'chicken') {
-      const mode = flying || a.state === 'panic' || mad ? 'panic' : a.state === 'peck' ? 'peck' : a.state === 'dazed' || soot || still ? 'idle' : 'walk';
+      const mode = flying || a.state === 'panic' || a.state === 'blast' || mad ? 'panic' : a.state === 'peck' ? 'peck' : a.state === 'dazed' || soot || still ? 'idle' : 'walk';
       drawChicken(ctx, { phase: flying && a.state !== 'cling' ? a.phase += 0.4 : a.phase * (a.state === 'cling' ? 3 : 1), mode: a.state === 'eat' ? 'peck' : mode, soot, red });
     } else if (a.kind === 'chick') drawChick(ctx, { phase: still ? 0 : a.phase, soot, red });
     else if (a.kind === 'cow') {
       const shocked = a.state === 'shock' || a.state === 'drain';
       // the cow turns to look straight out at you for her finale
       const front = a.state === 'chew' || a.state === 'stare' || a.state === 'flag' || a.state === 'salute';
-      const mode = a.state === 'eat' ? 'eat' : front ? 'chew' : shocked || lying ? 'wide' : 'walk';
+      const mode = a.state === 'eat' ? 'eat' : front ? 'chew' : shocked || lying || a.state === 'blast' || a.state === 'aim' ? 'wide' : 'walk';
       drawCow(ctx, { phase: flying || a.state === 'flee' || mad ? a.phase += 0.5 : a.phase, mode, soot, red, wide: a.state === 'flee' || mad });
     }
     ctx.restore();
@@ -1064,6 +1122,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.globalAlpha = q.kind === 'smoke' ? a * 0.9 : Math.min(1, a * 1.5);
     ctx.fillStyle = q.col;
     if (q.kind === 'flake') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin); ctx.scale(q.r * 1.6, q.r * 1.3); drawFlake(ctx, q.col); ctx.restore(); }
+    else if (q.kind === 'note') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(Math.sin(q.life * 4) * 0.3); ctx.scale(q.r, q.r); drawNote(ctx, q.n, q.col); ctx.restore(); }
     else if (q.kind === 'chunk') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.spin += 0.2); ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
     else { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
@@ -1144,6 +1203,8 @@ export function drawToolIcon(ctx, kind, x, y, s = 1) {
   else if (kind === 'tea') { ctx.translate(-0.3, 2.4); ctx.scale(0.95, 0.95); drawTeacup(ctx, { steam: 1, t: performance.now() / 1000 }); }
   else if (kind === 'ear') { ctx.scale(1.25, 1.25); drawEar(ctx); }
   else if (kind === 'vhs') { ctx.scale(0.95, 0.95); drawVhs(ctx); }
+  else if (kind === 'flute') drawFluteIcon(ctx, performance.now() / 1000);
+  else if (kind === 'neck') drawNeckIcon(ctx);
   ctx.restore();
 }
 

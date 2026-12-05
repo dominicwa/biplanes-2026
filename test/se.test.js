@@ -31,7 +31,7 @@ test('modes: Classic has no goats, Animal Mayhem does, Mr. Dog Fan Club has its 
   assert.deepEqual(MODES.map((m) => m.name), ['Classic', 'Animal Mayhem', 'Mr. Dog Fan Club']);
   assert.equal(classicConfig().goats, false);
   assert.equal(mayhemConfig().goats, true);
-  assert.deepEqual(mayhemConfig().tools, ['hook', 'feed']);
+  assert.deepEqual(mayhemConfig().tools, ['hook', 'feed', 'flute', 'neck']);
   assert.deepEqual(clubConfig().tools, ['tea', 'golf', 'ear', 'vhs']);
   for (const k of ['goats', 'chickens', 'cows', 'eagle']) assert.equal(clubConfig()[k], false, k);
   for (const k of ['sausage', 'jayel', 'geordie', 'sancho']) { assert.equal(clubConfig()[k], true, k); assert.equal(classicConfig()[k], false, k); assert.equal(mayhemConfig()[k], false, k); }

@@ -38,7 +38,7 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **Animal Mayhem**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toy box (Terry's Crazy Hook and chicken feed), day and night, and weather.
+- **Animal Mayhem**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toy box (Terry's Crazy Hook, chicken feed, the Poop Flute and the Giraffe Neck), day and night, and weather.
 - **Mr. Dog Fan Club**: Classic, plus some characters, one at a time (Little Sausage, JLP, Geordie Clubber and Sancho), a toy box (a cup of Earl Grey, golf in cornflakes, Data's Left Ear and Star Wars on VHS), day and night, and weather.
 
 Then play:
@@ -63,6 +63,8 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
   - The Toy Box: B uses the toy you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
     - Terry's Crazy Hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
     - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
+    - Poop Flute: press B and your pilot plays a mesmerising tune for five seconds. Any animal you pass close to is charmed, sways along, then turns its bum up at the other plane and lets go a stream of brown sludge at it (a river, from a giant chicken). Sludge sticks to a plane for ten seconds: the pilot coughs, splutters and is sick over the side, and the plane lurches off its line now and then.
+    - Giraffe Neck: nobody knows how your pilot got it. Fly close to the other plane and it swings out of the cockpit in a full circle, clobbering anything in the way: planes, animals, balloons, the eagle, even bullets (which fly off the other way, and now they're yours). It doesn't break anything, it just knocks it a very long way. Into the ground, the hangar or another plane, though, and that's that. B swings it too.
   - Lightning burns whatever it hits.
 - Mr. Dog Fan Club:
   - The characters come one at a time.
@@ -122,9 +124,9 @@ npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 
 ```
 src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer, the vector art (shapes.js, critters.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
+src/render/         canvas renderer, the vector art (shapes.js, critters.js, toys.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus, the visitor on the title menu and the tuning panel

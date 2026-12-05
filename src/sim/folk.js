@@ -40,9 +40,10 @@ const wrapDx = (a, b) => {
 /** Per kind, as for the animals: hit radius, height of the middle, deadly to run into, points. */
 export const FOLK_KINDS = {
   sausage: { r: 2.4, cy: 1.2, deadly: false, points: 1, folk: true },
-  jayel: { r: 2.6, cy: 6.5, deadly: true, points: 0, folk: true, person: true },
-  geordie: { r: 2.6, cy: 6, deadly: true, points: 0, folk: true, person: true },
-  sancho: { r: 2.6, cy: 8, deadly: true, points: 0, folk: true, person: true },
+  // people are tall: `half` stretches their hit area up and down from the middle, head to feet
+  jayel: { r: 2.6, cy: 6.5, half: 4, deadly: true, points: 0, folk: true, person: true },
+  geordie: { r: 2.6, cy: 6, half: 3.5, deadly: true, points: 0, folk: true, person: true },
+  sancho: { r: 2.6, cy: 8, half: 5.5, deadly: true, points: 0, folk: true, person: true },
 };
 /** States in which nothing can touch them: beaming, underground, out cold. */
 export const UNTOUCHABLE = new Set(['beamin', 'beamout', 'hide', 'burrow', 'ko']);

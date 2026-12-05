@@ -13,6 +13,8 @@ import { stepGolf } from './golf.js';
 import { stepDrinks, stepSanchoPlanes } from './folk.js';
 import { stepClub } from './club.js';
 import { stepPod } from './pod.js';
+import { stepFlute, slimy } from './flute.js';
+import { stepNeck, shovePlane } from './neck.js';
 import { applyPokes } from './poke.js';
 import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
@@ -41,10 +43,10 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null, drinks: [], tunnels: [], notes: [], club: null,
+    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null, drinks: [], tunnels: [], notes: [], club: null, sludge: [], mouseNeck: null, pointerFlute: null,
     // for the end of the game: the score as it went, and the awards
     scoreLog: [[0, ...planes.map(() => 0)]],
-    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0, ears: 0, pods: 0 })),
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0, ears: 0, pods: 0, slimes: 0, swats: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, spray: null,
     // the pointer's tool in No Players mode
     mouseTool: cfg.tools.includes('hook') ? 'hook' : cfg.tools[0] || 'hook', over: false, spawnT: {}, nextAnimalId: 0,
@@ -162,7 +164,8 @@ export function stepWorld(w, inputs, dt = TICK) {
       continue;
     }
     const before = w.events.length;
-    stepPlane(p, wobbly(w, p, inp), cfg, dt, w.events);
+    shovePlane(w, p, dt); // knocked away by a giraffe's neck
+    stepPlane(p, slimy(w, p, wobbly(w, p, inp)), cfg, dt, w.events);
     for (let i = before; i < w.events.length; i++) {
       const e = w.events[i];
       if (e.type === 'crash') {
@@ -308,6 +311,8 @@ export function stepWorld(w, inputs, dt = TICK) {
   stepDrinks(w, dt, (p, by, dmg) => damagePlane(w, p, by, dmg));
   stepClub(w, dt, { score });
   stepPod(w, dt, pressedAlt);
+  stepFlute(w, dt, pressedAlt);
+  stepNeck(w, dt, pressedAlt);
   stepMouseHook(w, dt);
   stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
@@ -365,6 +370,8 @@ function tally(w, dt) {
     if (e.type === 'jayTea' && st[e.by]) st[e.by].jayTea++;
     if (e.type === 'earFull' && st[e.id]) st[e.id].ears++;
     if (e.type === 'podOn' && st[e.id]) st[e.id].pods++;
+    if (e.type === 'slimed' && st[e.by]) st[e.by].slimes++;
+    if (e.type === 'neckSwat' && e.what !== 'bullet' && st[e.by]) st[e.by].swats++;
     if (e.kind !== 'cow') continue;
     if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
     else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);

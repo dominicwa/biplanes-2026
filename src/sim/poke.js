@@ -13,13 +13,15 @@
 //   gamepad or a tap on a toy box icon): Terry's Crazy Hook on a rope, hanging from the
 //   pointer while it's held; a sack of chicken feed dropped from there; a cup of Earl Grey
 //   that drops (spilling as it goes); or cornflakes (and golf balls) sprayed the way the
-//   pointer moves while it's held
+//   pointer moves while it's held; the Poop Flute, played wherever the pointer goes for a
+//   few seconds; or the Giraffe Neck, swinging round from where you click
 
 import { WORLD } from '../config.js';
 import { animalAt, KINDS, size } from './animals.js';
 import { eagleAlive } from './eagle.js';
 import { startMouseHook } from './hook.js';
 import { pokeFolk } from './folk.js';
+import { pokeNeck } from './neck.js';
 
 const G = WORLD.groundY;
 const near = (ax, ay, bx, by, r) => {
@@ -117,6 +119,11 @@ function click(w, x, y, k = 1) {
     w.cups.push({ owner: -1, x, y: Math.min(y, G - 6), vx: 0, vy: 0, rot: 0, spin: w.rng.range(-5, 5), life: 6, spill: true });
     w.events.push({ type: 'teaStart', id: -1, x });
   } else if (tool === 'golf') w.pointer.spray = { on: false, ballT: w.rng.range(0.2, 0.6) };
+  else if (tool === 'flute') {
+    // the Poop Flute, played wherever the pointer goes for a while
+    w.pointerFlute = { x, y, t: cfg.fluteTime, noteT: 0, n: 0 };
+    w.events.push({ type: 'fluteStart', id: -1, x, y });
+  } else if (tool === 'neck') pokeNeck(w, x, y);
   else if (tool === 'ear') {
     // a handful of music, floating up from where you click
     w.notes ||= [];

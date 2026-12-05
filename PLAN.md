@@ -33,10 +33,14 @@ as plans change, and tick them off when they ship.
   - [x] Title-screen thoughts for Little Sausage and JLP (and Mr. Dog)
   - [x] Toy: Data's Left Ear, strapped to the plane, catches the nightclub's music; fill it for 5 points (award: All Ears)
   - [x] Toy: Star Wars on VHS turns the plane into a pod racer for 6 seconds: very fast, turns badly (award: Be Kind, Rewind)
+- [x] Two more toys for Animal Mayhem
+  - [x] Poop Flute: a mesmerising tune charms the animals you pass; they turn their bums up at the other plane and blast it with sludge (a river from a giant chicken), which sticks for 10 seconds while the pilot coughs, splutters and is sick (award: Brown Symphony)
+  - [x] Giraffe Neck: swings round out of the cockpit when the other plane comes close and knocks anything a long way, without breaking it (award: Rubberneck)
+- [x] Fix: Sancho (and JLP and Geordie) can be shot anywhere on them, not just in the middle
 
 ## Next
 
-- Computer pilot uses the hook and chicken feed
+- Computer pilot uses the toy box
 - Penguins in the snow
 
 ## Done

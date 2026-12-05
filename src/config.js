@@ -81,7 +81,7 @@ export function classicConfig() {
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
     // The Toy Box: B uses the toy you've picked, and two more buttons cycle through them
-    tools: [],              // which ones are in the game: 'hook', 'feed', 'tea', 'golf', 'ear', 'vhs'
+    tools: [],              // which ones are in the game: 'hook', 'feed', 'flute', 'neck', 'tea', 'golf', 'ear', 'vhs'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
@@ -100,6 +100,25 @@ export function classicConfig() {
     feedSticky: 10,         // seconds a plane hit by feed stays tasty
     feedCling: [4, 8],      // seconds a chicken hangs on to a plane
     feedPull: 6,            // how hard a hanging chicken drags a plane down
+    fluteTime: 5,           // Poop Flute: seconds the pilot plays
+    fluteCooldown: 3,
+    fluteReach: 34,         // an animal this close to the plane as it plays is charmed
+    fluteCharm: 0.5,        // seconds of the tune it takes
+    fluteRest: 12,          // seconds before an animal can be charmed again
+    blastTime: 1.4,         // seconds of sludge (a river from a giant chicken lasts longer)
+    sludgeRate: 70,         // blobs a second (three times that for a river)
+    sludgeSpeed: 170,
+    sludgeGravity: 35,
+    slimeTime: 10,          // seconds sludge stays on a plane
+    slimeFits: [1.2, 2.8],  // seconds between the pilot's coughing fits
+    slimeSwerve: 0.9,       // how hard a fit jerks the plane off its line (1 is full turn)
+    neckLen: 22,            // Giraffe Neck: how far it reaches
+    neckReach: 30,          // the other plane this close swings it out
+    neckSwing: 0.6,         // seconds for one swing round
+    neckCooldown: 1.2,
+    neckHead: 4,            // the size of the head (what it can hit)
+    neckPush: 240,          // how hard it knocks things away
+    neckDecay: 2.4,         // how fast they slow down again (1/s): they go about push / decay
     teaTime: 5,             // Cup of Earl Grey: seconds the pilot sips their tea
     teaBoost: 0.1,          // top speed goes up by this much while they do
     teaWobble: 0.35,        // how much a sipping pilot's controls wander (1 is full turn)
@@ -164,11 +183,11 @@ export function classicConfig() {
   };
 }
 
-/** Animal Mayhem: Classic plus the farmyard, the eagle, the sky and two toys. */
+/** Animal Mayhem: Classic plus the farmyard, the eagle, the sky and four toys. */
 export function mayhemConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    tools: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed', 'flute', 'neck'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
@@ -185,7 +204,7 @@ export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nug
 /** The characters that can be switched on and off in Mr. Dog Fan Club settings. */
 export const CHARACTERS = [['sausage', 'Little Sausage'], ['jayel', 'JLP'], ['geordie', 'Geordie Clubber'], ['sancho', 'Sancho']];
 /** The Toy Box (button B), in the order the toys cycle. */
-export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes'], ['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
+export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['flute', 'Poop Flute'], ['neck', 'Giraffe Neck'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes'], ['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
 
 /**
  * The game modes, in carousel order. Each one is a preset of the numbers above; `cast` is
@@ -223,6 +242,8 @@ export const TUNING_TABS = [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
     ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
+    ['fluteReach', 5, 80, 1], ['sludgeSpeed', 60, 300, 5], ['slimeTime', 1, 30, 0.5], ['slimeSwerve', 0, 2, 0.05],
+    ['neckLen', 8, 50, 1], ['neckReach', 0, 60, 1], ['neckPush', 40, 500, 10], ['neckDecay', 0.5, 8, 0.1],
     ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
     ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
     ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],

@@ -65,7 +65,7 @@ const shot = async (p, name) => { await p.screenshot({ path: out + name + '.jpg'
   await ctx.close();
 }
 
-// 3. Animal Mayhem: dawn, goats on the runway, the cow unimpressed
+// 3. Animal Mayhem: dawn, goats on the runway, the cow unimpressed, and the Giraffe Neck clobbers the other plane
 {
   const [ctx, p] = await game(1);
   await sky(p, 0.265);
@@ -77,12 +77,20 @@ const shot = async (p, name) => { await p.screenshot({ path: out + name + '.jpg'
     put('goat', 40, 'graze'); put('goat', 62, 'graze', { dir: -1 }); put('goat', 268, 'graze', { dir: -1 });
     put('cow', 215, 'chew', { dir: -1 });
   });
-  await p.waitForTimeout(1800);
-  await shot(p, '03-mayhem-dawn-goats-and-cow');
+  await p.waitForTimeout(1500);
+  await stage(p, () => {
+    const w = window.biplanes.world;
+    // a slow swing, so the neck is still well out when the picture is taken
+    w.cfg.neckSwing = 4; w.cfg.neckReach = 0;
+    Object.assign(w.planes[0], { state: 'air', x: 130, y: 105, a: 0.15, vx: 55, vy: -8, engine: true, tool: 'neck', neckCool: 0, neck: { t: 0.5, max: 4, a0: -1.2, dir: 1, hit: [] } });
+    Object.assign(w.planes[1], { state: 'air', x: 154, y: 94, a: Math.PI, vx: -55, vy: 0, engine: true });
+  });
+  await p.waitForTimeout(260);
+  await shot(p, '03-mayhem-dawn-giraffe-neck');
   await ctx.close();
 }
 
-// 4. Animal Mayhem: noon, chicken feed everywhere and some very big chickens
+// 4. Animal Mayhem: noon, a giant chicken charmed by the Poop Flute lets a river go at the other plane
 {
   const [ctx, p] = await game(1);
   await sky(p, 0.5);
@@ -91,13 +99,19 @@ const shot = async (p, name) => { await p.screenshot({ path: out + name + '.jpg'
     w.cfg.eagle = false; w.eagles.length = 0;
     w.animals = w.animals.filter((a) => a.kind !== 'chicken' && a.kind !== 'chick');
     const put = (kind, x, state, extra = {}) => w.animals.push({ id: w.nextAnimalId++, kind, x, y: G, dir: 1, state, t: 100, phase: 1, hop: 0, rot: 0, hp: 1, speed: 16, say: 0, life: 60, size: 1, ...extra });
-    w.patches.push({ id: w.nextAnimalId++, x: 110, food: 4, t: 30 }, { id: w.nextAnimalId++, x: 215, food: 4, t: 30 });
-    put('chicken', 100, 'eat', { size: 4.5 }); put('chicken', 124, 'feed', { dir: -1, size: 1.6, tx: 110 });
-    put('chicken', 205, 'eat', { size: 2.4 }); put('chick', 226, 'walk', { dir: -1 });
-    w.bags.push({ owner: 0, x: 150, y: 80, vx: 10, vy: 20, rot: 0.3, spin: 2 });
+    w.patches.push({ id: w.nextAnimalId++, x: 215, food: 4, t: 30 });
+    put('chicken', 100, 'charmed', { size: 5, t: 0.5, charmBy: 0 }); put('chicken', 205, 'eat', { size: 2.4 }); put('chick', 226, 'walk', { dir: -1 });
+    // hold the planes still where we want them while it happens (engines running)
+    w.cfg.stallSpeed = 0;
+    const pin = () => {
+      Object.assign(w.planes[0], { state: 'air', x: 55, y: 100, a: 0.2, vx: 0, vy: 0, engine: true, strain: 0, tool: 'flute', fluteT: 4, noteT: 1 });
+      Object.assign(w.planes[1], { state: 'air', x: 215, y: 50, a: Math.PI + 0.1, vx: 0, vy: 0, engine: true, strain: 0 });
+    };
+    pin(); setInterval(pin, 16);
   });
-  await p.waitForTimeout(700);
-  await shot(p, '04-mayhem-noon-chicken-feed');
+  await p.waitForFunction(() => window.biplanes.world.planes[1].slimeT > 0, null, { timeout: 20000, polling: 20 });
+  await p.waitForTimeout(500);
+  await shot(p, '04-mayhem-noon-poop-flute-river');
   await ctx.close();
 }
 

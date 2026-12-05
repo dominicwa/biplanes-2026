@@ -834,6 +834,59 @@ export function makeAudio() {
     whoosh(x, 0.8, 0.25, on ? 400 : 4000, on ? 4000 : 400);
   }
 
+  // ---- The Poop Flute and the Giraffe Neck ----
+
+  // the flute's tune: round and round, with a lower voice a third under it and a drone
+  const FLUTE_TUNE = [0, 1, 4, 5, 7, 5, 4, 1, 0, 1, 4, 1, 0, -1, 0, null];
+  function fluteNote(x, n) {
+    const m = FLUTE_TUNE[n % FLUTE_TUNE.length];
+    const t = ac.currentTime, out = panner(x), len = 0.34;
+    const voice = (f, level) => {
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
+      const lfo = ac.createOscillator(); lfo.frequency.value = 5.5; const lg = ac.createGain(); lg.gain.value = f * 0.012;
+      lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+      const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(level, t + 0.06); g.gain.setValueAtTime(level, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.12);
+      const g2 = ac.createGain(); g2.gain.value = 0.12;
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(out);
+      for (const k of [o, o2, lfo]) { k.start(t); k.stop(t + len + 0.15); }
+      // a breath of air through it
+      const b = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6;
+      const bg = ac.createGain(); env(bg, t, level * 0.5, 0.02, len);
+      b.connect(bp); bp.connect(bg); bg.connect(out); b.start(t); b.stop(t + len + 0.05);
+    };
+    if (m != null) { voice(hz(74 + m), 0.09); voice(hz(70 + m), 0.05); }
+    if (n % 4 === 0) voice(hz(50), 0.04); // the drone
+  }
+  /** An animal straining to get its bum up. */
+  function bumsUp(x) {
+    goatVoice(x, { pitch: [110, 170, 240], len: 0.7, quaver: 9, depth: 0.04, formants: [[450, 3, 1], [800, 4, 0.6]], level: 0.12, breath: 0.4 });
+  }
+  /** The sludge coming out: a deep, bubbling roar (a river from a giant chicken). */
+  function sludgeBlast(x, len, river) {
+    const t = ac.currentTime, out = panner(x);
+    const o = ac.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(river ? 48 : 70, t); o.frequency.linearRampToValueAtTime(river ? 40 : 58, t + len);
+    const lfo = ac.createOscillator(); lfo.frequency.value = river ? 13 : 19; const lg = ac.createGain(); lg.gain.value = 0.5;
+    const am = ac.createGain(); am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = river ? 320 : 420;
+    const g = ac.createGain(); const lv = river ? 0.4 : 0.28;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lv, t + 0.05); g.gain.setValueAtTime(lv, t + len - 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(am); am.connect(lp); lp.connect(g); g.connect(out);
+    o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 300; bp.Q.value = 1.5;
+    const ng = ac.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(lv * 0.8, t + 0.05); ng.gain.setValueAtTime(lv * 0.8, t + len - 0.2); ng.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t); n.stop(t + len + 0.05);
+  }
+  /** A pilot being sick over the side. */
+  function sick(x) {
+    goatVoice(x, { pitch: [150, 100, 80], len: 0.45, quaver: 14, depth: 0.06, formants: [[500, 3, 1.2], [900, 4, 0.7]], level: 0.2, breath: 0.5 });
+    const t = ac.currentTime + 0.3, out = panner(x);
+    const n = noise(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8;
+    const g = ac.createGain(); env(g, t, 0.18, 0.05, 0.5);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.6);
+  }
+
   // House music while Geordie's nightclub is open: a kick on every beat, an open hat between, a bass
   let house = null;
   function updateHouse(w) {
@@ -971,6 +1024,15 @@ export function makeAudio() {
       else if (e.type === 'vomit') retch(e.x);
       else if (e.type === 'earNote') earPling(e.x, e.n, e.of);
       else if (e.type === 'earFull') brass([[hz(72), 0, 0.12], [hz(76), 0.13, 0.12], [hz(79), 0.26, 0.12], [hz(84), 0.39, 0.7]], ac.currentTime + 0.03, 0.55);
+      else if (e.type === 'fluteNote') fluteNote(e.x, e.n);
+      else if (e.type === 'bumsUp') bumsUp(e.x);
+      else if (e.type === 'sludgeBlast') sludgeBlast(e.x, e.len, e.river);
+      else if (e.type === 'slimed') squelch(e.x, 0.8);
+      else if (e.type === 'sludgeHit') squelch(e.x, 0.3);
+      else if (e.type === 'splutter') { cough(e.x); setTimeout(() => ac && cough(e.x), 260); }
+      else if (e.type === 'planeSick') sick(e.x);
+      else if (e.type === 'neckOut') whoosh(e.x, 0.5, 0.35, 300, 1600);
+      else if (e.type === 'neckSwat') { if (e.what === 'bullet') tock(e.x, 0.3); else { thump(e.x, 180, 0.5); boing(e.x); } }
       else if (e.type === 'podOn') tape(e.x, true);
       else if (e.type === 'podOff') tape(e.x, false);
       else if (e.type === 'notesPoke') earPling(e.x, 1, 4);
