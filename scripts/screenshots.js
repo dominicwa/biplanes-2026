@@ -64,7 +64,7 @@ async function page(opts) {
     w.animals = w.animals.filter((a) => Math.abs(a.x - 105) > 45);
     const put = (id, kind, x, state, extra) => w.animals.push({ id, kind, x, y: G, dir: -1, state, t: 100, phase: 0, hop: 0, rot: 0, hp: 1, speed: 16, say: 0, life: 60, size: 1, ...extra });
     put(9001, 'goat', 232, 'flag', { red: true });
-    put(9002, 'cow', 270, 'eat', { bump: 14 });
+    put(9002, 'cow', 270, 'eat', {});
     w.craters.push({ id: 9003, x: 95, r: 34, t: 40 });
     w.balls.push({ id: 9004, owner: 0, x: 95, y: G - 0.7, vx: 0, vy: 10, life: 5 });
   });

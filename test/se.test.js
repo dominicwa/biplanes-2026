@@ -623,7 +623,7 @@ test('a thrown cup and saucer slices the other plane in two, and scores', async 
   assert.ok(a && a.won && a.who === 'PLAYER 1' && a.note === 'Sliced 1 Plane to Pieces');
 });
 
-test('Golf in Cornflakes: a spray now and then lets a golf ball go, which bumps an animal on the head', () => {
+test('Golf in Cornflakes: a spray now and then lets a golf ball go, which knocks an animal dizzy', () => {
   const w = createWorld(se(), { seed: 8 });
   fly(w, 60, 60, 60);
   w.planes[0].tool = 'golf';
@@ -639,7 +639,7 @@ test('Golf in Cornflakes: a spray now and then lets a golf ball go, which bumps 
   w.balls.push({ id: 1, owner: 0, x: 246, y: WORLD.groundY - 6, vx: 60, vy: 0, life: 5, rolling: false });
   stepWorld(w, [idle, idle], TICK);
   assert.ok(w.events.some((e) => e.type === 'bonk' && e.id === g.id));
-  assert.ok(g.bump > 10);
+  assert.ok(g.dizzy > 3);
   assert.equal(g.state, 'dazed');
 });
 

@@ -1,7 +1,7 @@
 // Golf in Cornflakes (2026 Special Edition toolbox). A press of B sprays cornflakes out of
 // the front of the plane (the flakes themselves are only for looks: the renderer makes them
 // from p.flakeT), and every so often a golf ball flies out with them. A ball does a little
-// damage to a plane, and gives an animal a huge bump on the head for a while.
+// damage to a plane, and knocks an animal dizzy for a while.
 //
 // A ball that ends up in a crater the eagle made starts the putting green: a flag pops up
 // with a hole beside the crater, the grass turns to a green, spectators walk on, and Mr. Dog
@@ -100,16 +100,16 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
   }
   w.balls = w.balls.filter((b) => !b.gone && b.life > 0);
 
-  for (const a of w.animals) if (a.bump > 0) a.bump = Math.max(0, a.bump - dt);
+  for (const a of w.animals) if (a.dizzy > 0) a.dizzy = Math.max(0, a.dizzy - dt);
   if (w.green) stepGreen(w, dt, score);
 }
 
-/** A golf ball on the head: a huge bump that stays a while, and a moment seeing stars. */
+/** A golf ball on the head: it stops, sways, and sees stars for a while. */
 export function bonk(w, a, by = -1) {
-  a.bump = w.cfg.bumpTime;
+  a.dizzy = w.cfg.dizzyTime;
   const [x, y] = centre(a);
   w.events.push({ type: 'bonk', kind: a.kind, id: a.id, by, x, y: y - KINDS[a.kind].r });
-  if (a.state !== 'mad') { a.state = 'dazed'; a.t = 1.4; a.hop = 0; a.rot = 0; a.vx = 0; }
+  if (a.state !== 'mad') { a.state = 'dazed'; a.t = w.cfg.dizzyTime; a.hop = 0; a.rot = 0; a.vx = 0; }
 }
 
 /** Is (x, y) under the dome over the putting green? */

@@ -116,7 +116,7 @@ export function classicConfig() {
     golfSpeed: 120,
     golfGravity: 45,
     golfDamage: 0.34,       // a ball does about a third of a bullet's damage
-    bumpTime: 14,           // seconds an animal keeps the bump on its head
+    dizzyTime: 3.5,         // seconds an animal hit by a golf ball stays dizzy
     craterLife: 45,         // seconds an eagle's crater stays
     domeR: 38,              // the dome over the putting green
     golfPoints: 5,          // for the ball Mr. Dog putts

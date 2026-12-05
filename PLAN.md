@@ -17,7 +17,7 @@ as plans change, and tick them off when they ship.
   - [x] Achievement: Slice of Cup and Saucer (Sliced # Planes to Pieces)
 - [x] Toolbox: Golf in Cornflakes
   - [x] Sprays hundreds of little yellow cornflakes forwards, curving down a little and jostling
-  - [x] Now and then a golf ball flies out too: little damage, but an animal it hits gets a huge bump for a while
+  - [x] Now and then a golf ball flies out too: little damage, but an animal it hits goes dizzy for a while
   - [x] A golf ball in an eagle's crater: a flag and a hole pop up on a putting green, spectators wander on, Mr. Dog (a golfer with a dog's face, a black suit and sunglasses) flies in from the sky, pushes everything out of his way, lands and putts, the crowd claps and they all walk off. 5 points
   - [x] An almost invisible dome keeps everyone out while that goes on
 

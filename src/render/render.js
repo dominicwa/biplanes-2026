@@ -613,6 +613,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.save();
     ctx.translate(a.x + (mad ? (Math.random() - 0.5) * 0.4 : 0), a.y - (a.hop || 0));
     if (rear) { ctx.translate(0, -r * Math.abs(Math.sin(rear)) * 0.6); ctx.rotate(rear); }
+    else if (a.dizzy > 0 && !flying) ctx.rotate(Math.sin(performance.now() / 160) * 0.12 * Math.min(1, a.dizzy)); // swaying, dizzy
     else if (flying || a.rot) { ctx.translate(0, -cy); ctx.rotate(a.rot || 0); ctx.translate(0, cy); }
     const s = (a.kind === 'goat' ? 1.2 : 1) * sz;
     ctx.scale(dir * s, s);
@@ -634,7 +635,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       drawCow(ctx, { phase: flying || a.state === 'flee' || mad ? a.phase += 0.5 : a.phase, mode, soot, red, wide: a.state === 'flee' || mad });
     }
     ctx.restore();
-    if (a.state === 'dazed') {
+    if (a.state === 'dazed' || a.dizzy > 0) {
       // seeing stars
       const t = performance.now() / 300;
       ctx.fillStyle = '#ffd166';
@@ -642,15 +643,6 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         const ang = t + (i * Math.PI * 2) / 3;
         ctx.beginPath(); ctx.arc(a.x + Math.cos(ang) * 3, a.y - cy * 2 - 2 + Math.sin(ang) * 0.8, 0.5, 0, Math.PI * 2); ctx.fill();
       }
-    }
-    if (a.bump > 0 && !soot) {
-      // a huge bump on the head from a golf ball, going down as it heals
-      const hx = a.x + dir * r * (a.kind === 'cow' ? 0.95 : a.kind === 'goat' ? 0.75 : 0.55);
-      const hy = a.y - (a.hop || 0) - cy * (a.kind === 'chick' ? 1.5 : a.kind === 'cow' ? 1.3 : a.kind === 'goat' ? 1.45 : 1.6);
-      const k = Math.min(1, a.bump / 3) * (0.35 + 0.12 * r);
-      ctx.fillStyle = red ? '#e06a5a' : '#f2a0a0'; ctx.strokeStyle = 'rgba(120,40,40,0.5)'; ctx.lineWidth = 0.15;
-      ctx.beginPath(); ctx.ellipse(hx, hy - 1.6 * k, 1.6 * k + 0.4, 1.9 * k + 0.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(hx - 0.5 * k, hy - 2.4 * k, 0.4 * k + 0.1, 0.5 * k + 0.1, -0.4, 0, Math.PI * 2); ctx.fill();
     }
     if (a.state === 'stare') {
       // it stops, and turns to look at you
