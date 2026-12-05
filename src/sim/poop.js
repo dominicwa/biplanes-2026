@@ -7,6 +7,7 @@
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS } from './plane.js';
 import { KINDS, size, centre } from './animals.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 // only animals going about their business: not on a hook, in the air or on a plane
@@ -33,7 +34,7 @@ export function poopSize(a, gap, margin) {
 const gapTo = (p, a) => {
   const [ax, ay] = centre(a);
   let dx = Math.abs(p.x - ax); dx = Math.min(dx, WORLD.w - dx);
-  return Math.hypot(dx, p.y - ay) - (PLANE_RADIUS - 1) - KINDS[a.kind].r * size(a);
+  return M.hypot(dx, p.y - ay) - (PLANE_RADIUS - 1) - KINDS[a.kind].r * size(a);
 };
 
 export function stepPoops(w, dt) {

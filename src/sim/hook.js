@@ -10,6 +10,7 @@
 import { WORLD } from '../config.js';
 import { animalAt, KINDS, size } from './animals.js';
 import { eagleAlive } from './eagle.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const NODES = 10;
@@ -56,7 +57,7 @@ function stepRope(w, k, p, dt, pinEnd) {
   for (let it = 0; it < 8; it++) {
     for (let i = 0; i < end; i++) {
       const a = pts[i], b = pts[i + 1];
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      const dx = b.x - a.x, dy = b.y - a.y, d = M.hypot(dx, dy);
       if (d <= seg || d === 0) continue;
       const wa = inv(i), wb = inv(i + 1), sum = wa + wb;
       if (!sum) continue;
@@ -107,12 +108,12 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     const q = k.carry && k.carry.type === 'plane' ? w.planes[k.carry.id] : null;
     if (q) {
       // hooked plane: the hook rides on it, and it's dragged along behind us
-      const dx = wrapDx(p.x, q.x), dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+      const dx = wrapDx(p.x, q.x), dy = q.y - p.y, d = M.hypot(dx, dy) || 1;
       const pull = cfg.hookPull * dt;
       q.vx += (p.vx - q.vx) * pull; q.vy += (p.vy - q.vy) * pull;
       if (d > k.len) { q.vx -= dx / d * (d - k.len) * 6 * dt; q.vy -= dy / d * (d - k.len) * 6 * dt; }
       // yanked round to face where it's being dragged, and the engine strains
-      if (Math.hypot(q.vx, q.vy) > 5) q.a = Math.atan2(-q.vy, q.vx);
+      if (M.hypot(q.vx, q.vy) > 5) q.a = M.atan2(-q.vy, q.vx);
       q.strain += dt * 1.2;
       q.lastHitBy = p.id; q.lastHitT = w.t;
       stepRope(w, k, p, dt, [p.x + dx, q.y, q.vx, q.vy]);
@@ -151,7 +152,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
       const a = w.animals.find((b) => b.id === k.carry.id && b.state === 'hooked');
       if (!a) { k.carry = null; continue; }
       a.x = k.x; a.y = k.y + KINDS[a.kind].cy * size(a) * 1.6;
-      a.rot = Math.atan2(k.vx - p.vx, 30) * 0.8;
+      a.rot = M.atan2(k.vx - p.vx, 30) * 0.8;
       k.carry.t -= dt;
       if (k.carry.t <= 0) fling(w, k);
       continue;
@@ -160,7 +161,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     // snag a plane
     for (const o of w.planes) {
       if (o.id === p.id || o.state !== 'air') continue;
-      if (Math.hypot(wrapDx(k.x, o.x), o.y - k.y) < 6) {
+      if (M.hypot(wrapDx(k.x, o.x), o.y - k.y) < 6) {
         k.carry = { type: 'plane', id: o.id, t: cfg.hookHold };
         o.lastHitBy = p.id; o.lastHitT = w.t;
         w.events.push({ type: 'hookCatch', id: p.id, target: o.id, x: o.x, y: o.y });
@@ -169,7 +170,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     }
     if (k.carry) continue;
     // or the eagle, which is a mistake
-    const e = w.eagles.find((b) => eagleAlive(b) && b.state !== 'dive' && Math.hypot(wrapDx(k.x, b.x), b.y - k.y) < 8);
+    const e = w.eagles.find((b) => eagleAlive(b) && b.state !== 'dive' && M.hypot(wrapDx(k.x, b.x), b.y - k.y) < 8);
     if (e) {
       const dx = wrapDx(e.x, p.x), dy = p.y - e.y;
       // whirl round the way we were already going
@@ -220,7 +221,7 @@ export function stepMouseHook(w, dt) {
     // the plane dangles from the hook and swings about with the pointer
     const tx = anchor.x, ty = anchor.y + k.len;
     q.vx += ((tx - q.x) * 10 - q.vx * 2.5) * dt; q.vy += ((ty - q.y) * 10 - q.vy * 2.5) * dt;
-    if (Math.hypot(q.vx, q.vy) > 5) q.a = Math.atan2(-q.vy, q.vx);
+    if (M.hypot(q.vx, q.vy) > 5) q.a = M.atan2(-q.vy, q.vx);
     q.lastHitBy = -1;
     stepRope(w, k, anchor, dt, [anchor.x + wrapDx(anchor.x, q.x), q.y, q.vx, q.vy]);
     return;
@@ -230,10 +231,10 @@ export function stepMouseHook(w, dt) {
   if (k.carry) {
     if (!a) { k.carry = null; return; }
     a.x = k.x; a.y = k.y + KINDS[a.kind].cy * size(a) * 1.6;
-    a.rot = Math.atan2(k.vx - anchor.vx, 30) * 0.8;
+    a.rot = M.atan2(k.vx - anchor.vx, 30) * 0.8;
     return;
   }
-  const o = w.planes.find((p) => p.state === 'air' && Math.hypot(wrapDx(k.x, p.x), p.y - k.y) < 6);
+  const o = w.planes.find((p) => p.state === 'air' && M.hypot(wrapDx(k.x, p.x), p.y - k.y) < 6);
   if (o) {
     k.carry = { type: 'plane', id: o.id };
     w.events.push({ type: 'hookCatch', id: -1, target: o.id, x: o.x, y: o.y });
@@ -251,7 +252,7 @@ export function stepMouseHook(w, dt) {
 /** Barbara's head, lying about after the lightning found her: the hook can scoop it up. */
 function grabHead(w, k, by) {
   const hd = w.singer && w.singer.head;
-  if (!hd || hd.held || Math.hypot(wrapDx(k.x, hd.x), hd.y - k.y) > 3.5) return false;
+  if (!hd || hd.held || M.hypot(wrapDx(k.x, hd.x), hd.y - k.y) > 3.5) return false;
   hd.held = true;
   k.carry = { type: 'head' };
   w.events.push({ type: 'headHooked', by, x: hd.x, y: hd.y });
@@ -262,7 +263,7 @@ function carryHead(w, k, from) {
   const hd = w.singer && w.singer.head;
   if (!hd) return false;
   hd.x = k.x; hd.y = k.y + 2.2; hd.vx = k.vx; hd.vy = k.vy;
-  hd.rot = Math.atan2(k.vx - from.vx, 30);
+  hd.rot = M.atan2(k.vx - from.vx, 30);
   return true;
 }
 
@@ -279,7 +280,7 @@ function whirl(w, k, p, e, dt) {
   const { cfg } = w;
   const ex = p.x - wrapDx(e.x, p.x);
   let dx = p.x - ex, dy = p.y - e.y;
-  const d = Math.hypot(dx, dy) || 1, r = Math.max(16, k.len);
+  const d = M.hypot(dx, dy) || 1, r = Math.max(16, k.len);
   dx /= d; dy /= d;
   if (d > r) {
     p.x = ex + dx * r; p.y = e.y + dy * r;
@@ -289,7 +290,7 @@ function whirl(w, k, p, e, dt) {
   const tx = -dy * k.carry.sense, ty = dx * k.carry.sense;
   const tv = p.vx * tx + p.vy * ty, f = Math.min(1, 5 * dt);
   p.vx += tx * (cfg.hookEagleSpin - tv) * f; p.vy += ty * (cfg.hookEagleSpin - tv) * f;
-  p.a = Math.atan2(-p.vy, p.vx);
+  p.a = M.atan2(-p.vy, p.vx);
   p.strain += dt * 1.5;
   if (cfg.wrap) p.x = wrapX(p.x);
 }

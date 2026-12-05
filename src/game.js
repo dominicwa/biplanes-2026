@@ -14,6 +14,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
+import { makeNet, makePlayback, errorText } from './net/client.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -65,7 +66,10 @@ export function start(container, opts = {}) {
   applySettings();
 
   // screen: 'menu' (title, with the computer playing behind it), 'play', 'paused' or 'over'
+  // mode: '1p', '2p', 'demo' (No Players, and behind the title) or 'online'
   let world, slots, pilots, mode = 'demo', screen = 'menu';
+  /** both sets of keys and the first gamepad fly the one plane */
+  const solo = () => mode === '1p' || mode === 'online';
   const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
 
   function newMatch(m) {
@@ -93,7 +97,7 @@ export function start(container, opts = {}) {
 
   function padFor(slot) {
     const pads = listPads();
-    if (mode === '1p') return pads[0] || null;
+    if (solo()) return pads[0] || null;
     return pads[slot] || null;
   }
 
@@ -102,7 +106,7 @@ export function start(container, opts = {}) {
     const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
     const ks2 = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
     keyboard.read(slot, dt, ks);
-    if (mode === '1p') { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; ks.alt ||= ks2.alt; ks.cycle ||= ks2.cycle; }
+    if (solo()) { keyboard.read(1, dt, ks2); ks.turn ||= ks2.turn; ks.throttleDelta ||= ks2.throttleDelta; ks.fire ||= ks2.fire; ks.alt ||= ks2.alt; ks.cycle ||= ks2.cycle; }
     const pad = readPad(padFor(slot));
     const t = slot === 0 ? touch.state : null;
 
@@ -125,13 +129,80 @@ export function start(container, opts = {}) {
   }
 
   function togglePause() {
-    if (screen === 'play') { screen = 'paused'; menu.show('pause'); audio.silence(); }
+    // online, the game can't stop: the menu just opens over it
+    if (screen === 'play') { screen = 'paused'; if (mode === 'online') menu.show('netpause'); else { menu.show('pause'); audio.silence(); } }
     else if (screen === 'paused') resume();
   }
   function resume() { screen = 'play'; menu.hide(); audio.unlock(); humans.forEach((hu) => { hu.held = true; }); }
 
+  // Online: the connection, what we're waiting for, and the match being played back
+  let lobby = { kind: 'connect' }, netStatus = '', online = null;
+  const net = makeNet({ onMessage: onNet });
+  const other = () => (online ? online.pb.names[1 - online.pb.me] : 'Your opponent');
+  function onNet(m) {
+    if (m.t === 'welcome') { netStatus = m.online > 1 ? `${m.online - 1} other pilot${m.online === 2 ? '' : 's'} online` : 'Connected'; if (menu.screen === 'online') menu.status(netStatus); }
+    else if (m.t === 'wait') { lobby = m; if (screen === 'menu') menu.show('lobby'); }
+    else if (m.t === 'idle') { if (screen === 'menu' && menu.screen === 'lobby') menu.show('online'); }
+    else if (m.t === 'start') startOnline(m);
+    else if (m.t === 'f') online?.pb.feed(m);
+    else if (m.t === 'snap') online?.pb.snap(m);
+    else if (m.t === 'over') { if (online) online.result = m; }
+    else if (m.t === 'again') menu.status(`${other()} wants a rematch!`);
+    else if (m.t === 'gone') {
+      // the other pilot left: a walkover
+      if (online && !online.pb.world.over) { const w = online.pb.world; w.over = true; w.winner = online.pb.me; w.events = [{ type: 'win', id: w.winner }]; }
+      if (online) { online.gone = true; online.note = `${other()} left the match.`; }
+      menu.status(`${other()} left the match.`);
+    } else if (m.t === 'error' || m.t === 'closed') {
+      netStatus = errorText(m);
+      if (online && m.t === 'closed') {
+        online.gone = true; online.note = netStatus;
+        if (screen !== 'over' && screen !== 'menu') { endGame(online.pb.world); }
+        menu.status(netStatus);
+      } else if (screen === 'menu') {
+        if (menu.screen === 'lobby') menu.show('online');
+        menu.status(netStatus);
+      }
+    }
+  }
+  function startOnline(m) {
+    audio.unlock();
+    mode = 'online';
+    const pb = makePlayback(m, net);
+    online = { pb, result: null, gone: false };
+    world = pb.world;
+    slots = pb.me === 0 ? ['h0', 'net'] : ['net', 'h0'];
+    pilots = [null, null];
+    humans.forEach((hu) => { hu.throttle = 0; hu.held = true; });
+    touch.setThrottle(0);
+    net.resetInput();
+    audio.silence();
+    finale.stop();
+    menu.lock(false);
+    screen = 'play';
+    menu.hide();
+  }
+  function onlineAction(what, arg) {
+    const id = modeById(settings.mode).id;
+    if (what === 'quick') { lobby = { kind: 'quick', mode: id }; menu.show('lobby'); net.quick(id); }
+    else if (what === 'host') { lobby = { kind: 'connect' }; menu.show('lobby'); net.host(id, settings.onlineTarget || 10); }
+    else if (what === 'join') { menu.status('Joining...'); net.join(arg); }
+    else if (what === 'cancel') { net.cancel(); menu.show('online'); }
+    else if (what === 'again') { if (online?.gone) menu.status(`${other()} has gone.`); else { net.again(); menu.status(`Waiting for ${other()}...`); } }
+    else if (what === 'leave') { net.leave(); quitToTitle(); }
+  }
+  function quitToTitle() {
+    if (mode === 'online') { net.leave(); online = null; }
+    screen = 'menu'; titleMatch(); menu.show('main');
+  }
+
   const menu = makeMenu(root, {
     settings,
+    net,
+    online: () => mode === 'online',
+    lobby: () => lobby,
+    netStatus: () => netStatus,
+    onOnline: onlineAction,
     onStart(m) {
       audio.unlock();
       newMatch(m);
@@ -143,7 +214,7 @@ export function start(container, opts = {}) {
       }
     },
     onResume: resume,
-    onQuit() { screen = 'menu'; titleMatch(); menu.show('main'); },
+    onQuit: quitToTitle,
     onEndGame() { if (world) { endGame(world); screen = 'play'; menu.hide(); } },
     onPlayAgain() { const m = mode; newMatch(m); screen = 'play'; menu.hide(); audio.unlock(); },
     onMascotSplat(kind) { audio.onEvents([{ type: 'mascotSplat', kind, x: WORLD.w / 2 }]); },
@@ -174,12 +245,14 @@ export function start(container, opts = {}) {
     screen = 'over';
     audio.silence(); audio.unlock();
     finale.start(world, {
-      awards: !!modeById(settings.mode).cast,
+      awards: !!modeById(online ? online.pb.mode : settings.mode).cast,
+      names: online && mode === 'online' ? online.pb.names : null,
       // the top of the Play Again buttons, so the scoreboard fits above them
       floor: () => { const b = root.querySelector('.bp-menu[data-screen=over]'); return b ? b.getBoundingClientRect().top - root.getBoundingClientRect().top : null; },
     });
     menu.show('over');
     menu.lock(true);
+    if (online?.note) menu.status(online.note);
   }
 
   // No Players: the mouse or a finger can poke at things (the world does what a poke means).
@@ -220,13 +293,14 @@ export function start(container, opts = {}) {
   window.addEventListener('touchend', onTouchEnd);
   window.addEventListener('touchcancel', onTouchEnd);
   const onKey = (e) => {
+    if (e.target?.type === 'text') return;
     if (e.code === 'Backquote') { dev.toggle(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (screen === 'play' || (screen === 'paused' && menu.screen === 'pause')) { e.preventDefault(); togglePause(); }
+      if (screen === 'play' || (screen === 'paused' && (menu.screen === 'pause' || menu.screen === 'netpause'))) { e.preventDefault(); togglePause(); }
     }
   };
   window.addEventListener('keydown', onKey);
-  const onVis = () => { if (document.hidden && screen === 'play') togglePause(); };
+  const onVis = () => { if (document.hidden && screen === 'play' && mode !== 'online') togglePause(); };
   document.addEventListener('visibilitychange', onVis);
   const ro = new ResizeObserver(() => renderer.resize());
   ro.observe(canvas);
@@ -252,15 +326,18 @@ export function start(container, opts = {}) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now; frameT += dt;
-    const running = screen === 'play' || screen === 'menu';
+    const live = mode === 'online' && (screen === 'play' || screen === 'paused');
+    const running = !live && (screen === 'play' || screen === 'menu');
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    touch.tool(world.planes[0].tool, cfg.tools.length);
-    // the mode's name at the top of the game, on every screen but the title
-    const tag = screen === 'menu' && menu.screen === 'main' ? null : modeById(settings.mode);
+    const mine = online && mode === 'online' ? online.pb.me : 0;
+    touch.tool(world.planes[mine].tool, world.cfg.tools.length);
+    // the mode's name at the top of the game, on every screen but the title (online, who's playing)
+    const tag = screen === 'menu' && menu.screen === 'main' ? null : modeById(mode === 'online' ? online.pb.mode : settings.mode);
     modeTag.classList.toggle('hidden', !tag);
-    if (tag && modeTag.textContent !== tag.name) { modeTag.textContent = tag.name; modeTag.dataset.mode = tag.id; }
+    const label = tag && (mode === 'online' ? `${tag.name} · ${online.pb.names[0]} vs ${online.pb.names[1]}` : tag.name);
+    if (tag && modeTag.textContent !== label) { modeTag.textContent = label; modeTag.dataset.mode = tag.id; }
     if (tag) {
       // where the game is on the page (it's letterboxed), for the tag and the menus under it
       const [gx, gy] = renderer.toScreen(0, 0), [gx2] = renderer.toScreen(WORLD.w, 0);
@@ -277,6 +354,22 @@ export function start(container, opts = {}) {
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (screen === 'play' && mode === 'demo') demoTools(dt);
+    if (live) {
+      // online: send our controls (none while the menu's open), then play the server's stream
+      const p = world.planes[mine];
+      const inp = humanInput(0, p, dt);
+      net.input(screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 });
+      online.pb.step(dt, (w) => {
+        world = w;
+        if (!w.events.length) return;
+        renderer.onEvents(w.events);
+        audio.onEvents(w.events);
+        for (const e of w.events) if ((e.type === 'hit' || e.type === 'crash') && e.id === mine) rumble(padFor(0), e.type === 'crash' ? 1 : 0.5, e.type === 'crash' ? 350 : 150);
+      });
+      world = online.pb.world;
+      renderer.stepFx(world, dt);
+      if (world.over) gameOver();
+    }
     if (running) {
       acc += dt;
       while (acc >= TICK) {
@@ -306,7 +399,7 @@ export function start(container, opts = {}) {
       renderer.stepFx(world, dt);
       if (finale.step(dt)) menu.lock(false);
     }
-    if (screen === 'play') audio.update(world, dt);
+    if (screen === 'play' || live) audio.update(world, dt);
     renderer.draw(world, frameT);
     finale.draw();
     dev.update();
@@ -316,7 +409,7 @@ export function start(container, opts = {}) {
   return {
     stop() {
       cancelAnimationFrame(raf);
-      keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect();
+      keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect(); net.close();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -327,6 +420,8 @@ export function start(container, opts = {}) {
       root.remove();
     },
     get world() { return world; },
+    /** Online: which plane is ours, how far behind the server we play (ticks) and how often we drifted. */
+    get online() { return online && { me: online.pb.me, lag: online.pb.lag, drifts: online.pb.drifts, rtt: net.rtt }; },
     cfg,
     audio,
     renderer,

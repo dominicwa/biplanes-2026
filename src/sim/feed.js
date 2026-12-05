@@ -6,6 +6,7 @@
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS, inHut } from './plane.js';
 import { henFromHut } from './animals.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -34,7 +35,7 @@ export function stepFeed(w, dt, pressedAlt) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt;
     if (cfg.wrap) b.x = ((b.x % WORLD.w) + WORLD.w) % WORLD.w;
     // on the other plane: covered in feed
-    const q = w.planes.find((o) => o.id !== b.owner && o.state === 'air' && Math.hypot(wrapDx(b.x, o.x), o.y - b.y) < PLANE_RADIUS + 2.5);
+    const q = w.planes.find((o) => o.id !== b.owner && o.state === 'air' && M.hypot(wrapDx(b.x, o.x), o.y - b.y) < PLANE_RADIUS + 2.5);
     if (q) {
       b.gone = true;
       q.feedT = cfg.feedSticky;

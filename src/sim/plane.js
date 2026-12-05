@@ -2,6 +2,7 @@
 // Coordinates: x right, y down. Heading `a` in radians: 0 = right, π/2 = up.
 
 import { WORLD } from '../config.js';
+import * as M from './dmath.js';
 
 export const DEG = Math.PI / 180;
 export const TAU = Math.PI * 2;
@@ -17,7 +18,7 @@ export const angleDiff = (a, b) => {
   return d > Math.PI ? d - TAU : d;
 };
 /** Nose-up angle in degrees, -90..90, whichever way the plane faces. */
-export const pitchOf = (a) => Math.asin(Math.max(-1, Math.min(1, Math.sin(a)))) / DEG;
+export const pitchOf = (a) => M.asin(Math.max(-1, Math.min(1, M.sin(a)))) / DEG;
 
 export function makePlane(id, spawn) {
   const p = {
@@ -73,7 +74,7 @@ export function stepPlane(p, inp, cfg, dt, ev) {
 
   if (p.state === 'falling') {
     p.vy += cfg.gravity * dt;
-    const sp = Math.hypot(p.vx, p.vy);
+    const sp = M.hypot(p.vx, p.vy);
     p.vx -= p.vx * cfg.drag * sp * dt;
     p.vy -= p.vy * cfg.drag * sp * dt;
     p.a = wrapAngle(p.a + p.spin * dt);
@@ -102,17 +103,17 @@ export function stepPlane(p, inp, cfg, dt, ev) {
     if (inHut(p.x, p.y, 3)) return crash(p, 'hut', ev);
     if (rel > 0.01 && v >= cfg.stallSpeed) {
       p.state = 'air';
-      p.vx = Math.cos(p.a) * v; p.vy = -Math.sin(p.a) * v;
+      p.vx = M.cos(p.a) * v; p.vy = -M.sin(p.a) * v;
       ev.push({ type: 'takeoff', id: p.id });
     }
     return;
   }
 
   // in the air
-  let sp = Math.hypot(p.vx, p.vy);
+  let sp = M.hypot(p.vx, p.vy);
   const flying = p.engine && sp > cfg.stallSpeed;
   turn(p, inp.turn, cfg, dt, (flying ? cfg.turnRate : cfg.stallTurnRate) * (p.turnK || 1));
-  const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+  const hx = M.cos(p.a), hy = -M.sin(p.a);
 
   if (p.engine) { p.vx += hx * cfg.thrust * (p.thrustK || 1) * (p.podK || 1) * p.throttle * dt; p.vy += hy * cfg.thrust * (p.thrustK || 1) * (p.podK || 1) * p.throttle * dt; }
   // gravity: the part along the nose always acts (climbs slow you, dives speed you up);
@@ -127,17 +128,17 @@ export function stepPlane(p, inp, cfg, dt, ev) {
   const lift = grip * (align > 0 ? align * align : 0);
   p.vx += (gx + (0 - gx) * (1 - lift)) * dt;
   p.vy += (gy + (cfg.gravity - gy) * (1 - lift)) * dt;
-  sp = Math.hypot(p.vx, p.vy);
+  sp = M.hypot(p.vx, p.vy);
   p.vx -= p.vx * cfg.drag * sp * dt;
   p.vy -= p.vy * cfg.drag * sp * dt;
-  sp = Math.hypot(p.vx, p.vy);
+  sp = M.hypot(p.vx, p.vy);
 
   // wings: swing the velocity towards the nose, keeping its size
   const along = p.vx * hx + p.vy * hy;
   if (grip > 0 && along > 0 && sp > 0) {
-    const k = 1 - Math.exp(-cfg.grip * grip * Math.min(1, 0.2 + along / sp) * dt);
+    const k = 1 - M.exp(-cfg.grip * grip * Math.min(1, 0.2 + along / sp) * dt);
     let nx = p.vx + (hx * sp - p.vx) * k, ny = p.vy + (hy * sp - p.vy) * k;
-    const n = Math.hypot(nx, ny) || 1;
+    const n = M.hypot(nx, ny) || 1;
     p.vx = nx / n * sp; p.vy = ny / n * sp;
   }
 
