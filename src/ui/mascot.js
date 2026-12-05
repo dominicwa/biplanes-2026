@@ -29,6 +29,8 @@ const KINDS = {
   eagle: { speed: 4, half: 4, tall: 14 },
   dog: { speed: 0, half: 3, tall: 15 },
 };
+// Mr. Dog is drawn bigger than the game's scale, to stand up to the animals on the box
+const DOG_SIZE = 1.6;
 const DOG_THOUGHTS = [
   'Cornflakes. Golf. Sunglasses. In that order.',
   "Don't ask about the eagle's crater.",
@@ -72,6 +74,7 @@ export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {
 
   /** Mr. Dog's visit, one state after another. */
   function stepDog(dt, top, left, width, unit, bottom) {
+    unit *= DOG_SIZE;
     a.t -= dt;
     a.phase += dt;
     const W = canvas.clientWidth;
@@ -244,6 +247,7 @@ export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {
   }
 
   function drawDog(top, left, width, unit) {
+    unit *= DOG_SIZE;
     let x = left + a.x * width, y = top;
     const H = canvas.clientHeight;
     let rot = 0, mode = 'stand', swing = 0;
