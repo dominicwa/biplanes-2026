@@ -36,6 +36,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-btn-sub { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.6; margin-top: 1px; }
 .bp-h3 { text-align: center; margin: 6px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #f2c14e; }
 .bp-rules { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 5px; }
+.bp-rules-h { list-style: none; margin: 8px 0 0 -18px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(246,239,220,0.75); }
+.bp-rules-h:first-child { margin-top: 0; }
 .bp-rules ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 .bp-menu[data-screen=howto] { width: min(640px, 100%); }
 /* the rules scroll on their own, so the controls and Back always show */
