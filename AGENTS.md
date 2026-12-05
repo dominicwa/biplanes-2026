@@ -72,6 +72,7 @@ npm test             # simulation and computer pilot tests
 npm run build        # dist/index.html
 npm run smoke        # build, play headless in Chromium, screenshots in shots/ (needs playwright)
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
+npm run gallery      # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip          # dist/biplanes-2026-v<version>.zip
 npm run icons        # redraw icons/ from the plane art (needs playwright)
 ```
@@ -88,6 +89,7 @@ Every push to `main` runs the tests and publishes `dist/` to GitHub Pages
 1. Check `version` in `package.json` and `VERSION` in `src/version.js` (bumped when the version's work began; a test checks they match).
 2. Run `npm test` and `npm run smoke`.
 3. Refresh the screenshots: `npm run screenshots`, then check them and commit `docs/screenshots/`.
+   Take the release's gallery too (`npm run gallery`) and commit `docs/gallery/v<version>/`, for the owner to pick README pictures from.
 4. Update `README.md`, `PLAN.md` (tick off what shipped) and these notes for anything that changed.
 5. **Ask the owner to review `README.md` specifically** before merging, since they edit it themselves.
 6. Merge. The workflow deploys to Pages and publishes the release zip.

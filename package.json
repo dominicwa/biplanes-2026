@@ -10,6 +10,7 @@
     "test": "node --test test/*.test.js",
     "smoke": "npm run build && node scripts/smoke.js",
     "screenshots": "npm run build && node scripts/screenshots.js",
+    "gallery": "npm run build && node scripts/gallery.js",
     "zip": "npm run build && node scripts/zip.js",
     "icons": "node scripts/icons.js",
     "barbara": "node scripts/barbara.js"
