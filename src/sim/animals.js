@@ -1,14 +1,17 @@
-// Ground animals (2026 Special Edition): goats, barn chickens and their chicks, and the cow.
+// Ground animals (Animal Mayhem): goats, barn chickens and their chicks, and the cow.
 // Goats and the cow wander in from the edges of the field, graze on the runways and wander
 // off again. Chickens come out of the hangar, peck about and go back in. Any of them can be
 // shot, run into, hooked and flung, or burnt to soot.
-// Chicken feed (a secondary weapon) brings the chickens running: they gobble it and grow,
+// Chicken feed (a toy from the toy box) brings the chickens running: they gobble it and grow,
 // up to ten times their size, fight over it, and the biggest eats the rest. Feed on a plane
 // makes them fly up and cling on to it.
 // Part of the deterministic simulation: every random choice comes from the world's rng.
 
 import { WORLD } from '../config.js';
 import { HUT } from './plane.js';
+import { stepMad } from './tea.js';
+import { FLUTED } from './flute.js';
+import { FOLK_KINDS, UNTOUCHABLE, folkBase, spawnFolk, stepFolk, knock, stepTunnels } from './folk.js';
 
 /** Where goats and cows like to graze: the two runways, either side of the hangar. */
 export const RUNWAYS = [[16, 124], [196, 304]];
@@ -22,6 +25,8 @@ export const KINDS = {
   cow: { r: 8, cy: 8, deadly: true, points: 1 },
   chicken: { r: 2.6, cy: 2.6, deadly: false, points: 0 },
   chick: { r: 1.5, cy: 1.4, deadly: false, points: 0 },
+  // and the characters of Mr. Dog Fan Club (folk.js)
+  ...FOLK_KINDS,
 };
 
 const G = WORLD.groundY;
@@ -42,9 +47,12 @@ export const pointsFor = (a) => KINDS[a.kind].points || (size(a) >= 4 ? 1 : 0);
 /** The live animal whose middle is within r (+ its own radius) of (x, y), if any. */
 export function animalAt(w, x, y, r, test = () => true) {
   return w.animals.find((a) => {
-    if (!alive(a) || !test(a)) return false;
+    if (!alive(a) || UNTOUCHABLE.has(a.state) || !test(a)) return false;
     const [ax, ay] = centre(a);
-    return Math.hypot(ax - x, ay - y) < r + KINDS[a.kind].r * size(a);
+    const k = KINDS[a.kind], half = (k.half || 0) * size(a);
+    // the nearest point of its body (a person is a tall capsule, an animal a round blob)
+    const dy = Math.max(0, Math.abs(ay - y) - half);
+    return Math.hypot(ax - x, dy) < r + k.r * size(a);
   });
 }
 
@@ -62,7 +70,7 @@ export function placeAnimal(w, kind, x, extra = {}) {
     cow: { state: 'eat', t: 5, speed: cfg.cowSpeed, hp: cfg.cowHp },
     chicken: { state: 'peck', t: 1, speed: 6, life: 30 },
     chick: { state: 'follow', speed: 9 },
-  }[kind];
+  }[kind] || folkBase(w, kind);
   return add(w, { kind, x, dir: w.rng() < 0.5 ? 1 : -1, ...base, ...extra });
 }
 
@@ -84,6 +92,7 @@ function spawn(w, dt) {
   if (cfg.goats) timer('goat', cfg.goatEvery, () => { if (count(w, 'goat') < cfg.maxGoats) fromEdge(w, 'goat', cfg.goatSpeed); });
   if (cfg.cows) timer('cow', cfg.cowEvery, () => { if (count(w, 'cow') < 1) fromEdge(w, 'cow', cfg.cowSpeed, { hp: cfg.cowHp }); });
   if (cfg.chickens) timer('chicken', cfg.chickenEvery, () => henFromHut(w));
+  spawnFolk(w, dt, add, count);
 }
 
 /** A hen (and maybe her chick) comes out of the hangar, if there's room for one. */
@@ -404,15 +413,17 @@ function chick(w, a, dt) {
   say(w, a, 'tweet', 0.3, dt);
 }
 
-const BRAINS = { goat, cow, chicken, chick };
+const BRAINS = { goat, cow, chicken, chick, sausage: stepFolk, jayel: stepFolk, geordie: stepFolk, sancho: stepFolk };
 
 /** Move every animal one tick, and bring new ones on. */
 export function stepAnimals(w, dt) {
   const { cfg } = w;
   spawn(w, dt);
+  stepTunnels(w, dt);
   for (const a of w.animals) {
-    if (a.state === 'dead' || a.state === 'hooked') continue;
+    if (a.state === 'dead' || a.state === 'hooked' || FLUTED.has(a.state) || a.state === 'shakeOff') continue; // charmed by the Poop Flute (flute.js), or shaking off cornflakes (golf.js)
     if (a.state === 'cling' || a.state === 'flyup') { BRAINS[a.kind](w, a, dt); continue; }
+    if (stepMad(w, a, dt)) continue;
     if (a.state === 'burnt') {
       // soot falls to the ground, then crumbles
       if (a.y < G) { a.vy = (a.vy || 0) + cfg.gravity * dt; a.y = Math.min(G, a.y + a.vy * dt); }
@@ -453,6 +464,7 @@ export function stepAnimals(w, dt) {
 
 /** Kill an animal: one 'splat' event, which the renderer and audio turn into a mess. */
 export function splat(w, a, by, vx = 0, landed = false) {
+  if (knock(w, a, by)) return; // people aren't splatted
   a.state = 'dead';
   const [x, y] = centre(a);
   w.events.push({ type: 'splat', kind: a.kind, x, y: Math.min(y, G - 2), by, vx, dir: a.dir, spray: w.cfg.goatSpray, landed, size: size(a), points: pointsFor(a) });
@@ -460,7 +472,8 @@ export function splat(w, a, by, vx = 0, landed = false) {
 
 /** Burn an animal to soot (the eagle's light, or lightning). */
 export function burn(w, a) {
-  if (!alive(a)) return;
+  if (!alive(a) || UNTOUCHABLE.has(a.state)) return;
+  if (knock(w, a)) return;
   a.state = 'burnt'; a.t = 2.2; a.hop = 0; a.vx = 0; a.vy = Math.min(0, a.vy || 0);
   w.events.push({ type: 'burn', x: a.x, y: a.y - KINDS[a.kind].cy * size(a), kind: a.kind });
 }

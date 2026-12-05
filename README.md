@@ -3,11 +3,13 @@
 > [!NOTE]
 > This project is currently over 95% AI generated. Try not to slip on the slop.
 
-A two-player biplane dogfight that runs in a web browser. Inspired by the 1989 Commodore Amiga game *Biplane Duel* by Peter Mason.
+A two-player biplane dogfighting game that runs in a web browser. Inspired by the 1989 Commodore Amiga game *Biplane Duel* by Peter Mason.
 
-Players control little biplanes, flying them around the sky whilst shooting at each other. The game's physics are (hopefully) what makes it fun to play. Biplanes mustn't climb too steeply for too long or their engines will cut out. If that happens, pointing the nose down can pick up enough speed until the engine catches to pull up before hitting the ground!
+![](docs/gallery/v0.4.0/02-classic-balloons.jpg)
 
-![Two biplanes dogfighting over the hangar](docs/screenshots/gameplay.png)
+There are some modern "enhancements" too.
+
+![](docs/gallery/v0.4.0//04-mayhem-noon-poop-flute-river.jpg)
 
 ## Reviews
 
@@ -29,38 +31,68 @@ Players control little biplanes, flying them around the sky whilst shooting at e
 
 ## How to Play
 
-Put all your strength into clicking this link → https://dominicwa.github.io/biplanes-2026/ ← and then watch as the magic unfolds before your very eyes!
+Click this link → https://dominicwa.github.io/biplanes-2026/ ← and then watch as the magic unfolds before your very eyes!
 
 ### Game modes
 
-Pick a mode with the arrows under the title:
+There are different game modes to switch between with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, secondary weapons (a hook to throw and chicken feed), day and night, and weather.
+- **Animal Mayhem**: Throw in a few farmyard animals (goats, barn chickens, a cow), oh and a mighty eagle. Then some toys (Terry's Crazy Hook, chicken feed, the Poop Flute and a Giraffe Neck).
+- **Mr. Dog Fan Club**: Meet some quirky characters, all friends of Mr. Dog. There's Little Sausage, JLP, the Geordie Clubber and of course, Sancho (you... are not Sancho... he, is Sancho). Your toy box includes a cup of Earl Grey, golf... in cornflakes, Data's Left Ear and Star Wars on VHS. If you're lucky, Mr. Dog will pay you a visit or two.
 
-Then play:
+There's also day and night cycles and weather effects... watch out for Barbara!
+
+### Play modes
 
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
-- No Players: computer vs computer
-
-When someone wins, there's a show, a scoreboard and some special achievements. In Endless games, pause and pick End Game to finish.
+- No Players: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
 
 ### Rules
 
+There are so many things to do but not all of them score you points.
+
+Here are the essentials.
+
+#### Classic / Base Game
+
 - Shoot the other plane down for a point.
-- Crashing into the ground, the hangar or a balloon gives your opponent a point.
-- Balloons can be shot out of the sky.
+- Crashing gives your opponent a point.
+- Balloons can be shot out of the sky but count for nothing.
 - First to the Game Length in Settings wins.
-- 2026 Special Edition:
-  - Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
-  - Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot.
-  - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
-  - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
-  - Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
-    - The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
-    - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
-  - Lightning burns whatever it hits.
+
+#### Animal Mayhem
+
+**Animals**
+
+- Goats and cows are a point if you shoot them.
+- Chickens are worth nothing until they've eaten a lot... then they're worth a point.
+- Shoot the magnificent eagle three times for 3 points (5 during a dive!) but careful not to get too close!
+
+**Toys**
+
+- Terry's Crazy Hook lets you hook onto most things and drag / spin / fling them around!
+- The chicken feed grows the chickens making them score points. Or, if you manage to drop feed on the other plane, chickens will grab on to it and drag it down!
+- Poop Flute: it's errr... well, just play it and see.
+- Giraffe Neck: nobody knows quite... why. But... fly close to the other plane and it'll swing out and clobber them! You can also activate it yourself at other times to push things away... even bullets!
+
+#### Mr. Dog Fan Club
+
+**Characters**
+
+- Little Sausage wriggles about the field, shoot him for a point. But he'll dive out of the way and dig a hole if he sees you coming! (It looks a bit like a golf hole. Maybe..?)
+- JLP beams down from space now and then, and despairs of you. Hurt him and he beams straight back up. Run into him and you'll lose a point.
+- The Geordie Clubber drinks a lot and likes house music. Then gets angry and throws things at you! But he's a treasured member of society so you'll lose a point if you fly into him.
+  - Run into JLP, Geordie or Sancho and your plane explodes, and you lose a point.
+- Sancho... well, he... he is Sancho. Are you Sancho? No... no you are not. However, if you shoot Sancho... you become Sancho! Stay alive for five seconds longer and you get 3 points! Careful someone else doesn't become Sancho though!
+
+**Toys**
+
+- Your pilot loves a nice Cup of Earl Grey. For five seconds your plane will go a little faster, but the controls wobble with him being distracted. And he'll spill tea all over the place. If JLP catches it in his cup and sips it: that's a point for you! After your pilot is done he'll chuck the tea cup away... if it hits the other plane it'll slice them in two! And you'll get a point!
+- Golf in Cornflakes: spray cornflakes out of the front of your plane. Spray them into the front of the other plane and they clog its engine, which cuts out for a while. Now and then a golf ball flies out: it does a little damage to a plane, knocks a character dizzy and pops balloons. And if you get one into Little Sausage's hole... Mr. Dog flies in and plays golf, for 5 points!
+- Data's Left Ear: strap this to the side of your plane and fly through the music floating up from Geordie Clubber's nightclub. Every note you catch goes in the ear. Fill up the ear for 5 points!
+- Star Wars on VHS: your plane becomes a pod racer for six seconds. It goes like a rocket and its engines never cut out, but it turns very badly.
 
 ### Controls
 
@@ -69,15 +101,15 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
 | Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A or X | Button (Right Side) |
-| Secondary Weapon (2026 SE) | E | Right Ctrl | Button B | Weapon Button (Right Side) |
-| Change Weapon (2026 SE) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Weapon Button) |
+| Toy Box (Not in Classic) | E | Right Ctrl | Button B | Toy Box Button (Right Side) |
+| Change Toy (Not in Classic) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Toy Box Button) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). Left and right move between buttons too, and change a setting. The arrows either side of the mode change it.
 
 ### Settings & Advanced Settings
 
-A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition the special edition settings get a column of their own: pictures of the animals and the secondary weapons to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules.
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In Animal Mayhem and Mr. Dog Fan Club the mode's own settings get a column of their own: pictures of the animals (or the characters) and the toy box to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules. Both screens show which mode you're in at the top.
 
 There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 
@@ -98,21 +130,23 @@ npm test           # flight model, rules and computer pilot tests (node:test)
 npm run build      # dist/index.html, one self-contained file
 npm run smoke      # build, play it headless in Chromium, screenshots in shots/ (needs playwright)
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
+npm run gallery    # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 ```
 
 ### Files
 
 ```
-src/config.js       every gameplay number; the Classic and 2026 Special Edition presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, eagle.js, hook.js, feed.js, poke.js, weather.js, rng.js
+src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer, the vector art (shapes.js, critters.js), the sky (sky.js) and the end of the game (finale.js)
+src/render/         canvas renderer, the vector art (shapes.js, critters.js, toys.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
-src/ui/             menus, the animal on the title menu and the tuning panel
+src/ui/             menus, the visitor on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
 docs/screenshots/   screenshots used in this README
+docs/gallery/       ten staged shots of each release, to pick README pictures from
 docs/barbara.svg    Barbara, drawn by scripts/barbara.js
 icons/              favicon and home-screen icons, drawn from the game's own plane
 PLAN.md             what's being worked on now, next and later

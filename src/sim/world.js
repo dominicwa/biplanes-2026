@@ -8,6 +8,13 @@ import { stepAnimals, animalAt, splat, deadly, pointsFor, placeAnimal, RUNWAYS }
 import { stepEagles, eagleAt, eagleAlive, shootEagle } from './eagle.js';
 import { stepHooks, stepMouseHook } from './hook.js';
 import { stepFeed } from './feed.js';
+import { stepTea, wobbly } from './tea.js';
+import { stepGolf } from './golf.js';
+import { stepDrinks, stepSanchoPlanes } from './folk.js';
+import { stepClub } from './club.js';
+import { stepPod } from './pod.js';
+import { stepFlute, slimy } from './flute.js';
+import { stepNeck, shovePlane } from './neck.js';
 import { applyPokes } from './poke.js';
 import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
@@ -28,7 +35,7 @@ export function spawnPoints(n) {
 export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   const rng = makeRng(seed);
   const planes = spawnPoints(players).map((s, i) => makePlane(i, s));
-  planes.forEach((p) => { placeOnRunway(p, cfg); p.weapon = cfg.weapons[0] || null; });
+  planes.forEach((p) => { placeOnRunway(p, cfg); p.tool = cfg.tools[0] || null; });
   const clouds = [];
   for (let i = 0; i < cfg.clouds; i++) {
     clouds.push({ x: rng() * WORLD.w, y: 18 + rng() * 80, s: 0.6 + rng() * 0.8, v: 3 + rng() * 5, seed: Math.floor(rng() * 1e6) });
@@ -36,14 +43,29 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [],
+    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null, drinks: [], tunnels: [], notes: [], club: null, sludge: [], mouseNeck: null, pointerFlute: null,
     // for the end of the game: the score as it went, and the awards
     scoreLog: [[0, ...planes.map(() => 0)]],
-    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0 })),
-    dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, over: false, spawnT: {}, nextAnimalId: 0,
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0, ears: 0, pods: 0, slimes: 0, swats: 0 })),
+    dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, spray: null,
+    // the pointer's tool in No Players mode
+    mouseTool: cfg.tools.includes('hook') ? 'hook' : cfg.tools[0] || 'hook', over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
   };
+}
+
+/** A plane takes a hit (a bullet, a golf ball): down it goes when it has no hit points left. */
+function damagePlane(w, p, by, dmg) {
+  const { cfg, rng } = w;
+  p.hp -= dmg;
+  p.lastHitBy = by; p.lastHitT = w.t;
+  w.events.push({ type: 'hit', id: p.id, by, x: p.x, y: p.y });
+  if (p.hp > 1e-6) return;
+  w.events.push({ type: 'shotDown', id: p.id, by, x: p.x, y: p.y });
+  score(w, by);
+  if (p.state === 'ground') { crash(p, 'shot', w.events); p.respawnT = cfg.respawnDelay; }
+  else { p.state = 'falling'; p.engine = false; p.spin = (rng() < 0.5 ? -1 : 1) * (2 + rng() * 2); }
 }
 
 function score(w, id, pts = 1) {
@@ -60,10 +82,18 @@ function score(w, id, pts = 1) {
 
 function logScore(w) { w.scoreLog.push([w.t, ...w.planes.map((p) => p.score)]); }
 
-/** Start in the middle of things (the 2026 SE title screen): animals about, and some weather. */
+/** Start in the middle of things (the title screen): animals or characters about, and some weather. */
 export function liven(w) {
   const { cfg, rng } = w;
   const on = (lo, hi) => rng.range(lo, hi);
+  // one of the characters (only ever one at a time)
+  const folk = ['sausage', 'jayel', 'geordie', 'sancho'].filter((k) => cfg[k]);
+  if (folk.length) {
+    const kind = folk[Math.floor(rng() * folk.length)];
+    const at = { sausage: [30, 110], jayel: [HUT.x + 30, HUT.x + 60], geordie: [HUT.x - 70, HUT.x - 50], sancho: [220, 290] }[kind];
+    placeAnimal(w, kind, on(at[0], at[1]), { dir: kind === 'geordie' ? 1 : -1 });
+    w.lastFolk = kind;
+  }
   if (cfg.goats) for (const [a, b] of RUNWAYS) placeAnimal(w, 'goat', on(a + 15, b - 15), { t: on(5, 12) });
   if (cfg.cows) placeAnimal(w, 'cow', on(RUNWAYS[1][0] + 30, RUNWAYS[1][1] - 20), { t: on(4, 8) });
   if (cfg.chickens) {
@@ -122,6 +152,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   w.events = [];
   w.t += dt; w.tick++;
   if (w.over) return;
+  const scoresBefore = w.planes.map((p) => p.score);
   applyPokes(w, dt);
 
   // planes
@@ -133,7 +164,8 @@ export function stepWorld(w, inputs, dt = TICK) {
       continue;
     }
     const before = w.events.length;
-    stepPlane(p, inp, cfg, dt, w.events);
+    shovePlane(w, p, dt); // knocked away by a giraffe's neck
+    stepPlane(p, slimy(w, p, wobbly(w, p, inp)), cfg, dt, w.events);
     for (let i = before; i < w.events.length; i++) {
       const e = w.events[i];
       if (e.type === 'crash') {
@@ -194,15 +226,7 @@ export function stepWorld(w, inputs, dt = TICK) {
       if (p.id === b.owner || (p.state !== 'air' && p.state !== 'ground')) continue;
       if (Math.hypot(p.x - b.x, p.y - b.y) < PLANE_RADIUS) {
         b.life = 0;
-        p.hp -= cfg.bulletDamage;
-        p.lastHitBy = b.owner; p.lastHitT = w.t;
-        w.events.push({ type: 'hit', id: p.id, by: b.owner, x: p.x, y: p.y });
-        if (p.hp <= 1e-6) {
-          w.events.push({ type: 'shotDown', id: p.id, by: b.owner, x: p.x, y: p.y });
-          score(w, b.owner);
-          if (p.state === 'ground') { crash(p, 'shot', w.events); p.respawnT = cfg.respawnDelay; }
-          else { p.state = 'falling'; p.engine = false; p.spin = (rng() < 0.5 ? -1 : 1) * (2 + rng() * 2); }
-        }
+        damagePlane(w, p, b.owner, cfg.bulletDamage);
         break;
       }
     }
@@ -253,13 +277,14 @@ export function stepWorld(w, inputs, dt = TICK) {
   }
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
 
-  // animals, the eagle, the secondary weapons and the weather
+  // animals and characters, the eagle, the toy box and the weather
   const burnIt = (p, cause) => burnPlane(w, p, cause);
   const crashIt = (p) => { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; };
   const before = w.events.length;
   stepAnimals(w, dt);
-  // a goat or cow flung off a hook that splats on landing scores like shooting one
-  for (const e of w.events.slice(before)) if (e.type === 'splat' && e.landed && e.by >= 0 && e.points) score(w, e.by, e.points);
+  // a goat or cow flung off a hook that splats on landing scores like shooting one, and so
+  // does one killed by an animal your tea drove mad
+  for (const e of w.events.slice(before)) if (e.type === 'splat' && (e.landed || e.mad) && e.by >= 0 && e.points) score(w, e.by, e.points);
   stepEagles(w, dt, { burnPlane: burnIt, crashPlane: crashIt });
   // button B: pressed this tick, not held from before
   const pressedAlt = w.planes.map((p) => {
@@ -268,19 +293,26 @@ export function stepWorld(w, inputs, dt = TICK) {
     w.altHeld[p.id] = alt;
     return pressed;
   });
-  // the other two: cycle through the secondary weapons
+  // the other two: cycle through the toy box
   for (const p of w.planes) {
     const c = (inputs[p.id] && inputs[p.id].cycle) || 0;
-    const list = cfg.weapons;
-    if (!list.includes(p.weapon)) p.weapon = list[0] || null;
+    const list = cfg.tools;
+    if (!list.includes(p.tool)) p.tool = list[0] || null;
     if (c && c !== w.cycleHeld[p.id] && list.length > 1) {
-      p.weapon = list[(list.indexOf(p.weapon) + c + list.length) % list.length];
-      w.events.push({ type: 'weaponSwitch', id: p.id, weapon: p.weapon, x: p.x });
+      p.tool = list[(list.indexOf(p.tool) + c + list.length) % list.length];
+      w.events.push({ type: 'toolSwitch', id: p.id, tool: p.tool, x: p.x });
     }
     w.cycleHeld[p.id] = c;
   }
   stepHooks(w, inputs, dt, pressedAlt);
   stepFeed(w, dt, pressedAlt);
+  stepTea(w, dt, pressedAlt, { score });
+  stepGolf(w, dt, pressedAlt, { score, damage: (p, by, dmg) => damagePlane(w, p, by, dmg) });
+  stepDrinks(w, dt, (p, by, dmg) => damagePlane(w, p, by, dmg));
+  stepClub(w, dt, { score });
+  stepPod(w, dt, pressedAlt);
+  stepFlute(w, dt, pressedAlt);
+  stepNeck(w, dt, pressedAlt);
   stepMouseHook(w, dt);
   stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
@@ -307,6 +339,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
   }
 
+  stepSanchoPlanes(w, dt, scoresBefore, score);
   tally(w, dt);
 
   for (const c of w.clouds) {
@@ -330,6 +363,15 @@ function tally(w, dt) {
     if (e.type === 'feedHit' && st[e.by]) st[e.by].fed++;
     if (e.type === 'crash' && e.cause === 'balloon' && st[e.id]) st[e.id].balloons++;
     if (e.type === 'burnPlane' && e.cause === 'lightning' && st[e.id]) st[e.id].struck++;
+    if (e.type === 'slice' && st[e.by]) st[e.by].sliced++;
+    if (e.type === 'holed' && st[e.by]) st[e.by].holes++;
+    if (e.type === 'teaStart' && st[e.id]) st[e.id].teas++;
+    if (e.type === 'sanchoOn' && st[e.id]) st[e.id].sancho++;
+    if (e.type === 'jayTea' && st[e.by]) st[e.by].jayTea++;
+    if (e.type === 'earFull' && st[e.id]) st[e.id].ears++;
+    if (e.type === 'podOn' && st[e.id]) st[e.id].pods++;
+    if (e.type === 'slimed' && st[e.by]) st[e.by].slimes++;
+    if (e.type === 'neckSwat' && e.what !== 'bullet' && st[e.by]) st[e.by].swats++;
     if (e.kind !== 'cow') continue;
     if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
     else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);

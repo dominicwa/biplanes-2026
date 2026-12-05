@@ -1,4 +1,4 @@
-// Sky and weather (2026 Special Edition). Spells of clear sky, rain, storm and snow follow
+// Sky and weather (Animal Mayhem and Mr. Dog Fan Club). Spells of clear sky, rain, storm and snow follow
 // one another at random, each easing in slowly. Storms bring thunder and lightning, which
 // can burn anything it touches, and at the height of a big storm a singer runs out onto
 // the field to sing to it. The wind blows the rain, the snow and the hook about.

@@ -82,7 +82,7 @@ export function think(pilot, w) {
     out.turn = sp > cfg.stallSpeed * 0.9 || towardHut ? me.facing : 0;
     // a goat or cow on the runway ahead: wait a few seconds for it to move, unless we're
     // already fast enough to hop it
-    const goat = (w.animals || []).some((g) => (g.kind === 'goat' || g.kind === 'cow') && g.state !== 'dead' && g.state !== 'flung' && g.y > WORLD.groundY - 12 && (g.x - me.x) * me.facing > 0 && Math.abs(g.x - me.x) < 70);
+    const goat = (w.animals || []).some((g) => (g.kind === 'goat' || g.kind === 'cow' || g.kind === 'jayel' || g.kind === 'geordie' || g.kind === 'sancho') && g.state !== 'dead' && g.state !== 'flung' && g.y > WORLD.groundY - 12 && (g.x - me.x) * me.facing > 0 && Math.abs(g.x - me.x) < 70);
     if (!goat) pilot.goatWait = 0;
     else if (!pilot.goatWait) pilot.goatWait = w.t;
     if (goat && sp < cfg.stallSpeed * 0.6 && w.t - pilot.goatWait < 5) out.throttle = 0;

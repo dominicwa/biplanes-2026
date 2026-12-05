@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classicConfig, seConfig, MODES, WORLD } from '../src/config.js';
+import { classicConfig, mayhemConfig, clubConfig, MODES, WORLD } from '../src/config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from '../src/sim/world.js';
 import { makePilot, think } from '../src/ai/pilot.js';
 import { makeRng } from '../src/sim/rng.js';
@@ -8,10 +8,10 @@ import { RUNWAYS } from '../src/sim/animals.js';
 import { timeOfDay } from '../src/sim/weather.js';
 
 const idle = { turn: 0, throttle: 0, fire: false };
-/** 2026 SE with nothing switched on, so a test brings on only what it needs. */
+/** Animal Mayhem with nothing switched on (but every toy), so a test brings on only what it needs. */
 const se = (on = {}) => {
-  const c = seConfig();
-  Object.assign(c, { balloons: false, goats: false, chickens: false, cows: false, eagle: false, weather: false }, on);
+  const c = mayhemConfig();
+  Object.assign(c, { balloons: false, goats: false, chickens: false, cows: false, eagle: false, weather: false, tools: ['hook', 'feed', 'tea', 'golf'] }, on);
   return c;
 };
 const run = (w, secs, inputs = [idle, idle], until = () => false) => {
@@ -26,15 +26,20 @@ const put = (w, x, kind = 'goat', extra = {}) => {
 };
 const goatAt = (w, x) => put(w, x);
 
-test('modes: Classic has no goats, 2026 Special Edition does', () => {
-  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'se']);
+test('modes: Classic has no goats, Animal Mayhem does, Mr. Dog Fan Club has its characters', () => {
+  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'se', 'club']);
+  assert.deepEqual(MODES.map((m) => m.name), ['Classic', 'Animal Mayhem', 'Mr. Dog Fan Club']);
   assert.equal(classicConfig().goats, false);
-  assert.equal(seConfig().goats, true);
+  assert.equal(mayhemConfig().goats, true);
+  assert.deepEqual(mayhemConfig().tools, ['hook', 'feed', 'flute', 'neck']);
+  assert.deepEqual(clubConfig().tools, ['tea', 'golf', 'ear', 'vhs']);
+  for (const k of ['goats', 'chickens', 'cows', 'eagle']) assert.equal(clubConfig()[k], false, k);
+  for (const k of ['sausage', 'jayel', 'geordie', 'sancho']) { assert.equal(clubConfig()[k], true, k); assert.equal(classicConfig()[k], false, k); assert.equal(mayhemConfig()[k], false, k); }
   const w = createWorld(classicConfig(), { seed: 3 });
   run(w, 120);
   assert.equal(w.animals.length + w.eagles.length, 0);
   for (const k of ['goats', 'chickens', 'cows', 'eagle', 'dayNight', 'weather']) assert.equal(classicConfig()[k], false, k);
-  assert.deepEqual(classicConfig().weapons, []);
+  assert.deepEqual(classicConfig().tools, []);
 });
 
 test('goats come onto the runways, bleat, and wander off again', () => {
@@ -228,7 +233,7 @@ test('hook the eagle and it whirls your plane round it instead', () => {
 });
 
 test('chicken feed on the ground brings the chickens, who eat it and grow, and the biggest eats the chick', () => {
-  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, tools: ['feed'] }), { seed: 2 });
   w.planes[1].state = 'dead'; w.planes[1].respawnT = 1e9;
   w.spawnT.chicken = 1e9;
   const hen = put(w, 120, 'chicken', { state: 'peck', t: 1, speed: 6 });
@@ -249,7 +254,7 @@ test('chicken feed on the ground brings the chickens, who eat it and grow, and t
 });
 
 test('chicken feed on a plane: chickens fly up and hang on, and drag it down a little', () => {
-  const w = createWorld(se({ chickens: true, weapons: ['feed'] }), { seed: 2 });
+  const w = createWorld(se({ chickens: true, tools: ['feed'] }), { seed: 2 });
   w.spawnT.chicken = 1e9;
   const hen = put(w, 150, 'chicken', { state: 'peck', t: 1, speed: 6 });
   const q = Object.assign(w.planes[1], { state: 'air', x: 140, y: WORLD.groundY - 40, a: 0, vx: 0, vy: 0, engine: true });
@@ -345,9 +350,9 @@ test('the day turns: dawn, noon, dusk and midnight come round', () => {
   w.cfg.dayNight = false; assert.equal(timeOfDay(w), 0);
 });
 
-test('2026 SE is deterministic too', () => {
+test('Animal Mayhem is deterministic too', () => {
   const play = () => {
-    const w = createWorld(seConfig(), { seed: 77 });
+    const w = createWorld(mayhemConfig(), { seed: 77 });
     const pilots = [makePilot(0, makeRng(1)), makePilot(1, makeRng(2))];
     for (let i = 0; i < 90 / TICK; i++) stepWorld(w, [think(pilots[0], w), think(pilots[1], w)], TICK);
     return JSON.stringify([w.planes.map((p) => [p.x, p.y, p.score]), w.animals.map((a) => [a.kind, a.x]), w.weather]);
@@ -355,20 +360,20 @@ test('2026 SE is deterministic too', () => {
   assert.equal(play(), play());
 });
 
-test('secondary weapons: each plane picks one, and the cycle buttons change it', () => {
+test('toolbox: each plane picks one, and the cycle buttons change it', () => {
   const w = createWorld(se(), { seed: 1 });
-  assert.deepEqual(w.cfg.weapons, ['hook', 'feed']);
-  assert.equal(w.planes[0].weapon, 'hook');
+  assert.deepEqual(w.cfg.tools, ['hook', 'feed', 'tea', 'golf']);
+  assert.equal(w.planes[0].tool, 'hook');
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK);
-  assert.equal(w.planes[0].weapon, 'feed');
-  assert.ok(w.events.some((e) => e.type === 'weaponSwitch'));
+  assert.equal(w.planes[0].tool, 'feed');
+  assert.ok(w.events.some((e) => e.type === 'toolSwitch'));
   stepWorld(w, [{ ...idle, cycle: 1 }, idle], TICK); // held: no change
-  assert.equal(w.planes[0].weapon, 'feed');
+  assert.equal(w.planes[0].tool, 'feed');
   stepWorld(w, [idle, idle], TICK);
   stepWorld(w, [{ ...idle, cycle: -1 }, idle], TICK);
-  assert.equal(w.planes[0].weapon, 'hook');
-  assert.equal(w.planes[1].weapon, 'hook');
-  assert.equal(createWorld(classicConfig(), { seed: 1 }).planes[0].weapon, null);
+  assert.equal(w.planes[0].tool, 'hook');
+  assert.equal(w.planes[1].tool, 'hook');
+  assert.equal(createWorld(classicConfig(), { seed: 1 }).planes[0].tool, null);
 });
 
 test('End Game: the leader wins, a tie is a draw, and the game stops', () => {
@@ -451,8 +456,8 @@ test('No Players: a hook on the mouse picks up an animal and throws it when let 
   assert.equal(goat.state, 'flung');
 });
 
-test('the 2026 SE title screen starts in the middle of things', () => {
-  const w = createWorld(seConfig(), { seed: 4 });
+test('the Animal Mayhem title screen starts in the middle of things', () => {
+  const w = createWorld(mayhemConfig(), { seed: 4 });
   liven(w);
   assert.ok(w.animals.length >= 5);
   assert.ok(['rain', 'snow'].includes(w.weather.kind));
@@ -550,4 +555,146 @@ test('end of game awards: up to four, won ones first, with the closest each came
   const quiet = awards(createWorld(se(), { seed: 1 }));
   assert.equal(quiet.length, 3);
   assert.ok(quiet.every((a) => a.who === 'NOBODY'));
+});
+
+const teaUp = (w, x = 200, y = 60) => {
+  fly(w, x, y, 60);
+  w.planes[0].tool = 'tea';
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+};
+
+test('Cup of Earl Grey: faster for five seconds, a little wobbly, then the cup goes over the side', () => {
+  const w = createWorld(se(), { seed: 4 });
+  teaUp(w);
+  const p = w.planes[0];
+  assert.ok(w.events.some((e) => e.type === 'teaStart'));
+  assert.ok(p.teaT > 4.9);
+  assert.ok(Math.abs(p.thrustK - 1.21) < 1e-9);
+  let sips = 0, drops = 0, wob = 0;
+  for (let i = 0; i < 4.5 / TICK; i++) {
+    p.a = 0; p.y = 60; p.vy = 0; // keep it level and out of the way
+    stepWorld(w, [level, idle], TICK);
+    sips += w.events.filter((e) => e.type === 'sip').length;
+    drops = Math.max(drops, w.teaDrops.length);
+    wob = Math.max(wob, Math.abs(p.wobble));
+  }
+  assert.ok(sips >= 3, `sips ${sips}`);
+  assert.ok(drops > 5);
+  assert.ok(wob > 0.2);
+  assert.ok(run(w, 1, [level, idle], () => w.cups.length > 0));
+  assert.equal(p.thrustK, 1);
+  assert.ok(p.teaCool > 0);
+  assert.equal(w.stats[0].teas, 1);
+  // pressing again during the cooldown does nothing
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+  assert.ok(!(p.teaT > 0));
+});
+
+test('spilt tea scalds the other pilot (very wobbly) and drives an animal mad, red for good', () => {
+  const w = createWorld(se(), { seed: 5 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 300, y: 50, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.teaDrops.push({ owner: 0, x: 300, y: 50, vx: 0, vy: 0, life: 3 });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'scald' && e.id === 1 && e.by === 0));
+  assert.ok(q.scaldT > 2.9);
+
+  const g = put(w, 120, 'goat');
+  const c = put(w, 140, 'chicken', { state: 'walk' });
+  w.teaDrops.push({ owner: 0, x: 120, y: WORLD.groundY - 4, vx: 0, vy: 0, life: 3 });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(g.red);
+  assert.equal(g.state, 'mad');
+  const seen = new Set();
+  run(w, 30, [idle, idle], () => { seen.add(g.state); return g.state === 'dead' || !w.animals.includes(g); });
+  for (const s of ['mad', 'stare', 'flag', 'salute', 'keel', 'fallen']) assert.ok(seen.has(s), s);
+  assert.ok(!w.animals.includes(g));
+  assert.ok(c.state === 'dead' || c.state !== 'mad'); // bitten or not, it never goes mad itself
+});
+
+test('a thrown cup and saucer slices the other plane in two, and scores', async () => {
+  const w = createWorld(se(), { seed: 6 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 300, y: 50, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.cups.push({ owner: 0, x: 296, y: 50, vx: 80, vy: 0, rot: 0, spin: 5, life: 6 });
+  stepWorld(w, [idle, idle], TICK);
+  const e = w.events.find((ev) => ev.type === 'slice');
+  assert.ok(e && e.by === 0 && e.id === 1);
+  assert.equal(q.state, 'dead');
+  assert.equal(w.planes[0].score, 1);
+  assert.equal(w.stats[0].sliced, 1);
+  const { awards } = await import('../src/render/finale.js');
+  const a = awards(w, () => 0.3).find((x) => x.title === 'Slice of Cup and Saucer');
+  assert.ok(a && a.won && a.who === 'PLAYER 1' && a.note === 'Sliced 1 Plane to Pieces');
+});
+
+test('Golf in Cornflakes: a spray now and then lets a golf ball go, which knocks an animal dizzy', () => {
+  const w = createWorld(se(), { seed: 8 });
+  fly(w, 60, 60, 60);
+  w.planes[0].tool = 'golf';
+  stepWorld(w, [{ ...level, alt: true }, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'flakes'));
+  assert.ok(w.planes[0].flakeT > 1.5);
+  let balls = 0;
+  for (let i = 0; i < 1.7 / TICK; i++) { w.planes[0].a = 0; w.planes[0].y = 60; w.planes[0].vy = 0; stepWorld(w, [level, idle], TICK); balls += w.events.filter((e) => e.type === 'golfBall').length; }
+  assert.ok(balls >= 1, `balls ${balls}`);
+  assert.equal(w.planes[0].flakeT, 0);
+  // a ball on an animal's head
+  const g = put(w, 250, 'goat');
+  w.balls.push({ id: 1, owner: 0, x: 246, y: WORLD.groundY - 6, vx: 60, vy: 0, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(w.events.some((e) => e.type === 'bonk' && e.id === g.id));
+  assert.ok(g.dizzy > 3);
+  assert.equal(g.state, 'dazed');
+});
+
+test('a golf ball does a little damage to a plane', () => {
+  const w = createWorld(se(), { seed: 9 });
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: 200, y: 60, a: Math.PI, vx: -60, vy: 0, engine: true, strain: 0 });
+  w.balls.push({ id: 1, owner: 0, x: 199, y: 60, vx: 50, vy: 0, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  assert.ok(Math.abs(q.hp - (w.cfg.planeHp - w.cfg.golfDamage)) < 1e-9);
+  assert.equal(q.state, 'air');
+});
+
+test('a golf ball in the eagle\'s crater: the putting green, Mr. Dog putts it, 5 points, and the dome keeps everyone out', async () => {
+  const w = createWorld(se(), { seed: 10 });
+  w.craters.push({ id: 77, x: 120, r: 34, t: 40 });
+  w.balls.push({ id: 1, owner: 0, x: 121, y: WORLD.groundY - 0.7, vx: 5, vy: 20, life: 5, rolling: false });
+  stepWorld(w, [idle, idle], TICK);
+  const g = w.green;
+  assert.ok(g && g.owner === 0);
+  assert.ok(w.events.some((e) => e.type === 'greenStart'));
+  assert.equal(w.craters.length, 0);
+  assert.ok(g.crowd.length >= 3);
+  // a plane flying at the dome bounces off it
+  const q = w.planes[1];
+  Object.assign(q, { state: 'air', x: g.x + 60, y: WORLD.groundY - 20, a: Math.PI, vx: -80, vy: 0, engine: true, strain: 0 });
+  let bumped = false, holed = 0, before = 0;
+  const seen = new Set();
+  run(w, 17, [idle, { turn: 0, throttle: 1, fire: false }], () => {
+    if (w.events.some((e) => e.type === 'domeBump')) bumped = true;
+    if (w.events.some((e) => e.type === 'holed')) holed = w.planes[0].score - before;
+    before = w.planes[0].score;
+    if (w.green) seen.add(w.green.dog.state);
+    if (w.green && w.green.t < 6 && q.state === 'air') assert.ok(Math.abs(q.x - w.green.x) > 20, 'plane inside the dome');
+    return !w.green;
+  });
+  assert.ok(bumped);
+  for (const s of ['fly', 'stand', 'putt', 'cheer', 'walk']) assert.ok(seen.has(s), s);
+  assert.equal(holed, 5);
+  assert.equal(w.stats[0].holes, 1);
+  assert.equal(w.green, null);
+  const { awards } = await import('../src/render/finale.js');
+  const aw = awards(w, () => 0.3).find((x) => x.title === "Mr Dog's Breakfast");
+  assert.ok(aw && aw.won && aw.who === 'PLAYER 1');
+});
+
+test('the eagle leaves a crater where it lands', () => {
+  const w = createWorld(se({ eagle: true }), { seed: 11 });
+  const e = eagle(w, 150, 120, { state: 'dive', vx: 0, vy: 80 });
+  run(w, 3, [idle, idle], () => w.craters.length > 0);
+  assert.equal(w.craters.length, 1);
+  assert.ok(Math.abs(w.craters[0].x - e.x) < 1e-6);
 });

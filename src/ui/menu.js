@@ -4,10 +4,14 @@
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
-import { MODES, modeById, ANIMALS, WEAPONS } from '../config.js';
+import { MODES, modeById, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
-import { drawGoat } from '../render/shapes.js';
-import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag } from '../render/critters.js';
+import { drawGoat, drawPlane, PLAYER_COLORS } from '../render/shapes.js';
+import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag, drawTeacup } from '../render/critters.js';
+import { drawCornflakeBox, drawFlake, drawGolfBall } from '../render/golfers.js';
+import { drawFlute, drawSludgeBlob, drawNeck, FLUTE_NOTES } from '../render/toys.js';
+import { drawNote } from '../render/club.js';
+import { drawSausage, drawJayEl, drawGeordie, drawSancho, drawEar, drawVhs } from '../render/folk.js';
 
 /** Little pictures for the animal tiles, drawn with the game's own art. */
 const PORTRAITS = {
@@ -27,31 +31,82 @@ const PORTRAITS = {
     for (let i = 0; i < 18; i++) ctx.fillRect(30 + ((i * 37) % 26), 41 + ((i * 13) % 6), 1.6, 1.2);
     ctx.translate(56, 44); ctx.scale(-5.5, 5.5); drawChicken(ctx, { mode: 'peck', phase: 1.2 });
   },
+  flute: (ctx) => {
+    // a goat, charmed, bum up and letting go, with the flute and its music
+    ctx.save(); ctx.translate(18, 22); ctx.rotate(-0.4); ctx.scale(2.6, 2.6); drawFlute(ctx); ctx.restore();
+    ctx.save(); ctx.translate(30, 10); ctx.scale(1.3, 1.3); drawNote(ctx, 0, FLUTE_NOTES[0]); ctx.translate(5, 3); drawNote(ctx, 1, FLUTE_NOTES[1]); ctx.restore();
+    ctx.save(); ctx.translate(46, 46); ctx.translate(-5, 0); ctx.rotate(-0.55); ctx.translate(5, 0); ctx.scale(-3.4, 3.4); drawGoat(ctx, { phase: 0 }); ctx.restore();
+    for (let i = 0; i < 10; i++) drawSludgeBlob(ctx, 53 + i * 1.6, 33 - i * 3.2, 2.3 - i * 0.08, i);
+  },
+  neck: (ctx) => {
+    // the neck swinging out of a cockpit, the head mid-bonk
+    ctx.save(); ctx.scale(2, 2); drawNeck(ctx, 9, 21.5, 26, 10, -0.6, { bend: 0.4 }); ctx.restore();
+    ctx.save(); ctx.translate(18, 45); ctx.scale(2.4, 2.4); drawPlane(ctx, PLAYER_COLORS[0], { prop: 0.3, engine: true, throttle: 0.6 }); ctx.restore();
+    ctx.fillStyle = '#ffd166';
+    for (const [x, y] of [[66, 14], [62, 6], [68, 24]]) { ctx.beginPath(); ctx.arc(x, y, 1.4, 0, Math.PI * 2); ctx.fill(); }
+  },
+  tea: (ctx) => {
+    // a cup of tea, steaming, with a drop or two slopping over the side
+    ctx.save(); ctx.translate(34, 44); ctx.scale(6, 6); drawTeacup(ctx, { steam: 1, t: 0.6 }); ctx.restore();
+    ctx.fillStyle = '#8a5a2b';
+    for (const [x, y] of [[50, 20], [54, 27], [52, 35]]) { ctx.beginPath(); ctx.ellipse(x, y, 1.4, 1.9, 0, 0, Math.PI * 2); ctx.fill(); }
+  },
+  golf: (ctx) => {
+    // a box of cornflakes pouring out, and a golf ball flying with them
+    ctx.save(); ctx.translate(22, 46); ctx.rotate(0.5); ctx.scale(4.2, 4.2); drawCornflakeBox(ctx); ctx.restore();
+    for (let i = 0; i < 16; i++) {
+      ctx.save(); ctx.translate(34 + ((i * 37) % 30), 12 + ((i * 23) % 22) + i * 0.4); ctx.rotate(i * 1.7); ctx.scale(2.6, 2.6); drawFlake(ctx, ['#f2c14e', '#e8a93a', '#f7d27a'][i % 3]); ctx.restore();
+    }
+    ctx.save(); ctx.translate(58, 18); ctx.scale(3.4, 3.4); drawGolfBall(ctx); ctx.restore();
+  },
+  sausage: (ctx) => { ctx.translate(36, 40); ctx.scale(4.4, 4.4); drawSausage(ctx, { arch: 0.6, wide: 1 }); },
+  jayel: (ctx) => { ctx.translate(36, 49); ctx.scale(3.1, 3.1); drawJayEl(ctx, { mode: 'facepalm' }); },
+  geordie: (ctx) => { ctx.translate(36, 50); ctx.scale(3.2, 3.2); drawGeordie(ctx, { mode: 'dance', t: 0.12, drink: 'can' }); },
+  sancho: (ctx) => { ctx.translate(34, 50); ctx.scale(2.7, 2.7); drawSancho(ctx, { mode: 'strut', walk: 1.2 }); },
+  ear: (ctx) => { ctx.translate(36, 26); ctx.scale(5, 5); drawEar(ctx); },
+  vhs: (ctx) => { ctx.translate(36, 26); ctx.scale(6.5, 6.5); drawVhs(ctx); },
 };
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
-/** The rules, for the How to Play screen (README.md has the same). */
-function rules(se) {
-  const out = [
-    ['Shoot the other plane down for a point.'],
-    ['Crashing into the ground, the hangar or a balloon gives your opponent a point.'],
-    ['Balloons can be shot out of the sky.'],
-    ['First to the Game Length in Settings wins.'],
+/**
+ * The rules, for the How to Play screen, for mode `id`: the same words as the Rules in README.md.
+ * `{ h }` is a sub-heading (the basics, then the mode's animals or characters, then its toys).
+ */
+function rules(id) {
+  const base = [
+    ["Shoot the other plane down for a point."],
+    ["Crashing gives your opponent a point."],
+    ["Balloons can be shot out of the sky but count for nothing."],
+    ["First to the Game Length in Settings wins."],
   ];
-  if (!se) return out;
-  return out.concat([
-    ['Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.'],
-    ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
-    ["Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop."],
-    ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
-    ['Secondary weapons: B uses the one you have picked, and two more buttons change it. Its picture is next to your score.', [
-      "The hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
-      'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
+  if (id === 'se') return [{ h: 'The Basics' }, ...base,
+    { h: "Animals" },
+    ["Goats and cows are a point if you shoot them."],
+    ["Chickens are worth nothing until they've eaten a lot... then they're worth a point."],
+    ["Shoot the magnificent eagle three times for 3 points (5 during a dive!) but careful not to get too close!"],
+    { h: "Toys" },
+    ["Terry's Crazy Hook lets you hook onto most things and drag / spin / fling them around!"],
+    ["The chicken feed grows the chickens making them score points. Or, if you manage to drop feed on the other plane, chickens will grab on to it and drag it down!"],
+    ["Poop Flute: it's errr... well, just play it and see."],
+    ["Giraffe Neck: nobody knows quite... why. But... fly close to the other plane and it'll swing out and clobber them! You can also activate it yourself at other times to push things away... even bullets!"],
+  ];
+  if (id === 'club') return [{ h: 'The Basics' }, ...base,
+    { h: "Characters" },
+    ["Little Sausage wriggles about the field, shoot him for a point. But he'll dive out of the way and dig a hole if he sees you coming! (It looks a bit like a golf hole. Maybe..?)"],
+    ["JLP beams down from space now and then, and despairs of you. Hurt him and he beams straight back up. Run into him and you'll lose a point."],
+    ["The Geordie Clubber drinks a lot and likes house music. Then gets angry and throws things at you! But he's a treasured member of society so you'll lose a point if you fly into him.", [
+      "Run into JLP, Geordie or Sancho and your plane explodes, and you lose a point.",
     ]],
-    ['Lightning burns whatever it hits.'],
-  ]);
+    ["Sancho... well, he... he is Sancho. Are you Sancho? No... no you are not. However, if you shoot Sancho... you become Sancho! Stay alive for five seconds longer and you get 3 points! Careful someone else doesn't become Sancho though!"],
+    { h: "Toys" },
+    ["Your pilot loves a nice Cup of Earl Grey. For five seconds your plane will go a little faster, but the controls wobble with him being distracted. And he'll spill tea all over the place. If JLP catches it in his cup and sips it: that's a point for you! After your pilot is done he'll chuck the tea cup away... if it hits the other plane it'll slice them in two! And you'll get a point!"],
+    ["Golf in Cornflakes: spray cornflakes out of the front of your plane. Spray them into the front of the other plane and they clog its engine, which cuts out for a while. Now and then a golf ball flies out: it does a little damage to a plane, knocks a character dizzy and pops balloons. And if you get one into Little Sausage's hole... Mr. Dog flies in and plays golf, for 5 points!"],
+    ["Data's Left Ear: strap this to the side of your plane and fly through the music floating up from Geordie Clubber's nightclub. Every note you catch goes in the ear. Fill up the ear for 5 points!"],
+    ["Star Wars on VHS: your plane becomes a pod racer for six seconds. It goes like a rocket and its engines never cut out, but it turns very badly."],
+  ];
+  return base;
 }
 
 const isTouch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -89,7 +144,9 @@ export function makeMenu(root, api) {
     const i = MODES.indexOf(modeById(settings.mode));
     api.onMode(MODES[(i + d + MODES.length) % MODES.length].id);
     const name = box.querySelector('.bp-mode-name');
-    if (name) { name.textContent = modeById(settings.mode).name; box.dataset.mode = settings.mode; }
+    if (name) { name.textContent = modeById(settings.mode).name; box.dataset.mode = modeById(settings.mode).id; }
+    // a visitor from the new mode on top of the box
+    if (current === 'main') mascot.mode(modeById(settings.mode).id);
   };
   const carousel = () => {
     const arrow = (d, label, text) => h('button', { class: 'bp-mode-arrow', 'aria-label': label, onclick: () => { api.onBlip(); cycleMode(d); } }, text);
@@ -99,8 +156,8 @@ export function makeMenu(root, api) {
       arrow(1, 'Next mode', '›'));
   };
 
-  // 2026 SE: picture tiles. Animals switch on and off; the secondary weapon is one of a few
-  // (press the chosen one again for none).
+  // Animal Mayhem and Mr. Dog Fan Club: picture tiles that switch the animals (or
+  // characters) and the toys on and off.
   const tile = (k, label, pressed, onclick) => {
     const cv = h('canvas', { width: 144, height: 104, 'aria-hidden': 'true' });
     const g = cv.getContext('2d');
@@ -110,26 +167,27 @@ export function makeMenu(root, api) {
     el.refresh = () => el.setAttribute('aria-pressed', String(pressed()));
     return el;
   };
-  const animalGrid = () => {
-    const on = (k) => !(settings.animals && settings.animals[k] === false);
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Animals' }, ANIMALS.map(([k, label]) =>
-      tile(k, label, () => on(k), () => { settings.animals = { ...(settings.animals || {}), [k]: !on(k) }; })));
+  const castGrid = (md) => {
+    const key = md.castKey, on = (k) => !(settings[key] && settings[key][k] === false);
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': md.castName }, md.cast.map(([k, label]) =>
+      tile(k, label, () => on(k), () => { settings[key] = { ...(settings[key] || {}), [k]: !on(k) }; })));
   };
-  const weaponGrid = () => {
-    const on = (k) => !(settings.weapons && settings.weapons[k] === false);
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Secondary weapons' }, WEAPONS.map(([k, label]) =>
-      tile(k, label, () => on(k), () => { settings.weapons = { ...(settings.weapons || {}), [k]: !on(k) }; })));
+  const toyGrid = (md) => {
+    const on = (k) => !(settings.tools && settings.tools[k] === false);
+    const mine = md.config().tools;
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Toy Box' },
+      TOOLS.filter(([k]) => mine.includes(k)).map(([k, label]) => tile(k, label, () => on(k), () => { settings.tools = { ...(settings.tools || {}), [k]: !on(k) }; })));
   };
-  const seColumn = () => h('div', { class: 'bp-col bp-col-se' },
-    h('p', { class: 'bp-group bp-se-title' }, '2026 Special Edition'),
-    h('p', { class: 'bp-sub' }, 'Animals'),
-    animalGrid(),
-    h('p', { class: 'bp-sub' }, 'Secondary Weapons'),
-    weaponGrid(),
+  const modeColumn = (md) => h('div', { class: 'bp-col bp-col-se' },
+    h('p', { class: 'bp-group bp-se-title' }, md.name),
+    h('p', { class: 'bp-sub' }, md.castName),
+    castGrid(md),
+    h('p', { class: 'bp-sub' }, 'Toy Box'),
+    toyGrid(md),
     toggle('Day and Night', 'dayNight', true),
     toggle('Weather', 'weather', true));
 
-  const se = () => modeById(settings.mode).id === 'se';
+  const md = () => modeById(settings.mode);
 
   const screens = {
     main: () => [
@@ -164,7 +222,7 @@ export function makeMenu(root, api) {
         slider('Music', 'volMusic'));
       return [
         h('h2', {}, 'Settings'),
-        se() ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), seColumn()) : general,
+        md().cast ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), modeColumn(md())) : general,
         h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
       ];
     },
@@ -174,11 +232,11 @@ export function makeMenu(root, api) {
       if (listPads().length) cols.push(['Gamepad', 'Left Stick or D-Pad', 'Right Trigger', 'A', 'Start']);
       if (isTouch()) cols.push(['Touch', '← / → Buttons', 'Slider', 'Fire Button', '❚❚ Button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
-      if (se()) {
-        // the secondary weapons (2026 SE)
-        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Weapon Button' };
+      if (md().cast) {
+        // the toy box (Animal Mayhem and Mr. Dog Fan Club)
+        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Toy Box Button' };
         const pick = { 'Keys (P1)': 'Q / R', 'Keys (P2)': '[ / ]', Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
-        rows.splice(4, 0, 'Secondary Weapon', 'Change Weapon');
+        rows.splice(4, 0, 'Toy Box', 'Change Toy');
         cols.forEach((c) => c.splice(4, 0, use[c[0]], pick[c[0]]));
       }
       return [
@@ -187,7 +245,7 @@ export function makeMenu(root, api) {
         h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys' },
           rows.map((label, r) => h('tr', {}, (r ? h('td', {}, label) : h('th', {}, '')), cols.map((c) => h(r ? 'td' : 'th', {}, c[r])))))),
         h('h3', { class: 'bp-h3' }, 'Rules'),
-        h('ul', { class: 'bp-rules' }, rules(se()).map(([t, sub]) => h('li', {}, t, sub ? h('ul', {}, sub.map((x) => h('li', {}, x))) : null))),
+        h('ul', { class: 'bp-rules' }, rules(md().id).map((r) => (r.h ? h('li', { class: 'bp-rules-h' }, r.h) : h('li', {}, r[0], r[1] ? h('ul', {}, r[1].map((x) => h('li', {}, x))) : null)))),
         button('Back', back, 'primary'),
       ];
     },
@@ -204,8 +262,8 @@ export function makeMenu(root, api) {
     box.dataset.mode = modeById(settings.mode).id;
     overlay.dataset.screen = name;
     overlay.classList.remove('hidden');
-    // a random animal wanders about on top of the title menu
-    if (name === 'main') mascot.start(); else mascot.stop();
+    // a visitor from the mode wanders about on top of the title menu
+    if (name === 'main') mascot.start(modeById(settings.mode).id); else mascot.stop();
     const list = items();
     const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
     if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
@@ -222,7 +280,7 @@ export function makeMenu(root, api) {
   // Keyboard and gamepad navigation. We track the selected item ourselves (and draw it
   // with .sel) because browsers hide the focus ring after a mouse click.
   let sel = 0;
-  const items = () => (box.inert ? [] : [...box.querySelectorAll('button, select, input')]);
+  const items = () => (box.inert ? [] : [...box.querySelectorAll('button:not([aria-disabled]), select, input')]);
   function pick(j) {
     const list = items();
     if (!list.length) return;
@@ -292,10 +350,11 @@ export function makeMenu(root, api) {
     return now;
   }
 
-  const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind) });
+  const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind), onSound: (type) => api.onMascotSound?.(type) });
 
   return {
     show, hide, pollPad,
+    mascot: (kind, script) => mascot.show(kind, script),
     /** The end-of-game buttons wait under the smoke until it clears. */
     lock(on) { box.inert = on; box.classList.toggle('bp-locked', on); if (!on) pick(0); },
     get visible() { return visible(); },

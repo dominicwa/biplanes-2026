@@ -1,7 +1,7 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById, ANIMALS, WEAPONS } from './config.js';
+import { WORLD, modeById, TOOLS } from './config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
@@ -17,7 +17,13 @@ import { h } from './ui/dom.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
-const loadSettings = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } };
+const loadSettings = () => {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* storage unavailable */ }
+  // v0.3 called the toy box "weapons"
+  if (s.weapons && !s.tools) { s.tools = s.weapons; delete s.weapons; }
+  return s;
+};
 const saveSettings = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ } };
 
 export function start(container, opts = {}) {
@@ -36,10 +42,13 @@ export function start(container, opts = {}) {
     for (const k of Object.keys(cfg)) delete cfg[k];
     Object.assign(cfg, modeById(settings.mode).config());
     for (const k of ['ceiling', 'balloons', 'targetScore', 'aiLevel']) if (k in settings) cfg[k] = settings[k];
-    if (modeById(settings.mode).id === 'se') {
-      // 2026 SE: animals, the secondary weapon and the sky, all on unless switched off
-      for (const [k] of ANIMALS) cfg[k] = !(settings.animals && settings.animals[k] === false);
-      cfg.weapons = WEAPONS.map(([k]) => k).filter((k) => !(settings.weapons && settings.weapons[k] === false));
+    const md = modeById(settings.mode);
+    if (md.cast) {
+      // Animal Mayhem and Mr. Dog Fan Club: the animals or characters, the mode's toys and
+      // the sky, all on unless switched off
+      const off = settings[md.castKey] || {};
+      for (const [k] of md.cast) cfg[k] = off[k] !== false;
+      cfg.tools = TOOLS.map(([k]) => k).filter((k) => cfg.tools.includes(k) && !(settings.tools && settings.tools[k] === false));
       for (const k of ['dayNight', 'weather']) if (k in settings) cfg[k] = settings[k];
     }
     if (settings.tuning) Object.assign(cfg, settings.tuning);
@@ -62,6 +71,7 @@ export function start(container, opts = {}) {
   function newMatch(m) {
     mode = m;
     world = createWorld(cfg, { players: 2, seed: (Date.now() & 0xffff) + 1 });
+    world.noPlayers = m === 'demo'; // the pointer has the toy box (the HUD shows its toy)
     const rng = makeRng(world.rng.state() ^ 0x9e3779b9);
     // slots: 'h0'/'h1' = human player 1/2, 'ai' = computer
     slots = m === '1p' ? ['h0', 'ai'] : m === '2p' ? ['h0', 'h1'] : ['ai', 'ai'];
@@ -72,10 +82,10 @@ export function start(container, opts = {}) {
     finale.stop();
   }
 
-  /** The title screen in 2026 SE: jump into the middle of a lively game. */
+  /** The title screen in Animal Mayhem and Mr. Dog Fan Club: jump into the middle of a lively game. */
   function titleMatch() {
     newMatch('demo');
-    if (modeById(settings.mode).id !== 'se') return;
+    if (!modeById(settings.mode).cast) return;
     cfg.singer = false;
     liven(world);
     for (let i = 0; i < 6 / TICK; i++) stepWorld(world, world.planes.map((p, k) => think(pilots[k], world)), TICK);
@@ -137,6 +147,7 @@ export function start(container, opts = {}) {
     onEndGame() { if (world) { endGame(world); screen = 'play'; menu.hide(); } },
     onPlayAgain() { const m = mode; newMatch(m); screen = 'play'; menu.hide(); audio.unlock(); },
     onMascotSplat(kind) { audio.onEvents([{ type: 'mascotSplat', kind, x: WORLD.w / 2 }]); },
+    onMascotSound(type) { audio.onEvents([{ type, x: WORLD.w / 2 }]); },
     onSettings() { applySettings(); saveSettings(settings); },
     onTuning() { dev.toggle(true); },
     onMode(id) {
@@ -163,7 +174,7 @@ export function start(container, opts = {}) {
     screen = 'over';
     audio.silence(); audio.unlock();
     finale.start(world, {
-      awards: modeById(settings.mode).id === 'se',
+      awards: !!modeById(settings.mode).cast,
       // the top of the Play Again buttons, so the scoreboard fits above them
       floor: () => { const b = root.querySelector('.bp-menu[data-screen=over]'); return b ? b.getBoundingClientRect().top - root.getBoundingClientRect().top : null; },
     });
@@ -188,6 +199,8 @@ export function start(container, opts = {}) {
     if (type === 'up') { release(); return; }
     const r = canvas.getBoundingClientRect();
     const [x, y] = renderer.toWorld(e.clientX - r.left, e.clientY - r.top);
+    // a tap on either toy box icon changes the pointer's toy
+    if (type === 'down' && renderer.toolIconAt(x, y, touch ? 1.6 : 1)) { world.pokes.push({ type: 'cycle', dir: 1 }); poker = null; return; }
     if (type === 'down' && renderer.skyBodyAt(x, y, touch ? 1.5 : 1)) { world.pokes.push({ type: 'time' }); return; }
     if (type === 'move' && !world.pointer) return;
     world.pokes.push(touch ? { type, x, y, touch } : { type, x, y });
@@ -222,7 +235,19 @@ export function start(container, opts = {}) {
   titleMatch();
   menu.show('main');
 
-  let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {};
+  let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {}, demoCycle = 0, gameRect = '';
+  /** No Players: the usual keys and gamepad buttons change the pointer's tool. */
+  function demoTools(dt) {
+    let c = 0;
+    for (const i of [0, 1]) {
+      const ks = { turn: 0, throttleDelta: 0, fire: false, alt: false, cycle: 0 };
+      keyboard.read(i, dt, ks);
+      c ||= ks.cycle;
+    }
+    for (const pad of listPads()) c ||= readPad(pad).cycle;
+    if (c && c !== demoCycle) world.pokes.push({ type: 'cycle', dir: c });
+    demoCycle = c;
+  }
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -231,15 +256,27 @@ export function start(container, opts = {}) {
     const humansHere = slots.some((s) => s !== 'ai');
     pauseBtn.classList.toggle('hidden', screen !== 'play');
     touch.show(screen === 'play' && humansHere && listPads().length === 0);
-    touch.weapon(world.planes[0].weapon, cfg.weapons.length);
-    // the mode's name at the top while playing
-    const tag = screen === 'play' || screen === 'paused' ? modeById(settings.mode) : null;
-    modeTag.classList.toggle('hidden', !tag || screen === 'paused');
+    touch.tool(world.planes[0].tool, cfg.tools.length);
+    // the mode's name at the top of the game, on every screen but the title
+    const tag = screen === 'menu' && menu.screen === 'main' ? null : modeById(settings.mode);
+    modeTag.classList.toggle('hidden', !tag);
     if (tag && modeTag.textContent !== tag.name) { modeTag.textContent = tag.name; modeTag.dataset.mode = tag.id; }
+    if (tag) {
+      // where the game is on the page (it's letterboxed), for the tag and the menus under it
+      const [gx, gy] = renderer.toScreen(0, 0), [gx2] = renderer.toScreen(WORLD.w, 0);
+      const key = `${gx | 0},${gy | 0},${gx2 | 0}`;
+      if (key !== gameRect) {
+        gameRect = key;
+        root.style.setProperty('--game-top', Math.max(0, gy) + 'px');
+        root.style.setProperty('--game-mid', (gx + gx2) / 2 + 'px');
+        root.style.setProperty('--game-w', Math.max(0, gx2 - gx - 16) + 'px');
+      }
+    }
     // no singer behind the title screen
     cfg.singer = screen !== 'menu';
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
+    if (screen === 'play' && mode === 'demo') demoTools(dt);
     if (running) {
       acc += dt;
       while (acc >= TICK) {
@@ -293,6 +330,7 @@ export function start(container, opts = {}) {
     cfg,
     audio,
     renderer,
+    menu,
     newMatch,
   };
 }

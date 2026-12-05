@@ -1,4 +1,4 @@
-// The mighty eagle (2026 Special Edition). Now and then it glides across the sky, flapping
+// The mighty eagle (Animal Mayhem). Now and then it glides across the sky, flapping
 // slowly. If a plane comes close it stops, sits up and looks around, then cries out and
 // bursts with rays of light: anything nearby catches fire and burns to soot. Then it
 // squawks and nose dives into the ground at a mighty rate. The impact shakes the world,
@@ -106,6 +106,8 @@ function impact(w, e, crashPlane) {
   const r = w.cfg.eagleImpact;
   e.state = 'gone';
   w.events.push({ type: 'eagleImpact', x: e.x, y: G, r });
+  // it leaves a crater (a golf ball that lands in one starts the putting green)
+  (w.craters ||= []).push({ id: w.nextAnimalId++, x: e.x, r, t: w.cfg.craterLife });
   const near = (x, y) => Math.hypot(wrapDx(e.x, x), (y - G) * 0.8) < r;
   for (const p of w.planes) if (p.state !== 'dead' && near(p.x, p.y)) crashPlane(p);
   for (const a of w.animals) if (a.state !== 'dead' && near(a.x, a.y)) splat(w, a, -1, wrapDx(e.x, a.x) * 4);

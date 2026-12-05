@@ -1,4 +1,4 @@
-// Vector art for the 2026 Special Edition: chickens, chicks, the cow, the eagle, the
+// Vector art for Animal Mayhem (and the toys): chickens, chicks, the cow, the eagle, the
 // singer and the hook. All in world units, facing +x, standing on y = 0 unless noted.
 // `soot` draws a creature burnt black.
 
@@ -6,12 +6,20 @@ const TAU = Math.PI * 2;
 const SOOT = { a: '#1b1715', b: '#2a2420', c: '#121010', d: '#3a322c' };
 
 function ellipse(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); }
+/** A palette scalded red (but for the parts in `keep`), or as it was. */
+function reddened(red, pal, keep = []) {
+  if (!red) return pal;
+  const out = {};
+  for (const k in pal) out[k] = keep.includes(k) ? pal[k] : scaldColour(pal[k]);
+  return out;
+}
+
 function line(ctx, pts) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); }
 
 /** A plump barn hen. mode: 'walk' | 'peck' | 'panic' | 'idle'. */
-export function drawChicken(ctx, { phase = 0, mode = 'walk', soot = false } = {}) {
+export function drawChicken(ctx, { phase = 0, mode = 'walk', soot = false, red = false } = {}) {
   const c = soot ? { body: SOOT.a, wing: SOOT.b, comb: SOOT.c, beak: SOOT.d, leg: SOOT.c, tail: SOOT.b } :
-    { body: '#c0703a', wing: '#9c5228', comb: '#d7261e', beak: '#f2b232', leg: '#e2a13a', tail: '#5b3a1e' };
+    reddened(red, { body: '#c0703a', wing: '#9c5228', comb: '#d7261e', beak: '#f2b232', leg: '#e2a13a', tail: '#5b3a1e' });
   const waddle = mode === 'walk' || mode === 'panic' ? Math.sin(phase) : 0;
   const peck = mode === 'peck' ? Math.max(0, Math.sin(phase)) : 0;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -50,18 +58,19 @@ export function drawChicken(ctx, { phase = 0, mode = 'walk', soot = false } = {}
 }
 
 /** A very small, very cute yellow chick. */
-export function drawChick(ctx, { phase = 0, soot = false } = {}) {
+export function drawChick(ctx, { phase = 0, soot = false, red = false } = {}) {
+  const c = reddened(red, { leg: '#e88a1a', body: '#ffd93b', beak: '#f08a1c', wing: '#f6c624' });
   const hop = Math.abs(Math.sin(phase)) * 0.2;
-  ctx.strokeStyle = soot ? SOOT.c : '#e88a1a'; ctx.lineWidth = 0.22; ctx.lineCap = 'round';
+  ctx.strokeStyle = soot ? SOOT.c : c.leg; ctx.lineWidth = 0.22; ctx.lineCap = 'round';
   line(ctx, [[-0.25, -0.5], [-0.25, 0]]); ctx.stroke();
   line(ctx, [[0.25, -0.5], [0.25, 0]]); ctx.stroke();
-  ctx.fillStyle = soot ? SOOT.a : '#ffd93b';
+  ctx.fillStyle = soot ? SOOT.a : c.body;
   ellipse(ctx, 0, -1.1 - hop, 0.95, 0.75); ctx.fill();
   ellipse(ctx, 0.75, -1.75 - hop, 0.6, 0.58); ctx.fill();
-  ctx.fillStyle = soot ? SOOT.d : '#f08a1c';
+  ctx.fillStyle = soot ? SOOT.d : c.beak;
   line(ctx, [[1.25, -1.85 - hop], [1.75, -1.7 - hop], [1.25, -1.55 - hop]]); ctx.closePath(); ctx.fill();
   if (!soot) { ctx.fillStyle = '#1b1715'; ellipse(ctx, 0.95, -1.9 - hop, 0.13, 0.13); ctx.fill(); }
-  ctx.fillStyle = soot ? SOOT.b : '#f6c624';
+  ctx.fillStyle = soot ? SOOT.b : c.wing;
   ellipse(ctx, -0.2, -1.05 - hop, 0.5, 0.32, 0.3); ctx.fill();
 }
 
@@ -69,9 +78,9 @@ export function drawChick(ctx, { phase = 0, soot = false } = {}) {
  * A big fat cow, udders dragging along the ground. mode: 'walk' | 'eat' | 'chew'
  * ('chew' turns her head to look straight out at you, chewing, entirely unimpressed).
  */
-export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = false } = {}) {
+export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = false, red = false } = {}) {
   const c = soot ? { hide: SOOT.a, patch: SOOT.c, pink: SOOT.d, hoof: SOOT.c, horn: SOOT.b, eye: SOOT.c } :
-    { hide: '#f4f1ea', patch: '#26221f', pink: '#eda3a8', hoof: '#3b302a', horn: '#e7dcc0', eye: '#1b1715' };
+    reddened(red, { hide: '#f4f1ea', patch: '#26221f', pink: '#eda3a8', hoof: '#3b302a', horn: '#e7dcc0', eye: '#1b1715' }, ['eye', 'hoof']);
   const swing = mode === 'walk' ? Math.sin(phase * 0.8) * 0.35 : 0;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // legs
@@ -319,4 +328,62 @@ export function drawHook(ctx) {
   ctx.strokeStyle = '#4a4f57'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(0, -0.4); ctx.lineTo(0, 2.2); ctx.arc(-1.1, 2.2, 1.1, 0, Math.PI * 0.95); ctx.stroke();
   ctx.fillStyle = '#4a4f57'; ellipse(ctx, 0, -0.6, 0.55, 0.55); ctx.fill();
+}
+
+/** A china teacup on its saucer, about 6 units wide, sitting on (0, 0). `steam` from 0 to 1. */
+export function drawTeacup(ctx, { steam = 0, t = 0, saucer = true } = {}) {
+  ctx.lineJoin = 'round';
+  // saucer
+  ctx.fillStyle = '#f4f1ea'; ctx.strokeStyle = '#7d8fb3'; ctx.lineWidth = 0.25;
+  if (saucer) { ellipse(ctx, 0, -0.35, 3.1, 0.55); ctx.fill(); ctx.stroke(); }
+  // cup, with a blue band and a handle
+  ctx.fillStyle = '#fbfaf6';
+  ctx.beginPath(); ctx.moveTo(-1.9, -3); ctx.lineTo(1.9, -3); ctx.quadraticCurveTo(1.8, -0.6, 0, -0.55); ctx.quadraticCurveTo(-1.8, -0.6, -1.9, -3); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#3d5a99'; ctx.lineWidth = 0.3; line(ctx, [[-1.75, -2.4], [1.75, -2.4]]); ctx.stroke();
+  ctx.strokeStyle = '#7d8fb3'; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.arc(2.15, -2, 0.6, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  // the tea
+  ctx.fillStyle = '#8a5a2b'; ellipse(ctx, 0, -3, 1.85, 0.35); ctx.fill();
+  if (steam > 0) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.55 * steam})`; ctx.lineWidth = 0.3; ctx.lineCap = 'round';
+    for (const dx of [-0.7, 0.6]) {
+      ctx.beginPath(); ctx.moveTo(dx, -3.4);
+      for (let i = 1; i <= 4; i++) ctx.lineTo(dx + Math.sin(t * 4 + i + dx * 3) * 0.4, -3.4 - i * 0.8);
+      ctx.stroke();
+    }
+  }
+}
+
+/** A little British flag on a stick, about 6 units wide; `wave` ripples it. Hold point at (0, 0). */
+export function drawUnionFlag(ctx, { wave = 0 } = {}) {
+  ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 0.35; line(ctx, [[0, 0], [0, -9]]); ctx.stroke();
+  const W = 6, H = 3.6, x0 = 0.2, y0 = -9;
+  const yAt = (u) => Math.sin(u * 3 + wave) * 0.35 * u;
+  // draw in strips so the flag ripples
+  const N = 12;
+  for (let i = 0; i < N; i++) {
+    const u0 = i / N, u1 = (i + 1) / N;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0 + u0 * W, y0 + yAt(u0)); ctx.lineTo(x0 + u1 * W + 0.02, y0 + yAt(u1));
+    ctx.lineTo(x0 + u1 * W + 0.02, y0 + H + yAt(u1)); ctx.lineTo(x0 + u0 * W, y0 + H + yAt(u0)); ctx.closePath();
+    ctx.clip();
+    ctx.translate(0, yAt((u0 + u1) / 2));
+    // blue field, white saltire, red saltire, white cross, red cross
+    ctx.fillStyle = '#1f3a8a'; ctx.fillRect(x0, y0, W, H);
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.75; line(ctx, [[x0, y0], [x0 + W, y0 + H]]); ctx.stroke(); line(ctx, [[x0 + W, y0], [x0, y0 + H]]); ctx.stroke();
+    ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 0.3; line(ctx, [[x0, y0], [x0 + W, y0 + H]]); ctx.stroke(); line(ctx, [[x0 + W, y0], [x0, y0 + H]]); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; line(ctx, [[x0 + W / 2, y0], [x0 + W / 2, y0 + H]]); ctx.stroke(); line(ctx, [[x0, y0 + H / 2], [x0 + W, y0 + H / 2]]); ctx.stroke();
+    ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 0.7; line(ctx, [[x0 + W / 2, y0], [x0 + W / 2, y0 + H]]); ctx.stroke(); line(ctx, [[x0, y0 + H / 2], [x0 + W, y0 + H / 2]]); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Skin scalded red: any colour, pushed towards a sore, sunburnt red (keeps it light or dark). */
+export function scaldColour(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+  const mix = (a, t) => Math.round(a + (t - a) * 0.7);
+  return `rgb(${mix(r, 150 + l * 105)},${mix(g, 30 + l * 70)},${mix(b, 30 + l * 50)})`;
 }

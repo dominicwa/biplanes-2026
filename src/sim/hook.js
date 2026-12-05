@@ -1,4 +1,4 @@
-// The hook (2026 Special Edition secondary weapon, button B). The pilot throws it out on a
+// Terry's Crazy Hook (Animal Mayhem toy box, button B). The pilot throws it out on a
 // rope: one press pays it all out. The rope is a chain of little
 // weights (verlet), so it bends, goes slack, swings and whips about: gravity hangs it down,
 // the air (and the wind) drags it back as the plane flies, and a loop swings it right round.
@@ -76,7 +76,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
     const pressed = pressedAlt[p.id];
     let k = w.hooks[p.id];
 
-    if (p.weapon !== 'hook' || p.state === 'dead' || p.state === 'ground') {
+    if (p.tool !== 'hook' || p.state === 'dead' || p.state === 'ground') {
       if (k) { drop(w, k); w.hooks[p.id] = null; }
       continue;
     }

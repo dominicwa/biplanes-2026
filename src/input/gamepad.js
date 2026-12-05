@@ -1,6 +1,6 @@
 // Gamepad API, standard mapping. Left stick or d-pad left/right pulls the nose
 // up/down (following the plane, like the keys), the right trigger is analog throttle,
-// A / X fire, B uses the secondary weapon, LB / RB cycle through them and Start pauses.
+// A / X fire, B uses the tool, LB / RB cycle through them and Start pauses.
 
 const DEAD = 0.35;
 

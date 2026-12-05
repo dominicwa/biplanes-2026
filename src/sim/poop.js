@@ -1,4 +1,4 @@
-// Near misses (2026 Special Edition). A plane that skims past a land animal without hitting
+// Near misses (Animal Mayhem). A plane that skims past a land animal without hitting
 // it scares the poop out of it. The size of the poop is the size of the animal times how
 // narrow the miss was: a chick that a plane missed by a mile leaves nothing, a huge chicken
 // that a wheel nearly clipped leaves a monument. Big ones stay longer. In the snow they get
@@ -41,7 +41,7 @@ export function stepPoops(w, dt) {
   w.poops ||= [];
   if (cfg.poop) {
     for (const a of w.animals) {
-      if (!SCAREABLE.has(a.state)) { a.miss = null; continue; }
+      if (!SCAREABLE.has(a.state) || KINDS[a.kind].folk) { a.miss = null; continue; }
       a.poopCool = Math.max(0, (a.poopCool || 0) - dt);
       let gap = Infinity;
       for (const p of w.planes) if (p.state === 'air') gap = Math.min(gap, gapTo(p, a));

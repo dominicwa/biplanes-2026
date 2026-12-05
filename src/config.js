@@ -54,7 +54,7 @@ export function classicConfig() {
     poopLife: 12,           // seconds a poop stays...
     poopLifePerSize: 5,     // ...plus this many per unit of size
     clouds: 5,
-    goats: false,           // goats wander onto the runways (2026 Special Edition)
+    goats: false,           // goats wander onto the runways (Animal Mayhem)
     goatEvery: [5, 12],     // seconds between goats (min, max)
     goatSpeed: 16,          // running speed, units/s
     goatGraze: [3, 8],      // seconds a goat stays on the runway (min, max)
@@ -80,8 +80,8 @@ export function classicConfig() {
     eaglePoints: 3,         // for the final hit
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
-    // Secondary weapons: B uses the one you've picked, and two more buttons cycle through them
-    weapons: [],            // which ones are in the game: 'hook', 'feed'
+    // The Toy Box: B uses the toy you've picked, and two more buttons cycle through them
+    tools: [],              // which ones are in the game: 'hook', 'feed', 'flute', 'neck', 'tea', 'golf', 'ear', 'vhs'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
@@ -100,6 +100,80 @@ export function classicConfig() {
     feedSticky: 10,         // seconds a plane hit by feed stays tasty
     feedCling: [4, 8],      // seconds a chicken hangs on to a plane
     feedPull: 6,            // how hard a hanging chicken drags a plane down
+    fluteTime: 5,           // Poop Flute: seconds the pilot plays
+    fluteCooldown: 3,
+    fluteReach: 34,         // an animal this close to the plane as it plays is charmed
+    fluteCharm: 0.5,        // seconds of the tune it takes
+    fluteRest: 12,          // seconds before an animal can be charmed again
+    blastTime: 1.4,         // seconds of sludge (a river from a giant chicken lasts longer)
+    sludgeRate: 70,         // blobs a second (three times that for a river)
+    sludgeSpeed: 170,
+    sludgeGravity: 35,
+    slimeTime: 10,          // seconds sludge stays on a plane
+    slimeFits: [1.2, 2.8],  // seconds between the pilot's coughing fits
+    slimeSwerve: 0.9,       // how hard a fit jerks the plane off its line (1 is full turn)
+    neckLen: 22,            // Giraffe Neck: how far it reaches
+    neckReach: 30,          // the other plane this close swings it out
+    neckSwing: 0.6,         // seconds for one swing round
+    neckCooldown: 1.2,
+    neckHead: 4,            // the size of the head (what it can hit)
+    neckPush: 240,          // how hard it knocks things away
+    neckDecay: 2.4,         // how fast they slow down again (1/s): they go about push / decay
+    teaTime: 5,             // Cup of Earl Grey: seconds the pilot sips their tea
+    teaBoost: 0.1,          // top speed goes up by this much while they do
+    teaWobble: 0.35,        // how much a sipping pilot's controls wander (1 is full turn)
+    teaCooldown: 2,         // seconds before another cup
+    scaldTime: 3,           // seconds a pilot scalded by spilt tea has very wobbly controls
+    scaldWobble: 1.1,
+    cupSpeed: 85,           // how fast the cup and saucer go over the side
+    madTime: 9,             // seconds a scalded animal runs mad before its finale
+    madSpeed: 30,
+    madKill: 0.35,          // chance a mad animal's bite kills
+    flakeTime: 1.6,         // Golf in Cornflakes: seconds a spray of cornflakes lasts
+    flakeCooldown: 1.2,
+    flakeReach: 55,         // how far the spray of cornflakes goes
+    flakeCone: 0.3,         // and how wide it is (radians either side)
+    flakeFront: 0.8,        // flakes clog an engine sprayed at it within this of its nose (radians either side: about 90 degrees in all)
+    flakeClog: 0.2,         // seconds of flakes it takes
+    clogTime: 2.5,          // seconds before a clogged engine can be started again (by diving, as usual)
+    flakeStick: 8,          // seconds cornflakes stay on an animal (less, the more it shakes)
+    flakePush: 70,          // how hard a spray pushes a balloon
+    golfEvery: [0.5, 1.3],  // seconds between golf balls in a spray
+    golfSpeed: 120,
+    golfGravity: 45,
+    golfDamage: 0.34,       // a ball does about a third of a bullet's damage
+    dizzyTime: 3.5,         // seconds an animal hit by a golf ball stays dizzy
+    craterLife: 45,         // seconds an eagle's crater stays
+    domeR: 38,              // the dome over the putting green
+    golfPoints: 5,          // for the ball Mr. Dog putts
+    // Mr. Dog Fan Club characters (one at a time)
+    folkGap: [4, 10],       // seconds between one leaving and the next turning up
+    sausage: false,         // Little Sausage wriggles about, dives out of the way, digs holes
+    sausageSpeed: 7,
+    sausageSense: 34,       // a plane this close makes him dive out of the way
+    sausageHide: [2.5, 6],  // seconds he hides in his hole
+    holeLife: 30,           // seconds one of his holes stays open
+    jayel: false,           // JLP beams down, looks about, and despairs of you
+    jayelStay: [16, 26],    // seconds before he beams back up
+    jayelTeaPoints: 1,      // for the tea he catches in his own cup
+    geordie: false,         // Geordie Clubber staggers about, dances at his nightclub, drinks, and throws his cans at you
+    geordieStay: [30, 45],
+    clubNotes: [0.18, 0.4], // seconds between notes floating up out of the nightclub
+    noteRise: 24,           // how fast they float up
+    noteLife: 7,
+    drinkSpeed: 115,        // how hard he throws
+    drinkDamage: 1,         // a full drink in the propeller
+    sancho: false,          // Sancho struts about to his guitar
+    sanchoStay: [20, 32],
+    sanchoTime: 5,          // seconds you are Sancho, banner and all
+    sanchoPoints: 3,        // for keeping the banner till it falls off
+    earNotes: 12,           // Data's Left Ear: notes from the nightclub it takes to fill it
+    earReach: 8,            // how close a note must pass to go in
+    earPoints: 5,           // for filling it
+    podTime: 6,             // Star Wars on VHS: seconds the plane is a pod racer
+    podThrust: 3,           // its thrust, times a plane's (top speed goes up by the square root)
+    podTurn: 0.4,           // its turning, times a plane's
+    podCooldown: 3,         // seconds before it can be played again
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -116,23 +190,37 @@ export function classicConfig() {
   };
 }
 
-/** 2026 Special Edition: Classic plus the new features, one at a time. */
-export function seConfig() {
+/** Animal Mayhem: Classic plus the farmyard, the eagle, the sky and four toys. */
+export function mayhemConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    weapons: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed', 'flute', 'neck'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
-/** The animals that can be switched on and off in 2026 Special Edition settings. */
-export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
-/** Secondary weapons (button B), in the order they cycle. */
-export const WEAPONS = [['hook', 'Hook'], ['feed', 'Chicken Feed']];
+/** Mr. Dog Fan Club: Classic plus the characters, the sky and the other two toys. */
+export function clubConfig() {
+  return {
+    ...classicConfig(), sausage: true, jayel: true, geordie: true, sancho: true,
+    tools: ['tea', 'golf', 'ear', 'vhs'], dayNight: true, weather: true, balloonBurners: true,
+  };
+}
 
-/** The game modes, in carousel order. Each one is a preset of the numbers above. */
+/** The animals that can be switched on and off in Animal Mayhem settings. */
+export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
+/** The characters that can be switched on and off in Mr. Dog Fan Club settings. */
+export const CHARACTERS = [['sausage', 'Little Sausage'], ['jayel', 'JLP'], ['geordie', 'Geordie Clubber'], ['sancho', 'Sancho']];
+/** The Toy Box (button B), in the order the toys cycle. */
+export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['flute', 'Poop Flute'], ['neck', 'Giraffe Neck'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes'], ['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
+
+/**
+ * The game modes, in carousel order. Each one is a preset of the numbers above; `cast` is
+ * what its settings switch on and off (and what that group is called), `soon` its toys to come.
+ */
 export const MODES = [
   { id: 'classic', name: 'Classic', config: classicConfig },
-  { id: 'se', name: '2026 Special Edition', config: seConfig },
+  { id: 'se', name: 'Animal Mayhem', config: mayhemConfig, cast: ANIMALS, castName: 'Animals', castKey: 'animals' },
+  { id: 'club', name: 'Mr. Dog Fan Club', config: clubConfig, cast: CHARACTERS, castName: 'Characters', castKey: 'characters' },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
 
@@ -157,10 +245,22 @@ export const TUNING_TABS = [
     ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
     ['poopMargin', 0, 30, 0.5],
   ]],
-  ['Weapons', [
+  ['Toys', [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
     ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
+    ['fluteReach', 5, 80, 1], ['sludgeSpeed', 60, 300, 5], ['slimeTime', 1, 30, 0.5], ['slimeSwerve', 0, 2, 0.05],
+    ['neckLen', 8, 50, 1], ['neckReach', 0, 60, 1], ['neckPush', 40, 500, 10], ['neckDecay', 0.5, 8, 0.1],
+    ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
+    ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
+    ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],
+    ['flakeReach', 10, 120, 1], ['clogTime', 0, 10, 0.5], ['flakePush', 0, 300, 5],
+    ['earReach', 2, 30, 0.5], ['podTime', 1, 20, 0.5], ['podThrust', 1, 6, 0.1], ['podTurn', 0.1, 1.5, 0.05],
+  ]],
+  ['Characters', [
+    ['sausageSpeed', 2, 30, 1], ['sausageSense', 0, 80, 1], ['holeLife', 5, 90, 1],
+    ['drinkSpeed', 40, 250, 5], ['drinkDamage', 0, 1, 0.05], ['sanchoTime', 1, 15, 0.5], ['sanchoPoints', 0, 10, 1],
+    ['noteRise', 5, 80, 1], ['earNotes', 1, 40, 1], ['earPoints', 0, 10, 1],
   ]],
   ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];

@@ -5,7 +5,48 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.3.0: 2026 Special Edition**
+**v0.4.0: the Toy Box**
+
+- [x] "Secondary Weapons" become the "Toy Box" everywhere (first the "Toolbox")
+- [x] Toy: Cup of Earl Grey
+  - [x] A melody that sounds incredibly British, and sipping sounds
+  - [x] 10% more top speed for 5 seconds while the pilot sips, but the controls wobble a little
+  - [x] Hot tea spills from the cockpit: it scalds the other pilot (a scream, and very wobbly controls for 3 seconds)
+  - [x] Tea on an animal burns its skin red for good: it goes mad, attacks the other animals (now and then killing one), then looks out at you, waves a British flag, salutes and falls over dead
+  - [x] After 5 seconds the cup and saucer are thrown out in a random direction; hit the other plane and it's sliced through and falls in pieces
+  - [x] Achievement: Slice of Cup and Saucer (Sliced # Planes to Pieces)
+- [x] Toy: Golf in Cornflakes
+  - [x] Sprays hundreds of little yellow cornflakes forwards, curving down a little and jostling
+  - [x] Now and then a golf ball flies out too: little damage, but an animal it hits goes dizzy for a while
+  - [x] A golf ball in an eagle's crater: a flag and a hole pop up on a putting green, spectators wander on, Mr. Dog (a golfer with a dog's face, a black suit and sunglasses) flies in from the sky, pushes everything out of his way, lands and putts, the crowd claps and they all walk off. 5 points
+  - [x] An almost invisible dome keeps everyone out while that goes on
+- [x] The game mode's name at the top of every screen but the title, inside the game area (menus sit below it)
+- [x] The visitor on the title screen belongs to the mode, and changes with it (a pilot with a parachute in Classic)
+- [x] 2026 Special Edition becomes Animal Mayhem (with the hook and chicken feed)
+- [x] A third mode, Mr. Dog Fan Club: Characters instead of Animals, with the tea and golf toys
+  - [x] Little Sausage: scared, inches and rolls, dives out of the way of planes, digs a hole where he lands (one at a time), hides, burrows tunnels. A golf ball in his hole brings on Mr. Dog
+  - [x] JLP (was Jay El): beams down (a tiny flash in the sky), scans with his instrument, shakes his head, facepalms; catches falling tea in his own cup for a point
+  - [x] Geordie Clubber: staggers about between dances, drinks cans, gets angry and throws them at planes, stumbles over and is sick before he goes home
+  - [x] Wherever he dances, a nightclub: a crowd, bouncers, a DJ, lights, a mirror ball and lasers, and music notes floating up
+  - [x] Sancho: struts to guitar chords, shrugs, offers, asks "Are you Sancho?", and plays a Spanish-sounding tune on the guitar on his back; shoot him and you are Sancho (a banner for 5 seconds, 3 points)
+  - [x] Only one character about at a time
+  - [x] Title-screen thoughts for Little Sausage and JLP (and Mr. Dog)
+  - [x] Toy: Data's Left Ear, strapped to the plane, catches the nightclub's music; fill it for 5 points (award: All Ears)
+  - [x] Toy: Star Wars on VHS turns the plane into a pod racer for 6 seconds: very fast, turns badly (award: Be Kind, Rewind)
+- [x] Two more toys for Animal Mayhem
+  - [x] Poop Flute: a mesmerising tune charms the animals you pass; they turn their bums up at the other plane and blast it with sludge (a river from a giant chicken), which sticks for 10 seconds while the pilot coughs, splutters and is sick (award: Brown Symphony)
+  - [x] Giraffe Neck: swings round out of the cockpit when the other plane comes close and knocks anything a long way, without breaking it (award: Rubberneck)
+- [x] Cornflakes do things: sprayed into the front of the other plane they clog its engine for a while; they stick to the characters, who shake them off; they push balloons (and a golf ball pops one)
+- [x] Fix: Sancho (and JLP and Geordie) can be shot anywhere on them, not just in the middle
+
+## Next
+
+- Computer pilot uses the toy box
+- Penguins in the snow
+
+## Done
+
+**v0.3.0: 2026 Special Edition** (released)
 
 - [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
 - [x] Goats: they prance onto the runways and bleat. Shoot one for a point; hit one on the runway and you both explode, and you lose a point
@@ -15,7 +56,7 @@ as plans change, and tick them off when they ship.
   - [x] A mighty eagle: a fanfare and a screech, long glides; gets close and it hovers, cries and bursts with light that burns everything near
   - [x] The mighty eagle sits up and looks about before its blast, then squawks and nose dives into the ground: the screen shudders, the ground cracks and everything near is wiped out
   - [x] Three hits bring the eagle down, feathers flying: 3 points, or 5 in its dive
-  - [x] Settings: picture tiles of the animals to switch on and off (Dainty Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
+  - [x] Settings: picture tiles of the animals to switch on and off (Frolicking Goats, Chicken Nuggets, Cows with Udders, Mighty Eagles), in a 2026 SE column of their own, with a glimpse of the singer
 - [x] Secondary weapon on B, chosen in settings with picture tiles
   - [x] The hook: a bendy rope that pays all the way out with one press and swings with gravity, air, wind and loops; press again to reel in
   - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
@@ -36,13 +77,6 @@ as plans change, and tick them off when they ship.
 - [x] Day and night: the sun sets behind the hills, stars twinkle, the moon rises
 - [x] Weather on a random rotation: rain, storms (dark clouds that hide planes, thunder, lightning that burns what it hits) and snow that settles
 - [x] Storm music, generated, and a singer who runs out to sing to the storm (until the lightning finds her)
-
-## Next
-
-- Computer pilot uses the hook and chicken feed
-- Penguins in the snow
-
-## Done
 
 **v0.2.0** (released)
 

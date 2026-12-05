@@ -39,7 +39,7 @@ async function page(opts) {
   await ctx.close();
 }
 
-// 2026 Special Edition: goats on the runway
+// Animal Mayhem: goats on the runway
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
@@ -51,7 +51,34 @@ async function page(opts) {
   await ctx.close();
 }
 
-// 2026 Special Edition: a storm at night, with the singer
+// Mr. Dog Fan Club: Sancho asks if you are Sancho, the red plane is, and the blue one is a pod racer
+{
+  const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByText('No Players').click();
+  await p.waitForTimeout(300);
+  await p.evaluate(() => {
+    const w = window.biplanes.world, G = 182;
+    w.cfg.folkGap = [999, 999];
+    w.cfg.balloons = false; w.balloons.length = 0; w.animals.length = 0; w.craters.length = 0;
+    w.animals.push({ id: w.nextAnimalId++, kind: 'sancho', x: 205, y: G, dir: -1, vx: 0, vy: 0, state: 'strut', t: 2, tx: 150, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 11, strumT: 0.3, chord: 0, life: 99 });
+    for (const q of w.planes) Object.assign(q, { state: 'air', y: 50, a: q.spawn.facing < 0 ? Math.PI : 0, vx: 60 * q.spawn.facing, vy: 0, engine: true, strain: 0 });
+  });
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => {
+    const w = window.biplanes.world, s = w.animals[0];
+    Object.assign(s, { state: 'ask', t: 2.4 });
+    Object.assign(w.planes[0], { state: 'air', x: 120, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, strain: 0, sanchoT: 4 });
+    Object.assign(w.planes[1], { state: 'air', x: 265, y: 45, a: Math.PI - 0.1, vx: -110, vy: -10, engine: true, strain: 0, throttle: 1, podT: 5, podK: w.cfg.podThrust, turnK: w.cfg.podTurn });
+  });
+  await p.waitForTimeout(700);
+  await p.screenshot({ path: out + 'fan-club.png' });
+  await ctx.close();
+}
+
+// Animal Mayhem: a storm at night, with the singer
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
@@ -84,12 +111,18 @@ async function page(opts) {
   await p.getByRole('button', { name: 'Settings', exact: true }).click();
   await p.waitForTimeout(200);
   await p.screenshot({ path: out + 'settings-se.jpg', quality: 85 });
+  await p.getByRole('button', { name: 'Back' }).click();
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: 'Settings', exact: true }).click();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: out + 'settings-club.jpg', quality: 85 });
   await ctx.close();
 }
 
-// How to Play in 2026 SE, and the end of a game
+// How to Play in Mr. Dog Fan Club, and the end of a game
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: /How to Play/ }).click();
   await p.waitForTimeout(200);
@@ -99,6 +132,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByText('No Players').click();
   await p.waitForTimeout(4000);
   await p.keyboard.press('Escape');
@@ -107,8 +141,8 @@ async function page(opts) {
     const w = window.biplanes.world, T = w.t;
     w.planes[0].score = 6; w.planes[1].score = 10;
     w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
-    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900, eagleMin: 68, fed: 3, struck: 1 });
-    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, eagleMin: 46, milk: 26, cows: [1, 2], head: 1, balloons: 2 });
+    Object.assign(w.stats[0], { kills: 4, struck: 1, sliced: 2, teas: 5, sancho: 3 });
+    Object.assign(w.stats[1], { kills: 1, balloons: 2, holes: 1, jayTea: 2, ears: 1 });
   });
   await p.getByRole('button', { name: 'End Game' }).click();
   await p.waitForTimeout(11000);

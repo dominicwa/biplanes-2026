@@ -210,8 +210,8 @@ export function drawCloud(ctx, seed, col = 'rgba(255,255,255,0.85)') {
  * A little white bearded goat, facing +x, standing on y = 0. `run` (0..1) swings the
  * legs with `phase`; `graze` (0..1) lowers the head to the grass.
  */
-export function drawGoat(ctx, { phase = 0, run = 0, graze = 0, soot = false } = {}) {
-  const k = (col) => (soot ? (col === '#2b2620' ? '#121010' : '#1f1a17') : col);
+export function drawGoat(ctx, { phase = 0, run = 0, graze = 0, soot = false, red = false } = {}) {
+  const k = (col) => (soot ? (col === '#2b2620' ? '#121010' : '#1f1a17') : red && col !== '#2b2620' ? scald(col) : col);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   // legs: front and back pairs swing against each other when running
@@ -248,4 +248,13 @@ export function drawGoat(ctx, { phase = 0, run = 0, graze = 0, soot = false } = 
   ctx.fillStyle = k('#c99a8f');
   ctx.beginPath(); ctx.arc(2.75, -1.35, 0.25, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+}
+
+/** Scalded skin: a colour pushed towards a sore red (same as scaldColour in critters.js). */
+function scald(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+  const mix = (a, t) => Math.round(a + (t - a) * 0.7);
+  return `rgb(${mix(r, 150 + l * 105)},${mix(g, 30 + l * 70)},${mix(b, 30 + l * 50)})`;
 }

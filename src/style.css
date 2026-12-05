@@ -16,6 +16,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 
 /* menus */
 .bp-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(16,32,46,0.25), rgba(16,32,46,0.65)); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+/* every screen but the title shows the mode's name at the top of the game: keep clear of it */
+.bp-overlay:not([data-screen=main]):not([data-screen=over]) { padding-top: max(12px, env(safe-area-inset-top), calc(var(--game-top, 0px) + 30px)); }
 .bp-menu { position: relative; width: min(360px, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 12px 40px rgba(0,0,0,0.35); backdrop-filter: blur(6px); }
 .bp-version { position: absolute; top: 8px; right: 12px; font-size: 10px; opacity: 0.55; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
 .bp-title { margin: 0; font-size: 40px; font-weight: 900; letter-spacing: -1px; line-height: 1; text-align: center; color: var(--ink); text-shadow: 0 3px 0 rgba(0,0,0,0.3); }
@@ -23,6 +25,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-mode { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; user-select: none; -webkit-user-select: none; }
 .bp-mode-name { flex: 1; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; opacity: 0.75; white-space: nowrap; }
 .bp-menu[data-mode=se] .bp-mode-name { color: #f2c14e; opacity: 1; }
+.bp-menu[data-mode=club] .bp-mode-name { color: #7fd4ff; opacity: 1; }
 .bp-mode-arrow { appearance: none; font: inherit; color: var(--ink); background: none; border: 1px solid transparent; padding: 0; display: grid; place-items: center; width: 32px; height: 28px; font-size: 22px; line-height: 1; border-radius: 8px; cursor: pointer; opacity: 0.8; }
 .bp-mode-arrow:hover, .bp-mode-arrow:focus-visible, .bp-mode-arrow.sel { background: rgba(255,255,255,0.12); border-color: rgba(246,239,220,0.5); opacity: 1; outline: none; }
 .bp-menu h2 { margin: 0 0 6px; font-size: 22px; text-align: center; }
@@ -33,6 +36,8 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-btn-sub { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.6; margin-top: 1px; }
 .bp-h3 { text-align: center; margin: 6px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #f2c14e; }
 .bp-rules { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 5px; }
+.bp-rules-h { list-style: none; margin: 8px 0 0 -18px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(246,239,220,0.75); }
+.bp-rules-h:first-child { margin-top: 0; }
 .bp-rules ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 .bp-menu[data-screen=howto] { width: min(640px, 100%); }
 /* the rules scroll on their own, so the controls and Back always show */
@@ -57,9 +62,10 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 @media (max-height: 420px) { .bp-menu[data-screen=over] { margin-bottom: 4px; } }
 .bp-menu[data-screen=over] .bp-btn { transition: opacity 1.2s; }
 .bp-menu.bp-locked .bp-btn { pointer-events: none; opacity: 0; }
-/* the mode, shown at the top while playing */
-.bp-modetag { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; opacity: 0.75; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+/* the mode, shown at the top of the game (not the page) on every screen but the title */
+.bp-modetag { position: absolute; z-index: 8; top: max(env(safe-area-inset-top), calc(var(--game-top, 0px) + 8px)); left: var(--game-mid, 50%); transform: translateX(-50%); max-width: var(--game-w, 100%); overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; opacity: 0.85; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 6px rgba(16,32,46,0.45); }
 .bp-modetag[data-mode=se] { color: #f2c14e; opacity: 1; }
+.bp-modetag[data-mode=club] { color: #7fd4ff; opacity: 1; }
 .bp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; min-height: 36px; }
 .bp-row select, .bp-row input[type=range] { width: 55%; }
 .bp-row select { font: inherit; font-size: 14px; background: #1c3245; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
@@ -68,11 +74,12 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-group { margin: 6px 0 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; opacity: 0.6; }
 .bp-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .bp-tile span { font-size: 11px; line-height: 1.15; text-align: center; min-height: 2.3em; display: grid; place-items: center; }
-.bp-menu[data-screen=settings][data-mode=se] { width: min(760px, 100%); }
+.bp-menu[data-screen=settings]:is([data-mode=se], [data-mode=club]) { width: min(760px, 100%); }
 .bp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); gap: 22px; align-items: stretch; }
 .bp-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .bp-divider { background: var(--line); }
 .bp-se-title { text-align: center; margin: 0; color: #f2c14e; opacity: 1; font-size: 12px; letter-spacing: 3px; }
+.bp-menu[data-mode=club] .bp-se-title { color: #7fd4ff; }
 .bp-sub { margin: 2px 0 -3px; font-size: 12px; opacity: 0.7; }
 @media (max-width: 620px) {
   .bp-cols { grid-template-columns: 1fr; gap: 12px; }
@@ -112,7 +119,7 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .tc-fire { width: 96px; height: 96px; background: rgba(214,69,69,0.45); border-color: rgba(255,210,210,0.7); }
 .tc-fire::after { content: '●'; font-size: 24px; }
 .tc-fires { display: flex; align-items: flex-end; gap: 10px; }
-.tc-weapon { display: flex; align-items: center; gap: 4px; }
+.tc-tool { display: flex; align-items: center; gap: 4px; }
 .tc-alt { width: 64px; height: 64px; }
 .tc-alt canvas { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
 .tc-cycle { width: 34px; height: 46px; border-radius: 12px; }
