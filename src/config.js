@@ -131,6 +131,13 @@ export function classicConfig() {
     madKill: 0.35,          // chance a mad animal's bite kills
     flakeTime: 1.6,         // Golf in Cornflakes: seconds a spray of cornflakes lasts
     flakeCooldown: 1.2,
+    flakeReach: 55,         // how far the spray of cornflakes goes
+    flakeCone: 0.3,         // and how wide it is (radians either side)
+    flakeFront: 0.8,        // flakes clog an engine sprayed at it within this of its nose (radians either side: about 90 degrees in all)
+    flakeClog: 0.2,         // seconds of flakes it takes
+    clogTime: 2.5,          // seconds before a clogged engine can be started again (by diving, as usual)
+    flakeStick: 8,          // seconds cornflakes stay on an animal (less, the more it shakes)
+    flakePush: 70,          // how hard a spray pushes a balloon
     golfEvery: [0.5, 1.3],  // seconds between golf balls in a spray
     golfSpeed: 120,
     golfGravity: 45,
@@ -247,6 +254,7 @@ export const TUNING_TABS = [
     ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
     ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
     ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],
+    ['flakeReach', 10, 120, 1], ['clogTime', 0, 10, 0.5], ['flakePush', 0, 300, 5],
     ['earReach', 2, 30, 0.5], ['podTime', 1, 20, 0.5], ['podThrust', 1, 6, 0.1], ['podTurn', 0.1, 1.5, 0.05],
   ]],
   ['Characters', [

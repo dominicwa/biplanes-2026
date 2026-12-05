@@ -93,3 +93,60 @@ test('Giraffe Neck: B swings it at an animal, which flies off and splats where i
   assert.ok(seen.some((e) => e.type === 'splat' && e.by === me.id), 'the goat splats on landing');
   assert.equal(goat.state, 'dead');
 });
+
+/** Mr. Dog Fan Club with nobody about. */
+const club = (on = {}) => Object.assign(clubConfig(), { balloons: false, weather: false, sausage: false, jayel: false, geordie: false, sancho: false }, on);
+
+test('Golf in Cornflakes: flakes sprayed into the front of the other plane cut its engine out for a while', () => {
+  const hit = (themA) => {
+    const w = createWorld(club({ golfEvery: [99, 99] }), { seed: 31 });
+    const [me, them] = w.planes;
+    me.tool = 'golf';
+    const seen = run(w, 0.6, { inputs: [{ ...idle, alt: true }, idle], each: () => { fly(me, { x: 100, y: 80, vx: 50 }); fly(them, { x: 130, y: 80, a: themA, vx: 50 * Math.cos(themA), vy: -50 * Math.sin(themA) }); }, until: (ww, ev) => ev.some((e) => e.type === 'engineClog') });
+    return [seen.some((e) => e.type === 'engineClog' && e.id === them.id), them];
+  };
+  const [headOn, them] = hit(Math.PI);
+  assert.ok(headOn, 'nose to nose: clogged');
+  assert.equal(them.engine, false);
+  assert.ok(them.clogT > 0, "and it can't be restarted for a bit");
+  assert.ok(hit(Math.PI - 0.6)[0], 'at an angle to the nose: still clogged');
+  assert.ok(!hit(0)[0], 'from behind: the propeller is the other end');
+});
+
+test('Golf in Cornflakes: flakes stick to animals, which stop to shake them off', () => {
+  const w = createWorld(se({ tools: ['golf'], golfEvery: [99, 99] }), { seed: 32 });
+  const [me, them] = w.planes;
+  me.tool = 'golf'; them.state = 'dead'; them.respawnT = 99;
+  const goat = placeAnimal(w, 'goat', 140, { t: 99 });
+  let seen = run(w, 0.5, { inputs: [{ ...idle, alt: true }, idle], each: () => fly(me, { x: 112, y: G - 8 }) });
+  assert.ok(goat.flakes > 0, 'covered in cornflakes');
+  me.state = 'dead'; me.respawnT = 99;
+  seen = run(w, 6);
+  assert.ok(seen.filter((e) => e.type === 'flakeShake' && e.id === goat.id).length >= 2);
+  assert.ok(goat.state !== 'shakeOff' || goat.t > 0);
+});
+
+test('Golf in Cornflakes: a spray pushes a balloon along, and a golf ball pops it', () => {
+  const w = createWorld(club({ golfEvery: [99, 99] }), { seed: 33 });
+  const [me, them] = w.planes;
+  me.tool = 'golf'; them.state = 'dead'; them.respawnT = 99;
+  w.balloons.push({ x: 140, y: 84, vx: 0, hp: 1, phase: 0 });
+  const bl = w.balloons[0];
+  run(w, 1, { inputs: [{ ...idle, alt: true }, idle], each: () => fly(me, { x: 110, y: 80 }) });
+  assert.ok(bl.x > 152, `pushed the way the flakes go (${bl.x.toFixed(1)})`);
+  w.balls.push({ id: 999, owner: 0, x: bl.x - 20, y: bl.y - 4, vx: 150, vy: 0, life: 3, rolling: false });
+  const seen = run(w, 0.4);
+  assert.ok(seen.some((e) => e.type === 'pop' && e.by === 0));
+});
+
+test('Golf in Cornflakes: characters get covered too, and shake them off', () => {
+  const w = createWorld(club({ golfEvery: [99, 99] }), { seed: 34 });
+  const [me, them] = w.planes;
+  me.tool = 'golf'; them.state = 'dead'; them.respawnT = 99;
+  const s = placeAnimal(w, 'sancho', 140, { t: 99, tx: 140 });
+  run(w, 0.5, { inputs: [{ ...idle, alt: true }, idle], each: () => fly(me, { x: 112, y: G - 10 }) });
+  assert.ok(s.flakes > 0);
+  me.state = 'dead'; me.respawnT = 99;
+  const seen = run(w, 5);
+  assert.ok(seen.some((e) => e.type === 'flakeShake' && e.id === s.id));
+});

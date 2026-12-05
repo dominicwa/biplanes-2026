@@ -1,7 +1,10 @@
 // Golf in Cornflakes (Mr. Dog Fan Club toy box). A press of B sprays cornflakes out of
-// the front of the plane (the flakes themselves are only for looks: the renderer makes them
-// from p.flakeT), and every so often a golf ball flies out with them. A ball does a little
-// damage to a plane, and knocks an animal dizzy for a while.
+// the front of the plane, and every so often a golf ball flies out with them. A ball does a
+// little damage to a plane, knocks an animal dizzy for a while and pops a balloon.
+// The renderer draws each flake; here the spray is a cone in front of the plane (or the
+// pointer, in No Players mode). Flakes sprayed into the front of the other plane get into its
+// engine and cut it out for a while; they stick to animals, which shake to get them off; and
+// they push balloons along the way they're sprayed.
 //
 // A ball that ends up in one of Little Sausage's holes (or a crater the eagle made) starts the putting green: a flag pops up
 // with a hole beside the crater, the grass turns to a green, spectators walk on, and Mr. Dog
@@ -62,6 +65,8 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
     if (p.flakeT <= 0) { p.flakeT = 0; p.flakeCool = cfg.flakeCooldown; }
   }
 
+  stepSprays(w, dt);
+
   for (const b of w.balls) {
     b.life -= dt;
     if (!b.rolling) b.vy += cfg.golfGravity * dt;
@@ -75,6 +80,13 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
         b.gone = true;
         w.events.push({ type: 'golfHit', id: q.id, by: b.owner, x: b.x, y: b.y });
         damage(q, b.owner, cfg.golfDamage);
+        continue;
+      }
+      const bl = w.balloons.find((o) => o.hp > 0 && Math.hypot(wrapDx(b.x, o.x), o.y - 4 - b.y) < 8);
+      if (bl) {
+        // a golf ball through a balloon: pop
+        b.gone = true; bl.hp = 0;
+        w.events.push({ type: 'pop', x: bl.x, y: bl.y, by: b.owner });
         continue;
       }
       const a = animalAt(w, b.x, b.y, 0.4, (o) => BONKABLE.has(o.state));
@@ -103,6 +115,85 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
 
   for (const a of w.animals) if (a.dizzy > 0) a.dizzy = Math.max(0, a.dizzy - dt);
   if (w.green) stepGreen(w, dt, score);
+}
+
+// animals (and characters) that can have cornflakes stuck on them, and stop to shake them off
+const FLAKEABLE = new Set(['in', 'out', 'graze', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'snack', 'inch', 'pause', 'look', 'scan', 'dance', 'stagger', 'strut']);
+
+/** Where a spray of cornflakes reaches: planes spraying, and the pointer in No Players mode. */
+function sprays(w) {
+  const out = [];
+  for (const p of w.planes) {
+    if (!(p.flakeT > 0) || p.state !== 'air') continue;
+    const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+    out.push({ x: p.x + hx * 6, y: p.y + hy * 6, dx: hx, dy: hy, owner: p.id });
+  }
+  if (w.spray) out.push({ ...w.spray, owner: -1 });
+  return out;
+}
+
+/** Is (x, y) in a spray's cone? Returns how far along it is (0 to 1), or -1. */
+function inSpray(w, s, x, y) {
+  const dx = wrapDx(s.x, x), dy = y - s.y, d = Math.hypot(dx, dy);
+  if (d > w.cfg.flakeReach) return -1;
+  if (d > 3 && (dx * s.dx + dy * s.dy) / d < Math.cos(w.cfg.flakeCone)) return -1;
+  return d / w.cfg.flakeReach;
+}
+
+/** Cornflakes clogging engines, sticking to animals and pushing balloons. */
+function stepSprays(w, dt) {
+  const { cfg, rng } = w;
+  const list = sprays(w);
+  for (const p of w.planes) {
+    p.clogT = Math.max(0, (p.clogT || 0) - dt);
+    if (p.state !== 'air' || !list.length) { p.flakesIn = 0; continue; }
+    // flakes into the propeller: the spray has to come at the front of the plane (within flakeFront either side of the nose)
+    const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+    const s = list.find((q) => q.owner !== p.id && inSpray(w, q, p.x, p.y) >= 0 && -(q.dx * hx + q.dy * hy) > Math.cos(cfg.flakeFront));
+    if (!s) { p.flakesIn = Math.max(0, (p.flakesIn || 0) - dt); continue; }
+    p.flakesIn = (p.flakesIn || 0) + dt;
+    if (p.flakesIn >= cfg.flakeClog && p.engine) {
+      p.engine = false; p.restartT = 0; p.clogT = cfg.clogTime; p.flakesIn = 0;
+      if (s.owner >= 0) { p.lastHitBy = s.owner; p.lastHitT = w.t; }
+      w.events.push({ type: 'engineClog', id: p.id, by: s.owner, x: p.x, y: p.y });
+    }
+  }
+  for (const a of w.animals) {
+    if (a.state === 'shakeOff') {
+      a.t -= dt; a.phase += dt * 20;
+      if (a.t <= 0) { a.state = a.was || 'out'; a.t = a.wasT || 2; }
+      continue;
+    }
+    if (list.length && (FLAKEABLE.has(a.state) || a.state === 'panic' || a.state === 'flee')) {
+      const [ax, ay] = centre(a);
+      if (list.some((q) => inSpray(w, q, ax, ay) >= 0)) {
+        if (!(a.flakes > 0)) { a.shakeT = rng.range(0.6, 1.2); w.events.push({ type: 'flaked', id: a.id, kind: a.kind, x: ax, y: ay }); }
+        a.flakes = cfg.flakeStick;
+      }
+    }
+    if (!(a.flakes > 0)) continue;
+    a.flakes -= dt;
+    // now and then it stops to shake them off, which gets some of them
+    a.shakeT = (a.shakeT ?? 1) - dt;
+    if (a.shakeT <= 0 && FLAKEABLE.has(a.state)) {
+      a.shakeT = rng.range(1.4, 3);
+      a.was = a.state; a.wasT = a.t; a.state = 'shakeOff'; a.t = 0.7; a.hop = 0;
+      a.flakes -= cfg.flakeStick * 0.25;
+      const [ax, ay] = centre(a);
+      w.events.push({ type: 'flakeShake', id: a.id, kind: a.kind, x: ax, y: ay });
+    }
+    if (a.flakes <= 0) a.flakes = 0;
+  }
+  // balloons are pushed along the way the flakes are going
+  for (const bl of w.balloons) {
+    if (bl.hp <= 0) continue;
+    for (const s of list) {
+      const k = inSpray(w, s, bl.x, bl.y - 4);
+      if (k < 0) continue;
+      const f = cfg.flakePush * (1 - k * 0.6) * dt;
+      bl.shx = (bl.shx || 0) + s.dx * f; bl.shy = (bl.shy || 0) + s.dy * f;
+    }
+  }
 }
 
 /** A golf ball on the head: it stops, sways, and sees stars for a while. */

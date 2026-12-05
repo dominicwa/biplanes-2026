@@ -303,6 +303,12 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       } else if (e.type === 'planeSick') {
         fx.texts.push({ x: e.x, y: e.y - 7, text: 'BLEURGH', col: SICK[0], life: 1.1 });
         burst(e.x, e.y, 26, { col: SICK, speed: 22, up: -4, life: 1, r: 0.5, g: 110, kind: 'milk' });
+      } else if (e.type === 'engineClog') {
+        burst(e.x, e.y, 16, { col: FLAKES, speed: 25, life: 0.9, r: 0.6, g: 50, kind: 'flake' });
+        for (let i = 0; i < 3; i++) puff(e.x, e.y, 'rgba(70,60,50,0.55)', 1.3);
+        fx.texts.push({ x: e.x, y: e.y - 8, text: 'CLOGGED!', col: FLAKES[0], life: 1.2 });
+      } else if (e.type === 'flakeShake') {
+        burst(e.x, e.y, 8, { col: FLAKES, speed: 22, up: 8, life: 0.8, r: 0.55, g: 60, kind: 'flake' });
       } else if (e.type === 'neckSwat') {
         burst(e.x, e.y, e.what === 'bullet' ? 5 : 14, { col: ['#ffffff', '#ffd166', '#f0c04a'], speed: 35, life: 0.35, r: 0.6, g: 0 });
         if (e.what !== 'bullet') { fx.texts.push({ x: e.x, y: e.y - 6, text: 'BONK!', col: '#ffd166', life: 0.9 }); fx.shake = Math.max(fx.shake, 2); }
@@ -431,7 +437,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     fx.dome = Math.max(0, fx.dome - dt * 2.5);
   }
 
+  let w0 = null; // the world being drawn, for the helpers below
   function draw(w, frameT) {
+    w0 = w;
     const { s, ox, oy } = view;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#10202e';
@@ -796,9 +804,28 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.restore();
   }
 
+  /** Cornflakes stuck all over an animal or a character (r and cy: its size and middle). */
+  function drawFlakesOn(a, r, cy) {
+    if (!(a.flakes > 0)) return;
+    const n = Math.ceil(7 * Math.min(1, a.flakes / (w0.cfg.flakeStick * 0.6)));
+    const jig = a.state === 'shakeOff' ? Math.sin(performance.now() / 22) * r * 0.15 : 0;
+    for (let i = 0; i < n; i++) {
+      const u = ((a.id * 37 + i * 53) % 100) / 100, v = ((a.id * 11 + i * 71) % 100) / 100;
+      ctx.save(); ctx.translate(a.x + (u - 0.5) * r * 1.6 + jig, a.y - (a.hop || 0) - cy * (0.6 + v * 1.1)); ctx.rotate(i * 1.9); ctx.scale(0.9, 0.75);
+      drawFlake(ctx, FLAKES[i % FLAKES.length]); ctx.restore();
+    }
+  }
+
   function drawAnimal(a) {
     if (a.state === 'dead' || a.exploded) return;
-    if (KINDS[a.kind].folk) { drawFolk(a); return; }
+    if (KINDS[a.kind].folk) {
+      const k = KINDS[a.kind];
+      // a character shaking off cornflakes jiggles about
+      ctx.save(); if (a.state === 'shakeOff') ctx.translate(Math.sin(performance.now() / 22) * 0.6, 0);
+      drawFolk(a); ctx.restore();
+      drawFlakesOn(a, k.r, k.cy + (k.half || 0) * 0.5);
+      return;
+    }
     const soot = a.state === 'burnt', red = !!a.red && !soot;
     const flying = a.state === 'flung' || a.state === 'hooked' || a.state === 'cling' || a.state === 'flyup';
     const sz = a.size || 1;
@@ -811,6 +838,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.save();
     ctx.translate(a.x + (mad ? (Math.random() - 0.5) * 0.4 : 0), a.y - (a.hop || 0));
     if (a.state === 'charmed') ctx.rotate(Math.sin(a.phase * 1.6) * 0.16); // swaying to the flute
+    else if (a.state === 'shakeOff') ctx.rotate(Math.sin(performance.now() / 22) * 0.2); // shaking off cornflakes
     else if (a.state === 'aim' || a.state === 'blast') {
       // bum up at the sky, tipped over its front feet, shaking with the effort
       const k = a.state === 'aim' ? Math.min(1, (0.8 - a.t) / 0.35) : 1, piv = dir * r * 0.6;
@@ -839,6 +867,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       drawCow(ctx, { phase: flying || a.state === 'flee' || mad ? a.phase += 0.5 : a.phase, mode, soot, red, wide: a.state === 'flee' || mad });
     }
     ctx.restore();
+    drawFlakesOn(a, r, cy);
     if (a.state === 'dazed' || a.dizzy > 0) {
       // seeing stars
       const t = performance.now() / 300;

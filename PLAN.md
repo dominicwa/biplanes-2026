@@ -36,6 +36,7 @@ as plans change, and tick them off when they ship.
 - [x] Two more toys for Animal Mayhem
   - [x] Poop Flute: a mesmerising tune charms the animals you pass; they turn their bums up at the other plane and blast it with sludge (a river from a giant chicken), which sticks for 10 seconds while the pilot coughs, splutters and is sick (award: Brown Symphony)
   - [x] Giraffe Neck: swings round out of the cockpit when the other plane comes close and knocks anything a long way, without breaking it (award: Rubberneck)
+- [x] Cornflakes do things: sprayed into the front of the other plane they clog its engine for a while; they stick to the characters, who shake them off; they push balloons (and a golf ball pops one)
 - [x] Fix: Sancho (and JLP and Geordie) can be shot anywhere on them, not just in the middle
 
 ## Next

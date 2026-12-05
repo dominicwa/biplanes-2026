@@ -1024,6 +1024,8 @@ export function makeAudio() {
       else if (e.type === 'vomit') retch(e.x);
       else if (e.type === 'earNote') earPling(e.x, e.n, e.of);
       else if (e.type === 'earFull') brass([[hz(72), 0, 0.12], [hz(76), 0.13, 0.12], [hz(79), 0.26, 0.12], [hz(84), 0.39, 0.7]], ac.currentTime + 0.03, 0.55);
+      else if (e.type === 'engineClog') { sputter(e.x, false); rustle(e.x); }
+      else if (e.type === 'flakeShake') rustle(e.x);
       else if (e.type === 'fluteNote') fluteNote(e.x, e.n);
       else if (e.type === 'bumsUp') bumsUp(e.x);
       else if (e.type === 'sludgeBlast') sludgeBlast(e.x, e.len, e.river);

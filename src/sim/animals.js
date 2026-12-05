@@ -421,7 +421,7 @@ export function stepAnimals(w, dt) {
   spawn(w, dt);
   stepTunnels(w, dt);
   for (const a of w.animals) {
-    if (a.state === 'dead' || a.state === 'hooked' || FLUTED.has(a.state)) continue; // charmed by the Poop Flute: see flute.js
+    if (a.state === 'dead' || a.state === 'hooked' || FLUTED.has(a.state) || a.state === 'shakeOff') continue; // charmed by the Poop Flute (flute.js), or shaking off cornflakes (golf.js)
     if (a.state === 'cling' || a.state === 'flyup') { BRAINS[a.kind](w, a, dt); continue; }
     if (stepMad(w, a, dt)) continue;
     if (a.state === 'burnt') {

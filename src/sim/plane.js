@@ -155,7 +155,7 @@ export function stepPlane(p, inp, cfg, dt, ev) {
     }
   } else {
     p.strain = Math.max(0, p.strain - cfg.strainRecover * dt);
-    if (pitch < -cfg.restartAngle && sp > cfg.restartSpeed) {
+    if (pitch < -cfg.restartAngle && sp > cfg.restartSpeed && !(p.clogT > 0)) {
       p.restartT += dt;
       if (p.restartT >= cfg.restartDelay) {
         p.engine = true; p.strain = 0;

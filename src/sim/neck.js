@@ -96,7 +96,7 @@ function glide(w, o, dt) {
   o.x += o.shx * dt; o.y += o.shy * dt;
   const k = Math.exp(-w.cfg.neckDecay * dt);
   o.shx *= k; o.shy *= k;
-  if (Math.hypot(o.shx, o.shy) < 2) o.shx = o.shy = 0;
+  if (Math.hypot(o.shx, o.shy) < 0.3) o.shx = o.shy = 0;
 }
 
 /** A plane knocked by the head slides away on top of its own flying. */
