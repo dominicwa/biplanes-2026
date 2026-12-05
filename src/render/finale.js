@@ -8,7 +8,7 @@
 import { WORLD } from '../config.js';
 import { drawPlane, drawGoat, drawBalloon, PLAYER_COLORS } from './shapes.js';
 import { dogHead } from './golfers.js';
-import { drawSausage, drawJayEl, drawSancho } from './folk.js';
+import { drawSausage, drawJayEl, drawSancho, drawEar, drawVhs } from './folk.js';
 import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag, drawTeacup } from './critters.js';
 
 const RAINBOW = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#52a675', '#f15bb5', '#00bbf9', '#fee440'];
@@ -372,6 +372,8 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     else if (kind === 'dog') { ctx.translate(-1, 0.3); ctx.scale(2.1, 2.1); dogHead(ctx, 0, 1); }
     else if (kind === 'sausage') { ctx.translate(0, 2.5); ctx.scale(1.6, 1.6); drawSausage(ctx, { arch: 0.5, wide: 1 }); ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.arc(-3.5, -4, 0.9, 0, Math.PI * 2); ctx.fill(); }
     else if (kind === 'jayel') { ctx.translate(0, 7); ctx.scale(0.95, 0.95); drawJayEl(ctx, { mode: 'sip', t: 1, k: 0.5 }); }
+    else if (kind === 'ear') { ctx.translate(0, 0.5); ctx.scale(2.2, 2.2); drawEar(ctx); }
+    else if (kind === 'vhs') { ctx.scale(1.6, 1.6); drawVhs(ctx); }
     else if (kind === 'sancho') { ctx.translate(0, 7.5); ctx.scale(0.85, 0.85); drawSancho(ctx, { mode: 'offer', k: 0.5 }); }
     else if (kind === 'cup') {
       ctx.translate(0, 3.2); ctx.rotate(-0.25); ctx.scale(1.5, 1.5); drawTeacup(ctx, { steam: 1, t: 0.5 });
@@ -459,7 +461,13 @@ export function awards(w, rand = Math.random) {
   all.push(most(sa, { badge: 'sancho', ribbon: '#5e2585', title: 'I Am Sancho', note: sa.v > 1 ? `Was Sancho ${sa.v} Times` : 'Was Sancho', extra: !club }));
 
   const jt = best((s) => s.jayTea || 0);
-  all.push(most(jt, { badge: 'jayel', ribbon: '#b3191f', title: 'Make It So', note: `${plural(jt.v, 'Cup of Tea', 'Cups of Tea')} for Jay El`, extra: !club }));
+  all.push(most(jt, { badge: 'jayel', ribbon: '#b3191f', title: 'Make It So', note: `${plural(jt.v, 'Cup of Tea', 'Cups of Tea')} for JLP`, extra: !club }));
+
+  const ea = best((s) => s.ears || 0);
+  all.push(most(ea, { badge: 'ear', ribbon: '#ff2bd6', title: 'All Ears', note: ea.v > 1 ? `Filled Data's Left Ear ${ea.v} Times` : "Filled Data's Left Ear", extra: true }));
+
+  const po = best((s) => s.pods || 0);
+  all.push(most(po, { badge: 'vhs', ribbon: '#3a3d45', title: 'Be Kind, Rewind', note: `Played Star Wars ${plural(po.v, 'Time', 'Times')}`, extra: true }));
 
   // won awards first, in a random order; then, if there are few, some of the usual three
   const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };

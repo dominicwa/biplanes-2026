@@ -1,4 +1,4 @@
-// Vector art for Mr. Dog Fan Club: Little Sausage, Jay El, Geordie Clubber, Sancho, the
+// Vector art for Mr. Dog Fan Club: Little Sausage, JLP, Geordie Clubber, Sancho, the
 // drinks Geordie throws, the "I am Sancho" banner, and the pilot who walks the Classic title
 // box. World units, facing +x, standing on y = 0 unless noted. `soot` draws one burnt black.
 
@@ -70,7 +70,7 @@ export function drawSausage(ctx, { arch = 0, curl = 0, bend = 0, t = 0, wide = 0
 /** Where Little Sausage's middle is, for spinning him about it. */
 export const SAUSAGE_MID = 1.1;
 
-// ---- Jay El ----
+// ---- JLP ----
 
 const JAY = { skin: '#e2b48d', skinHi: '#f3d0ad', red: '#b3191f', black: '#141418', gold: '#e6b84a' };
 
@@ -86,7 +86,7 @@ export function drawScanner(ctx, { open = 1, t = 0 } = {}) {
 }
 
 /**
- * Jay El: a very cool, very sophisticated bald man in a futuristic uniform (red top, black
+ * JLP: a very cool, very sophisticated bald man in a futuristic uniform (red top, black
  * shoulders and trousers, a gold badge on his left chest). About 13.5 tall.
  * mode: 'stand' | 'look' (hands behind his back, looking about) | 'scan' (pocket instrument
  * out) | 'shake' (looks out at you, shaking his head) | 'facepalm' | 'sip' (cup and saucer).
@@ -185,7 +185,7 @@ export function drawJayEl(ctx, { mode = 'stand', t = 0, k = 1, walk = 0, moving 
 
 const GEO = { skin: '#efc3a0', hair: '#3a2a1e', top: '#f1f1ea', stain: 'rgba(170,140,60,0.35)', legs: '#2d3a55', stripe: '#e9e9e9', shoe: '#f6f6f6', scar: '#c86b6b', angry: '#e0574a' };
 
-/** One of Geordie's drinks: 'can', 'pint' or 'cocktail' (with a little umbrella). Bottom at (0, 0). */
+/** One of Geordie's drinks (cans, these days; a pint or a cocktail with a little umbrella too). Bottom at (0, 0). */
 export function drawDrink(ctx, kind = 'can', { full = 1 } = {}) {
   if (kind === 'can') {
     ctx.fillStyle = '#c9cdd3'; ctx.fillRect(-0.55, -1.8, 1.1, 1.8);
@@ -213,7 +213,8 @@ export function drawDrink(ctx, kind = 'can', { full = 1 } = {}) {
 /**
  * Geordie Clubber: young, rough, scruffy, scarred, in a vest and trackies. About 12.5 tall.
  * mode: 'dance' | 'drink' (drink up to his mouth) | 'rage' (red in the face) | 'throw'
- * (arm right back, then over) | 'walk' | 'ko' (flat out on the grass) | 'stand'.
+ * (arm right back, then over) | 'walk' | 'stagger' (all over the place) | 'stumble' (over he
+ * goes, flat on his face) | 'vomit' (bent double) | 'ko' (flat out on the grass) | 'stand'.
  * `drink` is what he's holding ('can', 'pint', 'cocktail' or null); `k` how far into the move.
  */
 export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', walk = 0, soot = false } = {}) {
@@ -221,9 +222,15 @@ export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', 
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (mode === 'ko') { ctx.translate(-6, -0.7); ctx.rotate(-Math.PI / 2); ctx.translate(0, 6); }
+  if (mode === 'stagger') ctx.rotate(Math.sin(t * 2.3) * 0.2 + Math.sin(t * 5.1) * 0.06);
+  if (mode === 'stumble') {
+    // a lurch, then down flat on his face (pivoting on his feet)
+    const fall = Math.min(1, k * 2.4);
+    ctx.translate(fall * 0.8, -fall * 0.6); ctx.rotate(fall * fall * Math.PI / 2 * 0.97);
+  }
   const beat = mode === 'dance' ? t * 2.1 * TAU : 0; // about 126 beats a minute
   const bounce = mode === 'dance' ? Math.abs(Math.sin(beat / 2)) * 0.7 : 0;
-  const step = mode === 'walk' ? Math.sin(walk) : mode === 'dance' ? Math.sin(beat / 2) * 0.5 : 0;
+  const step = mode === 'walk' || mode === 'stagger' ? Math.sin(walk) * (mode === 'stagger' ? 0.7 : 1) : mode === 'dance' ? Math.sin(beat / 2) * 0.5 : 0;
   ctx.translate(0, bounce * 0.5);
   // legs: trackies with a stripe, white trainers; knees going on the beat
   const knee = mode === 'dance' ? bounce : 0;
@@ -234,6 +241,8 @@ export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', 
   // a grubby vest
   const sway = mode === 'dance' ? Math.sin(beat / 2) * 0.25 : 0;
   ctx.save(); ctx.rotate(sway * 0.3);
+  // bent double, heaving, when he's being sick
+  if (mode === 'vomit') { ctx.translate(0, -5.4); ctx.rotate(1.05 + Math.max(0, Math.sin(t * 7)) * 0.12); ctx.translate(0, 5.4); }
   ctx.fillStyle = c.top;
   ctx.beginPath(); ctx.moveTo(-1.3, -5.2); ctx.lineTo(-1.4, -9.4); ctx.lineTo(-0.6, -9.8); ctx.quadraticCurveTo(0, -9.2, 0.6, -9.8); ctx.lineTo(1.4, -9.4); ctx.lineTo(1.3, -5.2); ctx.closePath(); ctx.fill();
   ctx.fillStyle = c.stain; ellipse(ctx, 0.4, -7, 0.6, 0.45); ctx.fill(); ellipse(ctx, -0.5, -6, 0.35, 0.3); ctx.fill();
@@ -264,6 +273,15 @@ export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', 
     limb(ctx, c.skin, 0.85, [sh2, [(sh2[0] + hx) / 2, (sh2[1] + hy) / 2 - 0.3], [hx, hy]]);
     if (k < 0.62) holding(hx, hy - 0.4, a);
     hand(hx, hy);
+  } else if (mode === 'stagger' || mode === 'stumble') {
+    // arms out for balance, can still in hand
+    const fl = Math.sin(t * 3.1) * 0.6;
+    limb(ctx, c.skin, 0.85, [sh, [-1.6, -8.4 + fl], [-2.6, -8 - fl]]); hand(-2.6, -8 - fl);
+    limb(ctx, c.skin, 0.85, [sh2, [1.8, -8.2 - fl], [2.7, -8.6 + fl]]); if (mode === 'stagger') holding(2.7, -9.1 + fl, 0.4); hand(2.7, -8.6 + fl);
+  } else if (mode === 'vomit') {
+    // one hand on his knee, the other on his belly
+    limb(ctx, c.skin, 0.85, [sh, [0.6, -7.4], [1.1, -5.8]]); hand(1.1, -5.7);
+    limb(ctx, c.skin, 0.85, [sh2, [1.4, -8], [0.9, -6.6]]); hand(0.9, -6.5);
   } else {
     limb(ctx, c.skin, 0.85, [sh, [-0.4 - step, -7.4], [-0.6 - step * 1.2, -5.8]]); hand(-0.6 - step * 1.2, -5.7);
     limb(ctx, c.skin, 0.85, [sh2, [0.6 + step, -7.4], [0.8 + step * 1.2, -5.8]]); hand(0.8 + step * 1.2, -5.7);
@@ -271,7 +289,7 @@ export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', 
   // head: buzz-cut scruff, stubble, a couple of scars; red when he's angry
   const nod = mode === 'dance' ? Math.sin(beat) * 0.18 : mode === 'drink' ? -Math.min(1, k * 3, (1 - k) * 3) * 0.5 : 0;
   ctx.save(); ctx.translate(0.3, -11); ctx.rotate(nod);
-  ctx.fillStyle = mode === 'rage' && !soot ? c.angry : c.skin; ellipse(ctx, 0, 0, 1.35, 1.5); ctx.fill();
+  ctx.fillStyle = mode === 'rage' && !soot ? c.angry : mode === 'vomit' && !soot ? '#c7d39a' : c.skin; ellipse(ctx, 0, 0, 1.35, 1.5); ctx.fill();
   if (!soot) {
     ctx.fillStyle = 'rgba(60,45,35,0.35)'; ellipse(ctx, 0.5, 0.75, 0.9, 0.55); ctx.fill(); // stubble
     ctx.fillStyle = c.hair;
@@ -298,17 +316,41 @@ export function drawGeordie(ctx, { mode = 'dance', t = 0, k = 0, drink = 'can', 
 
 const SAN = { skin: '#c98f62', suit: '#4a1a6b', suitHi: '#5e2585', shirt: '#ff8a1c', hair: '#141012', shoe: '#1b1715' };
 
+/** An acoustic guitar: body centred on (0, 0), neck up along -y. About 8 long. */
+export function drawGuitar(ctx, { soot = false } = {}) {
+  const wood = soot ? SOOT : '#c8843a', edge = soot ? SOOT : '#6e3f16', neck = soot ? SOOT : '#5a3414';
+  ctx.fillStyle = neck; ctx.fillRect(-0.28, -6.9, 0.56, 4.6);
+  ctx.fillStyle = soot ? SOOT : '#2a1a0e'; ctx.beginPath(); ctx.moveTo(-0.42, -6.8); ctx.lineTo(0.42, -6.8); ctx.lineTo(0.5, -8); ctx.lineTo(-0.5, -8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = wood; ctx.strokeStyle = edge; ctx.lineWidth = 0.18;
+  ctx.beginPath(); ctx.ellipse(0, 0.2, 1.55, 1.35, 0, 0, TAU); ctx.ellipse(0, -1.75, 1.15, 1.05, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0.2, 1.55, 1.35, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -1.75, 1.15, 1.05, 0, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  if (soot) return;
+  ctx.fillStyle = '#1b120a'; ellipse(ctx, 0, -1.25, 0.45, 0.45); ctx.fill();
+  ctx.fillStyle = '#3a220e'; ctx.fillRect(-0.55, 0.55, 1.1, 0.25);
+  ctx.strokeStyle = 'rgba(245,235,215,0.8)'; ctx.lineWidth = 0.05;
+  for (const x of [-0.18, -0.06, 0.06, 0.18]) { ctx.beginPath(); ctx.moveTo(x, 0.65); ctx.lineTo(x, -7.6); ctx.stroke(); }
+}
+
 /**
  * Sancho: tall, with a very thin face and a pointy nose, in a deep purple suit and a bright
- * orange shirt. About 16 tall.
+ * orange shirt, a guitar on his back. About 16 tall.
  * mode: 'strut' (long legs thrust out, nose in the air) | 'shrug' | 'offer' (one hand held
- * out to you) | 'stand' | 'ko'. `walk` drives the strut.
+ * out to you) | 'ask' (pointing out at you) | 'play' (the guitar round the front, plucking
+ * away; `k` runs 0 to 1 over the whole thing, `pluck` is 1 on a note) | 'stand' | 'ko'.
+ * `walk` drives the strut.
  */
-export function drawSancho(ctx, { mode = 'strut', t = 0, walk = 0, k = 1, soot = false } = {}) {
+export function drawSancho(ctx, { mode = 'strut', t = 0, walk = 0, k = 1, pluck = 0, soot = false } = {}) {
   const c = soot ? Object.fromEntries(Object.keys(SAN).map((x) => [x, SOOT])) : SAN;
   ctx.save();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (mode === 'ko') { ctx.translate(-7, -0.7); ctx.rotate(-Math.PI / 2); ctx.translate(0, 7); }
+  // the guitar: on his back, or swung round to the front to play (and back again)
+  const round = mode === 'play' ? Math.min(1, k / 0.12, (1 - k) / 0.1) : 0;
+  const ease = round * round * (3 - 2 * round);
+  const back = { x: -1.95, y: -9.6, a: 0.32 }, front = { x: 0.6, y: -9.2, a: Math.PI / 2 - 0.32 };
+  const gx = back.x + (front.x - back.x) * ease, gy = back.y + (front.y - back.y) * ease, ga = back.a + (front.a - back.a) * ease;
+  const guitar = () => { ctx.save(); ctx.translate(gx, gy); ctx.rotate(ga); ctx.scale(0.95, 0.95); drawGuitar(ctx, { soot }); ctx.restore(); };
+  if (ease < 0.5 && mode !== 'ko') guitar();
   const s = mode === 'strut' ? Math.sin(walk) : 0;
   // each stride: the front leg kicked right out, nearly straight
   const kick = (ph) => {
@@ -331,6 +373,8 @@ export function drawSancho(ctx, { mode = 'strut', t = 0, walk = 0, k = 1, soot =
   ctx.fillStyle = c.shirt;
   ctx.beginPath(); ctx.moveTo(-0.55, -13.5 - shrug * 0.6); ctx.lineTo(0.75, -13.5 - shrug * 0.6); ctx.lineTo(0.15, -10.2); ctx.closePath(); ctx.fill();
   ctx.fillStyle = c.suitHi; ctx.fillRect(-1.38, -8.1, 2.76, 0.5);
+  // the guitar's strap, across his chest
+  if (!soot && mode !== 'ko') limb(ctx, '#3a220e', 0.28, [[-1.2, -13.1 - shrug * 0.6], [1.3, -8.4]]);
   // arms
   const sh = [0.1, -12.9 - shrug * 0.6];
   const hand = (x, y) => { ctx.fillStyle = c.skin; ellipse(ctx, x, y, 0.45, 0.45); ctx.fill(); };
@@ -344,13 +388,30 @@ export function drawSancho(ctx, { mode = 'strut', t = 0, walk = 0, k = 1, soot =
     limb(ctx, c.suit, 0.95, [sh, [-0.6, -10.4], [-0.8, -8.6]]); hand(-0.8, -8.5);
     limb(ctx, c.suitHi, 0.95, [sh, [1.5 + out * 0.8, -11.6 - out * 0.4], [2.4 + out * 1.8, -12 - out * 0.8]]);
     ctx.fillStyle = c.skin; ellipse(ctx, 2.6 + out * 1.8, -12.2 - out * 0.8, 0.6, 0.32, -0.2); ctx.fill();
+  } else if (mode === 'ask') {
+    // pointing right out at you: "are you Sancho?"
+    const out = Math.min(1, k * 5, (1 - k) * 5);
+    limb(ctx, c.suit, 0.95, [sh, [-0.6, -10.4], [-0.8, -8.6]]); hand(-0.8, -8.5);
+    const hx = 1.2 + out * 2.6, hy = -11.4 - out * 0.9;
+    limb(ctx, c.suitHi, 0.95, [sh, [0.9 + out * 1.1, -11.2 - out * 0.3], [hx, hy]]); hand(hx, hy);
+    limb(ctx, c.skin, 0.3, [[hx, hy], [hx + 1.1 * out, hy - 0.2 * out]]);
+  } else if (mode === 'play') {
+    // one hand on the neck, the other plucking at the sound hole
+    const nx = gx + Math.sin(ga) * 4.6, ny = gy - Math.cos(ga) * 4.6;
+    const px = gx + Math.sin(ga) * 1.2 + 0.1, py = gy - Math.cos(ga) * 1.2 + 0.2 - pluck * 0.5;
+    const neckHand = [sh[0] + (nx - sh[0]) * ease, -8.6 + (ny + 8.6) * ease];
+    const pickHand = [sh[0] + 0.9 + (px - sh[0] - 0.9) * ease, -8.6 + (py + 8.6) * ease];
+    limb(ctx, c.suit, 0.95, [sh, [(sh[0] + neckHand[0]) / 2 + 0.4, -10.6], neckHand]);
+    if (ease >= 0.5) guitar();
+    hand(...neckHand);
+    limb(ctx, c.suitHi, 0.95, [sh, [-0.4, -10.2], pickHand]); hand(...pickHand);
   } else {
     // swinging with the strut
     limb(ctx, c.suit, 0.95, [sh, [-0.6 - s * 1.2, -10.4], [-0.9 - s * 1.8, -8.6]]); hand(-0.9 - s * 1.8, -8.5);
     limb(ctx, c.suitHi, 0.95, [sh, [0.6 + s * 1.2, -10.4], [0.9 + s * 1.8, -8.6]]); hand(0.9 + s * 1.8, -8.5);
   }
   // head: long and thin, slicked hair, a thin moustache, pointy nose (in the air when he struts)
-  const tilt = mode === 'strut' ? -0.38 : mode === 'shrug' ? 0.3 * shrug : 0;
+  const tilt = mode === 'strut' ? -0.38 : mode === 'shrug' ? 0.3 * shrug : mode === 'play' ? 0.22 * ease + Math.sin(t * 3) * 0.05 * ease : mode === 'ask' ? -0.12 : 0;
   ctx.save(); ctx.translate(0.25, -15.2 - shrug * 0.2 + (mode === 'shrug' ? shrug * 0.5 : 0)); ctx.rotate(tilt);
   ctx.fillStyle = c.skin; ellipse(ctx, 0, 0, 1.05, 1.9); ctx.fill();
   ctx.fillStyle = c.hair; ctx.beginPath(); ctx.ellipse(-0.15, -0.8, 1.1, 1.2, 0, Math.PI * 1.05, Math.PI * 1.98); ctx.fill();
@@ -363,6 +424,7 @@ export function drawSancho(ctx, { mode = 'strut', t = 0, walk = 0, k = 1, soot =
     ctx.beginPath(); ctx.moveTo(0.25, -0.85); ctx.lineTo(0.9, -0.8); ctx.stroke();
     ctx.lineWidth = 0.22; ctx.beginPath(); ctx.moveTo(0.4, 0.7); ctx.quadraticCurveTo(0.85, 0.55, 1.2, 0.8); ctx.stroke(); // moustache
     if (mode === 'shrug') { ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(0.75, 1.15, 0.22, 0, Math.PI); ctx.stroke(); }
+    if (mode === 'ask') { ctx.lineWidth = 0.14; ctx.beginPath(); ctx.moveTo(0.2, -1.15); ctx.quadraticCurveTo(0.6, -1.45, 1, -1.05); ctx.stroke(); }
   }
   ctx.restore();
   ctx.restore();

@@ -51,7 +51,7 @@ async function page(opts) {
   await ctx.close();
 }
 
-// Mr. Dog Fan Club: Mr. Dog putts in Little Sausage's hole, Jay El sips the falling tea, and a Sancho flies over
+// Mr. Dog Fan Club: Sancho asks if you are Sancho, the red plane is, and the blue one is a pod racer
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
@@ -61,26 +61,19 @@ async function page(opts) {
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const w = window.biplanes.world, G = 182;
-    for (const k of ['sausageEvery', 'jayelEvery', 'geordieEvery', 'sanchoEvery']) w.cfg[k] = [999, 999];
+    w.cfg.folkGap = [999, 999];
     w.cfg.balloons = false; w.balloons.length = 0; w.animals.length = 0; w.craters.length = 0;
-    const put = (kind, x, extra) => w.animals.push({ id: w.nextAnimalId++, kind, x, y: G, dir: 1, vx: 0, vy: 0, t: 99, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 8, life: 99, ...extra });
-    w.craters.push({ id: 9003, x: 95, r: 12, t: 40, hole: true });
-    w.balls.push({ id: 9004, owner: 0, x: 95, y: G - 0.7, vx: 0, vy: 10, life: 5 });
-    for (const q of w.planes) Object.assign(q, { state: 'air', y: 60, a: q.spawn.facing < 0 ? Math.PI : 0, vx: 60 * q.spawn.facing, vy: 0, engine: true, strain: 0 });
+    w.animals.push({ id: w.nextAnimalId++, kind: 'sancho', x: 205, y: G, dir: -1, vx: 0, vy: 0, state: 'strut', t: 2, tx: 150, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 11, strumT: 0.3, chord: 0, life: 99 });
+    for (const q of w.planes) Object.assign(q, { state: 'air', y: 50, a: q.spawn.facing < 0 ? Math.PI : 0, vx: 60 * q.spawn.facing, vy: 0, engine: true, strain: 0 });
   });
-  await p.waitForFunction(() => { const g = window.biplanes.world.green; return g && g.t > 7.75; }, null, { timeout: 30000, polling: 20 });
+  await p.waitForTimeout(1500);
   await p.evaluate(() => {
-    const w = window.biplanes.world, q = w.planes[0], G = 182;
-    w.animals.length = 0;
-    const put = (kind, x, extra) => w.animals.push({ id: w.nextAnimalId++, kind, x, y: G, dir: 1, vx: 0, vy: 0, t: 99, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 8, life: 99, ...extra });
-    put('sausage', 150, { state: 'pause', dir: -1 });
-    put('jayel', 228, { state: 'sip', t: 30, dir: -1 });
-    put('sancho', 250, { state: 'shrug', t: 30, dir: -1 });
-    put('geordie', 275, { state: 'dance', t: 30, dir: -1, drink: 'cocktail' });
-    Object.assign(q, { state: 'air', x: 175, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, sanchoT: 4, teaT: 3, sipT: 1, spillT: 0.1, thrustK: 1.21 });
-    Object.assign(w.planes[1], { state: 'air', x: 285, y: 45, a: Math.PI - 0.1, vx: -60, vy: -6, engine: true, strain: 0 });
+    const w = window.biplanes.world, s = w.animals[0];
+    Object.assign(s, { state: 'ask', t: 2.4 });
+    Object.assign(w.planes[0], { state: 'air', x: 120, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, strain: 0, sanchoT: 4 });
+    Object.assign(w.planes[1], { state: 'air', x: 265, y: 45, a: Math.PI - 0.1, vx: -110, vy: -10, engine: true, strain: 0, throttle: 1, podT: 5, podK: w.cfg.podThrust, turnK: w.cfg.podTurn });
   });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(700);
   await p.screenshot({ path: out + 'fan-club.png' });
   await ctx.close();
 }
@@ -149,7 +142,7 @@ async function page(opts) {
     w.planes[0].score = 6; w.planes[1].score = 10;
     w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
     Object.assign(w.stats[0], { kills: 4, struck: 1, sliced: 2, teas: 5, sancho: 3 });
-    Object.assign(w.stats[1], { kills: 1, balloons: 2, holes: 1, jayTea: 2 });
+    Object.assign(w.stats[1], { kills: 1, balloons: 2, holes: 1, jayTea: 2, ears: 1 });
   });
   await p.getByRole('button', { name: 'End Game' }).click();
   await p.waitForTimeout(11000);

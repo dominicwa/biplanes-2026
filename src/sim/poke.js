@@ -6,7 +6,7 @@
 //   a goat: it jumps and dances about
 //   a chicken: it turns into a chicken nugget (which the other animals eat)
 //   the eagle: it drops an egg, which splats on the ground (and gets eaten)
-//   Little Sausage: he dives out of the way; Jay El: he despairs of you; Geordie: he throws
+//   Little Sausage: he dives out of the way; JLP: he despairs of you; Geordie: he throws
 //   his drink; Sancho: he shrugs
 //   the sun or moon: the day hurries on to the other end (the renderer knows where they are)
 //   anywhere else: the pointer's own tool (w.mouseTool, changed with the usual keys, a
@@ -88,7 +88,7 @@ function click(w, x, y, k = 1) {
     w.events.push({ type: 'balloonRocket', x: balloon.x, y: balloon.y });
     return;
   }
-  // the characters: Little Sausage dives, Jay El despairs, Geordie throws, Sancho shrugs
+  // the characters: Little Sausage dives, JLP despairs, Geordie throws, Sancho shrugs
   const f = animalAt(w, x, y, 3 * k, (b) => KINDS[b.kind].folk);
   if (f && pokeFolk(w, f)) return;
   const a = animalAt(w, x, y, 3 * k, (b) => CALM.has(b.state) && !KINDS[b.kind].folk);
@@ -117,7 +117,24 @@ function click(w, x, y, k = 1) {
     w.cups.push({ owner: -1, x, y: Math.min(y, G - 6), vx: 0, vy: 0, rot: 0, spin: w.rng.range(-5, 5), life: 6, spill: true });
     w.events.push({ type: 'teaStart', id: -1, x });
   } else if (tool === 'golf') w.pointer.spray = { on: false, ballT: w.rng.range(0.2, 0.6) };
-  else if (y < G - 4) startMouseHook(w, x, y);
+  else if (tool === 'ear') {
+    // a handful of music, floating up from where you click
+    w.notes ||= [];
+    for (let i = 0; i < 4; i++) w.notes.push({ x: x + w.rng.range(-5, 5), y: Math.min(y, G - 4) + w.rng.range(-3, 3), vy: -w.cfg.noteRise * w.rng.range(0.8, 1.2), sway: w.rng() * 6, kind: Math.floor(w.rng() * 3), life: w.cfg.noteLife });
+    w.events.push({ type: 'notesPoke', x, y });
+  } else if (tool === 'vhs') {
+    // press play on the nearest plane in the air
+    let best = null, bd = Infinity;
+    for (const p of w.planes) {
+      if (p.state !== 'air' || p.podT > 0) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (best) {
+      best.podT = w.cfg.podTime; best.podK = w.cfg.podThrust; best.turnK = w.cfg.podTurn;
+      w.events.push({ type: 'podOn', id: best.id, x: best.x, y: best.y });
+    }
+  } else if (y < G - 4) startMouseHook(w, x, y);
 }
 
 /** The pointer's next (or last) tool, from the ones in the game. */

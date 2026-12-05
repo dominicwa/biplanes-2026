@@ -83,7 +83,7 @@ export function stepTea(w, dt, pressedAlt, { score }) {
       q.scaldT = cfg.scaldTime;
       continue;
     }
-    // Jay El catches it in his own cup, and sips it: a point for whoever spilt it
+    // JLP catches it in his own cup, and sips it: a point for whoever spilt it
     const caught = catchTea(w, d);
     if (caught) { d.gone = true; if (caught.first && d.owner >= 0) score(w, d.owner, w.cfg.jayelTeaPoints); continue; }
     const a = animalAt(w, d.x, d.y, 0.6, (b) => !b.red && !KINDS[b.kind].folk && LIVING(b) && b.state !== 'hooked' && b.state !== 'flung');

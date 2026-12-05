@@ -25,11 +25,14 @@ as plans change, and tick them off when they ship.
 - [x] 2026 Special Edition becomes Animal Mayhem (with the hook and chicken feed)
 - [x] A third mode, Mr. Dog Fan Club: Characters instead of Animals, with the tea and golf toys
   - [x] Little Sausage: scared, inches and rolls, dives out of the way of planes, digs a hole where he lands (one at a time), hides, burrows tunnels. A golf ball in his hole brings on Mr. Dog
-  - [x] Jay El: beams down (a tiny flash in the sky), scans with his instrument, shakes his head, facepalms; catches falling tea in his own cup for a point
-  - [x] Geordie Clubber: dances to house music, drinks (can, pint, cocktail), gets angry and throws them at planes
-  - [x] Sancho: struts to guitar chords, shrugs, offers; shoot him and you are Sancho (a banner for 5 seconds, 3 points)
-  - [x] Title-screen thoughts for Little Sausage and Jay El (and Mr. Dog)
-  - [x] Coming soon (greyed out): Data's Left Ear, Star Wars on VHS
+  - [x] JLP (was Jay El): beams down (a tiny flash in the sky), scans with his instrument, shakes his head, facepalms; catches falling tea in his own cup for a point
+  - [x] Geordie Clubber: staggers about between dances, drinks cans, gets angry and throws them at planes, stumbles over and is sick before he goes home
+  - [x] Wherever he dances, a nightclub: a crowd, bouncers, a DJ, lights, a mirror ball and lasers, and music notes floating up
+  - [x] Sancho: struts to guitar chords, shrugs, offers, asks "Are you Sancho?", and plays a Spanish-sounding tune on the guitar on his back; shoot him and you are Sancho (a banner for 5 seconds, 3 points)
+  - [x] Only one character about at a time
+  - [x] Title-screen thoughts for Little Sausage and JLP (and Mr. Dog)
+  - [x] Toy: Data's Left Ear, strapped to the plane, catches the nightclub's music; fill it for 5 points (award: All Ears)
+  - [x] Toy: Star Wars on VHS turns the plane into a pod racer for 6 seconds: very fast, turns badly (award: Be Kind, Rewind)
 
 ## Next
 

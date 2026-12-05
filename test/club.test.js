@@ -77,7 +77,7 @@ test("a golf ball in Little Sausage's hole brings on Mr. Dog, for 5 points", () 
   assert.equal(w.stats[1].holes, 1);
 });
 
-test('Jay El catches falling tea in his own cup: a point, once a cup', () => {
+test('JLP catches falling tea in his own cup: a point, once a cup', () => {
   const w = createWorld(club(), { seed: 4 });
   const j = placeAnimal(w, 'jayel', 150);
   w.teaDrops.push({ owner: 0, x: 150, y: G - 12, vx: 0, vy: 0, life: 3 });
@@ -91,10 +91,10 @@ test('Jay El catches falling tea in his own cup: a point, once a cup', () => {
   run(w, 0.5);
   assert.equal(w.teaDrops.length, 0);
   assert.equal(w.planes[0].score, 1);
-  assert.ok(!j.red, 'no scalding for Jay El');
+  assert.ok(!j.red, 'no scalding for JLP');
 });
 
-test('hurt Jay El and he beams back up; nobody is splatted', () => {
+test('hurt JLP and he beams back up; nobody is splatted', () => {
   const w = createWorld(club(), { seed: 6 });
   const j = placeAnimal(w, 'jayel', 150);
   const g = placeAnimal(w, 'geordie', 200);
@@ -186,4 +186,88 @@ test('Mr. Dog Fan Club: the characters come and go, and it is all deterministic'
   const a = play(), b = play();
   assert.deepEqual(a, b);
   assert.equal(a.kinds, 'geordie,jayel,sancho,sausage');
+});
+
+test('Mr. Dog Fan Club: only one character about at a time, and they take turns', () => {
+  const cfg = clubConfig(); cfg.targetScore = 0;
+  const w = createWorld(cfg, { seed: 41 });
+  liven(w);
+  const kinds = new Set();
+  let most = 0;
+  for (let i = 0; i < 400 / TICK; i++) {
+    stepWorld(w, [idle, idle], TICK);
+    const folk = w.animals.filter((a) => ['sausage', 'jayel', 'geordie', 'sancho'].includes(a.kind));
+    most = Math.max(most, folk.length);
+    for (const a of folk) kinds.add(a.kind);
+  }
+  assert.equal(most, 1);
+  assert.ok(kinds.size >= 3, [...kinds].join());
+});
+
+test("Geordie's nightclub: music floats up, and Data's Left Ear catches it, 5 points when it's full", () => {
+  const w = createWorld(club({ tools: ['ear'] }), { seed: 42 });
+  const g = placeAnimal(w, 'geordie', 80, { state: 'dance', t: 99, life: 99, anger: 99 });
+  run(w, 2);
+  assert.ok(w.club && w.club.k > 0.9, 'the club is open');
+  assert.ok(w.notes.length > 0, 'music');
+  assert.ok(w.notes.every((n) => n.vy < 0), 'floating up');
+  // a plane with the ear sits in the music till the ear is full
+  const p = fly(w.planes[0], { tool: 'ear' });
+  let full = null;
+  const ev = run(w, 30, {
+    each: (w) => { const n = w.notes.find((n) => n.y < 140); if (n) Object.assign(p, { state: 'air', x: n.x + 3.2, y: n.y - 0.9, vx: 0, vy: 0, a: 0 }); },
+    until: (_, e) => (full = e.find((x) => x.type === 'earFull')),
+  });
+  assert.ok(full, 'the ear filled up');
+  assert.equal(ev.filter((e) => e.type === 'earNote' && e.id === 0).length, w.cfg.earNotes);
+  assert.equal(p.score, w.cfg.earPoints);
+  assert.equal(p.ear, 0, 'and empties again');
+  // when he stops dancing the club goes
+  g.state = 'stagger'; g.t = 9; g.tx = 40;
+  run(w, 3);
+  assert.equal(w.club, null);
+});
+
+test('Geordie only drinks cans, staggers between dances, and is sick before he goes home', () => {
+  const w = createWorld(club(), { seed: 43 });
+  const g = placeAnimal(w, 'geordie', 80, { state: 'dance', t: 0.1, anger: 1, life: 99 });
+  const seen = run(w, 12, { until: () => g.state === 'stagger' });
+  assert.ok(seen.some((e) => e.type === 'drinkThrow' && e.drink === 'can'));
+  assert.equal(g.state, 'stagger');
+  g.life = 0;
+  const ev = run(w, 20, { until: () => g.state === 'leave' });
+  const order = ev.filter((e) => e.type === 'stumble' || e.type === 'vomit').map((e) => e.type);
+  assert.deepEqual(order, ['stumble', 'vomit']);
+  assert.equal(g.state, 'leave');
+});
+
+test('Sancho plays his guitar, and asks if you are Sancho', () => {
+  let played = false, asked = false;
+  for (let seed = 50; seed < 60 && !(played && asked); seed++) {
+    const w = createWorld(club(), { seed });
+    placeAnimal(w, 'sancho', 150, { life: 99 });
+    const ev = run(w, 40);
+    if (ev.filter((e) => e.type === 'pluck').length >= 10) played = true;
+    if (ev.some((e) => e.type === 'sanchoAsk')) asked = true;
+  }
+  assert.ok(played && asked);
+});
+
+test('Star Wars on VHS: a pod racer, much faster, turns badly, and turns back into a plane', () => {
+  const w = createWorld(club({ tools: ['vhs'] }), { seed: 44 });
+  w.cfg.wrap = true;
+  const go = { turn: 0, throttle: 1, fire: false };
+  const p = fly(w.planes[0], { x: 100, y: 60, vx: 60, tool: 'vhs', throttle: 1 });
+  const q = fly(w.planes[1], { x: 100, y: 120, vx: 60, a: 0, throttle: 1 });
+  const step = (alt) => stepWorld(w, [{ ...go, alt }, go], TICK);
+  step(true);
+  assert.ok(w.events.some((e) => e.type === 'podOn' && e.id === 0));
+  for (let i = 0; i < 2 / TICK; i++) { step(false); p.y = 60; q.y = 120; p.vy = q.vy = 0; p.a = 0; q.a = Math.PI; }
+  assert.ok(p.vx > Math.abs(q.vx) * 1.4, `pod ${p.vx} plane ${q.vx}`);
+  assert.equal(p.turnK, w.cfg.podTurn);
+  let off = false;
+  for (let i = 0; i < w.cfg.podTime / TICK && !off; i++) { step(false); p.y = 60; p.vy = 0; off = w.events.some((e) => e.type === 'podOff'); }
+  assert.ok(off);
+  assert.equal(p.podK, 1);
+  assert.equal(p.turnK, 1);
 });

@@ -51,7 +51,7 @@ const shot = async (p, name) => { await p.screenshot({ path: out + name + '.jpg'
 // 1. Classic: a dogfight over the hangar
 {
   const [ctx, p] = await game(0);
-  await p.waitForFunction(() => { const w = window.biplanes.world; return w.t > 5 && w.planes.every((q) => q.state === 'air' && q.y > 40 && q.y < 140) && w.bullets.length > 1; }, null, { timeout: 90000, polling: 30 });
+  await p.waitForFunction(() => { const w = window.biplanes.world; return w.t > 5 && w.planes.every((q) => q.state === 'air' && q.y > 40 && q.y < 140) && w.bullets.length > 0; }, null, { timeout: 90000, polling: 30 });
   await shot(p, '01-classic-dogfight');
   await ctx.close();
 }
@@ -144,30 +144,29 @@ const shot = async (p, name) => { await p.screenshot({ path: out + name + '.jpg'
 /** Mr. Dog Fan Club with nobody about but who we put there: `put(kind, x, extra)`. */
 const cast = (p, fn) => p.evaluate((fn) => {
   const w = window.biplanes.world, G = 182;
-  for (const k of ['sausageEvery', 'jayelEvery', 'geordieEvery', 'sanchoEvery']) w.cfg[k] = [999, 999];
+  w.cfg.folkGap = [999, 999];
   w.cfg.balloons = false; w.balloons.length = 0; w.animals.length = 0; w.craters.length = 0; w.tunnels.length = 0;
   const put = (kind, x, extra) => { const a = { id: w.nextAnimalId++, kind, x, y: G, dir: 1, vx: 0, vy: 0, t: 99, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 8, life: 99, ...extra }; w.animals.push(a); return a; };
   new Function('w', 'G', 'put', fn)(w, G, put);
 }, fn);
 
-// 8. Mr. Dog Fan Club: rain; Jay El catches the falling Earl Grey, Geordie dances on regardless
+// 8. Mr. Dog Fan Club: rain; JLP catches the falling Earl Grey
 {
   const [ctx, p] = await game(2);
   await sky(p, 0.42, 'rain');
   await cast(p, `
     put('jayel', 150, { state: 'sip', t: 30, dir: 1 });
-    put('geordie', 222, { state: 'dance', t: 30, dir: -1, drink: 'can' });
   `);
   await stage(p, () => {
     const w = window.biplanes.world, q = w.planes[0];
     Object.assign(q, { state: 'air', x: 130, y: 75, a: 0.2, vx: 75, vy: -15, engine: true, strain: 0, teaT: 4, sipT: 0.2, spillT: 0, thrustK: 1.21 });
   });
   await p.waitForTimeout(900);
-  await shot(p, '08-club-rain-jay-el-takes-tea');
+  await shot(p, '08-club-rain-jlp-takes-tea');
   await ctx.close();
 }
 
-// 9. Mr. Dog Fan Club: a golf ball in Little Sausage's hole; Mr. Dog putts, Sancho shrugs
+// 9. Mr. Dog Fan Club: a golf ball in Little Sausage's hole, and Mr. Dog putts
 {
   const [ctx, p] = await game(2);
   await sky(p, 0.36);
@@ -175,35 +174,27 @@ const cast = (p, fn) => p.evaluate((fn) => {
     w.craters.push({ id: 9003, x: 200, r: 12, t: 40, hole: true });
     w.balls.push({ id: 9004, owner: 1, x: 200, y: G - 0.7, vx: 0, vy: 10, life: 5 });
     put('sausage', 120, { state: 'pause', dir: 1 });
-    put('sancho', 272, { state: 'shrug', t: 30, dir: -1 });
   `);
   await p.waitForFunction(() => { const g = window.biplanes.world.green; return g && g.t > 9.4; }, null, { timeout: 30000, polling: 20 });
   await shot(p, '09-club-mr-dog-putts');
   await ctx.close();
 }
 
-// 10. Mr. Dog Fan Club: night; one plane is Sancho, the other has cornflakes, and Geordie throws a cocktail
+// 10. Mr. Dog Fan Club: night at Geordie's nightclub; Data's Left Ear catches the music, and a pod racer goes by
 {
   const [ctx, p] = await game(2);
   await sky(p, 0.02);
   await cast(p, `
-    put('geordie', 190, { state: 'throw', t: 0.35, drink: 'pint', dir: -1 });
-    w.drinks.push({ x: 186, y: 120, vx: 0, vy: 0, kind: 'cocktail', rot: 0.8, spin: 0, life: 99 });
-    w.craters.push({ id: 1001, x: 262, r: 12, t: 40, hole: true });
-    put('sausage', 262, { state: 'peek', t: 99, hole: 1001, y: G + 1.2 });
+    put('geordie', 75, { state: 'dance', t: 99, dir: 1, drink: 'can', drinks: 0, anger: 99 });
   `);
+  await p.waitForTimeout(3500);
   await stage(p, () => {
     const w = window.biplanes.world;
-    Object.assign(w.planes[0], { state: 'air', x: 70, y: 95, a: 0.25, vx: 70, vy: -18, engine: true, strain: 0, tool: 'golf', flakeT: 9, ballT: 0.3, flakeCool: 0 });
-  });
-  await p.waitForTimeout(1200);
-  await stage(p, () => {
-    const w = window.biplanes.world;
-    Object.assign(w.planes[1], { state: 'air', x: 245, y: 60, a: Math.PI - 0.15, vx: -60, vy: -8, engine: true, strain: 0, sanchoT: 4 });
-    for (const d of w.drinks) { d.vx = 0; d.vy = 0; }
+    Object.assign(w.planes[0], { state: 'air', x: 80, y: 105, a: 0.3, vx: 55, vy: -16, engine: true, strain: 0, tool: 'ear', ear: 8 });
+    Object.assign(w.planes[1], { state: 'air', x: 250, y: 55, a: Math.PI - 0.08, vx: -115, vy: -8, engine: true, strain: 0, throttle: 1, podT: 5, podK: w.cfg.podThrust, turnK: w.cfg.podTurn });
   });
   await p.waitForTimeout(450);
-  await shot(p, '10-club-night-sancho-and-a-cocktail');
+  await shot(p, '10-club-night-nightclub-and-a-pod-racer');
   await ctx.close();
 }
 

@@ -5,11 +5,11 @@
 // Classic: a pilot. Now and then he walks off the edge, and his parachute opens.
 // Animal Mayhem: a goat, a chicken, the cow or the eagle. Sometimes it slips off the edge and
 // splats at the bottom of the screen; it's back the next time the title menu opens.
-// Mr. Dog Fan Club: Mr. Dog, Little Sausage or Jay El. Mr. Dog flies down out of the sky and
+// Mr. Dog Fan Club: Mr. Dog, Little Sausage or JLP. Mr. Dog flies down out of the sky and
 // either sits on the top of the box, legs over the edge, looking cool, then flies off; or he
 // hits a golf ball off the side of the screen, which comes round the other side and hits him
 // in the head, and he coughs up some cornflakes. Little Sausage wriggles and rolls about, and
-// sometimes rolls right off. Jay El beams down onto the box, looks about, despairs of you,
+// sometimes rolls right off. JLP beams down onto the box, looks about, despairs of you,
 // and beams back up.
 
 import { h } from './dom.js';
@@ -174,7 +174,7 @@ export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {
     }
   }
 
-  /** Jay El's visit: beam in, look about (and think), despair of you, beam out. */
+  /** JLP's visit: beam in, look about (and think), despair of you, beam out. */
   function stepJay(dt) {
     a.t -= dt; a.phase += dt; a.stay -= dt;
     if (a.state === 'beamin') { if (a.t <= 0) { a.state = 'look'; a.t = 2; thinkT = 1; } return; }

@@ -6,18 +6,23 @@
 // it and hides, and either pops back out or burrows along under the ground (leaving a tunnel)
 // and comes up somewhere else. One hole at a time: a golf ball in it brings on Mr. Dog.
 //
-// Jay El beams down from space (a tiny flash high in the sky first), looks about, takes out a
-// pocket instrument now and then, and sometimes looks out at you, shakes his head and puts his
-// hand over his face. Falling tea he catches in his own cup and sips (a point for whoever spilt
-// it). Hurt him and he simply beams back up.
+// JLP (kind 'jayel') beams down from space (a tiny flash high in the sky first), looks about,
+// takes out a pocket instrument now and then, and sometimes looks out at you, shakes his head
+// and puts his hand over his face. Falling tea he catches in his own cup and sips (a point for
+// whoever spilt it). Hurt him and he simply beams back up.
 //
-// Geordie Clubber dances to house music and drinks. After a few he gets angry and throws the
-// drink into the sky, where it can bring down a passing plane.
+// Geordie Clubber staggers about, and wherever he stops to dance a nightclub springs up round
+// him (the crowd, the bouncers, the DJ and the lasers, in club.js). He drinks can after can, and
+// after a few he gets angry and throws the can into the sky, where it can bring down a passing
+// plane. When he's had enough he stumbles over, is sick, and goes home.
 //
-// Sancho struts about to guitar chords, shrugs at you, holds out a hand. Shoot him and you
-// become Sancho: a banner saying so trails behind your plane for a few seconds. Keep it till it
-// falls off and it's worth points; go down with it and the other player gets one; and if they
-// shot you down, the banner is theirs.
+// Sancho struts about to guitar chords, shrugs at you, holds out a hand, points out at you and
+// asks if you are Sancho, and now and then takes the guitar off his back and plays a tune.
+// Shoot him and you become Sancho: a banner saying so trails behind your plane for a few
+// seconds. Keep it till it falls off and it's worth points; go down with it and the other player
+// gets one; and if they shot you down, the banner is theirs.
+//
+// Only one of them is about at a time.
 //
 // Part of the deterministic simulation: every random choice comes from the world's rng.
 
@@ -42,8 +47,7 @@ export const FOLK_KINDS = {
 /** States in which nothing can touch them: beaming, underground, out cold. */
 export const UNTOUCHABLE = new Set(['beamin', 'beamout', 'hide', 'burrow', 'ko']);
 /** States a golf ball can knock them dizzy in. */
-export const FOLK_BONKABLE = ['inch', 'pause', 'roll', 'look', 'scan', 'shake', 'facepalm', 'sip', 'dance', 'drink', 'rage', 'strut', 'shrug', 'offer', 'enter', 'leave'];
-const DRINKS = ['can', 'pint', 'cocktail'];
+export const FOLK_BONKABLE = ['inch', 'pause', 'roll', 'look', 'scan', 'shake', 'facepalm', 'sip', 'dance', 'drink', 'rage', 'stagger', 'strut', 'shrug', 'offer', 'ask', 'play', 'enter', 'leave'];
 // the field either side of the hangar, where people like to stand
 const SPOTS = [[24, HUT.x - 26], [HUT.x + 26, WORLD.w - 24]];
 const spot = (w) => { const [a, b] = SPOTS[w.rng() < 0.5 ? 0 : 1]; return w.rng.range(a, b); };
@@ -54,44 +58,59 @@ export function folkBase(w, kind) {
   return {
     sausage: { state: 'inch', t: rng.range(2, 4), speed: cfg.sausageSpeed, tx: spot(w), life: rng.range(40, 70) },
     jayel: { state: 'look', t: rng.range(2, 4), speed: 9, life: rng.range(cfg.jayelStay[0], cfg.jayelStay[1]) },
-    geordie: { state: 'dance', t: rng.range(2, 4), speed: 12, drink: DRINKS[Math.floor(rng() * 3)], drinks: 0, anger: 2 + Math.floor(rng() * 3), life: rng.range(cfg.geordieStay[0], cfg.geordieStay[1]) },
+    geordie: { state: 'dance', t: rng.range(3, 5), speed: 12, drink: 'can', drinks: 0, anger: 2 + Math.floor(rng() * 2), life: rng.range(cfg.geordieStay[0], cfg.geordieStay[1]) },
     sancho: { state: 'strut', t: rng.range(3, 6), speed: 11, tx: spot(w), strumT: 0.3, chord: 0, life: rng.range(cfg.sanchoStay[0], cfg.sanchoStay[1]) },
   }[kind];
 }
 
-/** Bring characters on now and then (one of each at most). `add` puts one in the world. */
-export function spawnFolk(w, dt, add, count) {
+/** Is this one of the characters (still about)? */
+const isFolk = (a) => FOLK_KINDS[a.kind] && a.state !== 'dead';
+
+/**
+ * Bring a character on now and then, one at a time: a little while after the last one has gone,
+ * one of the others (picked at random) turns up. `add` puts one in the world.
+ */
+export function spawnFolk(w, dt, add) {
   const { cfg, rng } = w;
-  const timer = (key, every, fn) => {
-    w.spawnT[key] = (w.spawnT[key] ?? rng.range(2, every[1] * 0.5)) - dt;
-    if (w.spawnT[key] <= 0) { w.spawnT[key] = rng.range(every[0], every[1]); fn(); }
-  };
-  if (cfg.sausage) timer('sausage', cfg.sausageEvery, () => {
-    if (count(w, 'sausage')) return;
+  const kinds = Object.keys(FOLK_KINDS).filter((k) => cfg[k]);
+  if (!kinds.length) return;
+  if (w.animals.some(isFolk)) { w.spawnT.folk = rng.range(cfg.folkGap[0], cfg.folkGap[1]); return; }
+  w.spawnT.folk = (w.spawnT.folk ?? rng.range(1, cfg.folkGap[1] * 0.5)) - dt;
+  if (w.spawnT.folk > 0) return;
+  // somebody different from last time, when there's a choice
+  const pick = kinds.length > 1 ? kinds.filter((k) => k !== w.lastFolk) : kinds;
+  bringOn(w, add, pick[Math.floor(rng() * pick.length)]);
+}
+
+/** On comes a character, each in their own way. */
+export function bringOn(w, add, kind) {
+  const { rng } = w;
+  w.lastFolk = kind;
+  if (kind === 'sausage') {
     // up he comes, out of a new hole
     const s = add(w, { kind: 'sausage', x: spot(w), dir: rng() < 0.5 ? 1 : -1, ...folkBase(w, 'sausage') });
     dig(w, s); s.state = 'emerge'; s.t = 0.8; s.y = G + 3;
-  });
-  if (cfg.jayel) timer('jayel', cfg.jayelEvery, () => {
-    if (count(w, 'jayel')) return;
+    return s;
+  }
+  if (kind === 'jayel') {
     const j = add(w, { kind: 'jayel', x: spot(w), dir: rng() < 0.5 ? 1 : -1, ...folkBase(w, 'jayel') });
     j.state = 'beamin'; j.t = 1.6;
     w.events.push({ type: 'beamIn', x: j.x, id: j.id });
-  });
-  if (cfg.geordie) timer('geordie', cfg.geordieEvery, () => {
-    if (count(w, 'geordie')) return;
-    fromEdge(w, add, 'geordie');
-  });
-  if (cfg.sancho) timer('sancho', cfg.sanchoEvery, () => {
-    if (count(w, 'sancho')) return;
-    fromEdge(w, add, 'sancho');
-  });
+    return j;
+  }
+  return fromEdge(w, add, kind);
 }
 
 function fromEdge(w, add, kind) {
   const left = w.rng() < 0.5;
-  const tx = left ? w.rng.range(SPOTS[0][0] + 10, SPOTS[0][1]) : w.rng.range(SPOTS[1][0], SPOTS[1][1] - 10);
+  const tx = kind === 'geordie' ? clubSpot(w, left) : left ? w.rng.range(SPOTS[0][0] + 10, SPOTS[0][1]) : w.rng.range(SPOTS[1][0], SPOTS[1][1] - 10);
   return add(w, { kind, x: left ? -8 : WORLD.w + 8, dir: left ? 1 : -1, ...folkBase(w, kind), state: 'enter', tx });
+}
+
+/** Somewhere with room for a nightclub round it (on the left of the hangar, or the right). */
+function clubSpot(w, left = w.rng() < 0.5) {
+  const [a, b] = SPOTS[left ? 0 : 1];
+  return w.rng.range(a + 20, b - 20);
 }
 
 /** Walk along at the character's own speed, legs going. */
@@ -239,7 +258,7 @@ function sausage(w, a, dt) {
   }
 }
 
-// ---- Jay El ----
+// ---- JLP ----
 
 function jayel(w, a, dt) {
   const { rng } = w;
@@ -267,7 +286,7 @@ export function beamOut(w, a) {
   w.events.push({ type: 'beamOut', x: a.x, y: a.y, id: a.id });
 }
 
-/** Falling tea near Jay El: he catches it in his own cup. Returns him if he does. */
+/** Falling tea near JLP: he catches it in his own cup. Returns him if he does. */
 export function catchTea(w, d) {
   const j = w.animals.find((a) => a.kind === 'jayel' && !UNTOUCHABLE.has(a.state) && a.state !== 'hooked' && a.state !== 'flung' && a.y >= G - 0.5 && Math.abs(wrapDx(a.x, d.x)) < 5 && d.y > G - 17 && d.y < G - 3);
   if (!j) return null;
@@ -281,6 +300,9 @@ export function catchTea(w, d) {
 
 // ---- Geordie Clubber ----
 
+/** The states in which he's at the club (it's there round him while he's in one of these). */
+export const CLUBBING = new Set(['dance', 'drink', 'rage', 'throw']);
+
 function geordie(w, a, dt) {
   const { rng } = w;
   a.t -= dt; a.phase += dt;
@@ -288,30 +310,56 @@ function geordie(w, a, dt) {
   if (a.state === 'out') { a.state = 'rage'; a.t = 1; w.events.push({ type: 'geordieRage', x: a.x, id: a.id }); return; }
   if (a.state === 'enter') {
     walk(a, dt);
-    if ((a.tx - a.x) * a.dir <= 0) { a.state = 'dance'; a.t = rng.range(2, 4); }
+    if ((a.tx - a.x) * a.dir <= 0) { a.state = 'dance'; a.t = rng.range(3, 5); }
     return;
   }
-  if (a.state === 'leave') { walk(a, dt); return; }
+  if (a.state === 'leave') { walk(a, dt, 0.8); return; }
   if (a.state === 'ko') { if (a.t <= 0) leave(a); return; }
+  if (a.state === 'stagger') {
+    // all over the place: lurching on, stopping, swaying back
+    const lurch = 0.35 + 0.65 * Math.max(0, Math.sin(a.phase * 2.3));
+    walk(a, dt, 0.55 * lurch);
+    if (rng() < dt * 0.6) a.dir = (a.tx - a.x) >= 0 ? 1 : -1;
+    else if (rng() < dt * 0.35) a.dir = -a.dir;
+    if (Math.abs(a.tx - a.x) < 2 || a.t <= 0) {
+      if (a.life <= 0) { a.state = 'stumble'; a.t = 1.8; w.events.push({ type: 'stumble', x: a.x, id: a.id }); return; }
+      a.state = 'dance'; a.t = rng.range(3, 5);
+    }
+    return;
+  }
+  if (a.state === 'stumble') {
+    // over he goes, and lies there a moment
+    if (a.t <= 0) { a.state = 'vomit'; a.t = 2.6; w.events.push({ type: 'vomit', x: a.x + a.dir * 3, id: a.id, dir: a.dir }); }
+    return;
+  }
+  if (a.state === 'vomit') { if (a.t <= 0) leave(a); return; }
   if (a.state === 'dance') {
     if (a.t > 0) return;
-    if (a.life <= 0) { leave(a); return; }
+    if (a.life <= 0) { stagger(w, a); return; }
     a.state = 'drink'; a.t = 1.6;
     w.events.push({ type: 'gulp', x: a.x, id: a.id, drink: a.drink });
   } else if (a.state === 'drink') {
     if (a.t > 0) return;
     a.drinks++;
     if (a.drinks >= a.anger) { a.state = 'rage'; a.t = 1; w.events.push({ type: 'geordieRage', x: a.x, id: a.id }); }
-    else { a.state = 'dance'; a.t = rng.range(2, 4.5); }
+    else { a.state = 'dance'; a.t = rng.range(3, 5.5); }
   } else if (a.state === 'rage') {
     if (a.t <= 0) { a.state = 'throw'; a.t = 0.7; a.thrown = false; }
   } else if (a.state === 'throw') {
     if (!a.thrown && a.t <= 0.7 * 0.38) { a.thrown = true; throwDrink(w, a); }
     if (a.t <= 0) {
-      a.state = 'dance'; a.t = rng.range(2, 4);
-      a.drink = DRINKS[Math.floor(rng() * 3)]; a.drinks = 0; a.anger = 2 + Math.floor(rng() * 3);
+      // another can, and off he staggers to dance somewhere else
+      a.drink = 'can'; a.drinks = 0; a.anger = 2 + Math.floor(rng() * 2);
+      stagger(w, a);
     }
   }
+}
+
+function stagger(w, a) {
+  a.state = 'stagger'; a.t = 9;
+  a.tx = clubSpot(w, a.x < HUT.x);
+  if (Math.abs(a.tx - a.x) < 12) a.tx = clubSpot(w, a.x >= HUT.x);
+  a.dir = a.tx >= a.x ? 1 : -1;
 }
 
 function leave(a) { a.state = 'leave'; a.dir = a.x < WORLD.w / 2 ? -1 : 1; a.rot = 0; }
@@ -366,6 +414,16 @@ export function stepDrinks(w, dt, damage) {
 
 // ---- Sancho ----
 
+/**
+ * Sancho's tune: [semitones above A3 (null for a rest), seconds to the next note]. Up and
+ * down a Spanish-sounding scale (A, B flat, C sharp, D, E, F, G), with a flourish at the end.
+ */
+export const SANCHO_TUNE = [
+  [7, 0.2], [8, 0.2], [11, 0.2], [12, 0.4], [11, 0.2], [8, 0.2], [7, 0.55], [null, 0.15],
+  [7, 0.2], [8, 0.2], [11, 0.2], [14, 0.4], [12, 0.2], [11, 0.2], [12, 0.18], [11, 0.18], [8, 0.18], [7, 0.8],
+];
+export const SANCHO_PLAY = 0.9 + SANCHO_TUNE.reduce((t, [, len]) => t + len, 0) + 1;
+
 function sancho(w, a, dt) {
   const { rng } = w;
   a.t -= dt;
@@ -386,10 +444,22 @@ function sancho(w, a, dt) {
     if (a.t <= 0) {
       if (a.life <= 0) { leave(a); return; }
       const r = rng();
-      a.state = r < 0.5 ? 'shrug' : 'offer'; a.t = r < 0.5 ? 1.8 : 2.2;
-      w.events.push({ type: r < 0.5 ? 'sanchoShrug' : 'sanchoOffer', x: a.x, id: a.id });
+      if (r < 0.25) { a.state = 'shrug'; a.t = 1.8; w.events.push({ type: 'sanchoShrug', x: a.x, id: a.id }); }
+      else if (r < 0.45) { a.state = 'offer'; a.t = 2.2; w.events.push({ type: 'sanchoOffer', x: a.x, id: a.id }); }
+      else if (r < 0.7) { a.state = 'ask'; a.t = 2.4; w.events.push({ type: 'sanchoAsk', x: a.x, id: a.id }); }
+      else { a.state = 'play'; a.t = SANCHO_PLAY; a.note = 0; a.noteT = 0.9; }
     }
-  } else if (a.state === 'shrug' || a.state === 'offer') {
+  } else if (a.state === 'play') {
+    // guitar round to the front, a little tune, and back over his shoulder
+    a.noteT -= dt;
+    if (a.noteT <= 0 && a.note < SANCHO_TUNE.length) {
+      const [n, len] = SANCHO_TUNE[a.note];
+      a.noteT = len;
+      if (n != null) w.events.push({ type: 'pluck', x: a.x, id: a.id, note: n, len });
+      a.note++;
+    }
+    if (a.t <= 0) { a.state = 'strut'; a.t = rng.range(3, 6); }
+  } else if (a.state === 'shrug' || a.state === 'offer' || a.state === 'ask') {
     if (a.t <= 0) { a.state = 'strut'; a.t = rng.range(3, 6); }
   }
 }
@@ -433,7 +503,7 @@ export function stepSanchoPlanes(w, dt, before, score) {
 
 /**
  * A character that would have splatted (shot, run into, flung too hard, burnt): people aren't
- * splatted. Jay El beams out; Sancho, shot by a plane, becomes its pilot; anyone else is
+ * splatted. JLP beams out; Sancho, shot by a plane, becomes its pilot; anyone else is
  * knocked out cold for a bit, then leaves. Returns true if it took care of it.
  */
 export function knock(w, a, by = -1) {
@@ -461,7 +531,7 @@ export function pokeFolk(w, a) {
   }
   if (a.kind === 'jayel' && (a.state === 'look' || a.state === 'scan')) { a.state = 'shake'; a.t = 1.6; w.events.push({ type: 'jayShake', x: a.x, id: a.id }); return true; }
   if (a.kind === 'geordie' && (a.state === 'dance' || a.state === 'drink')) { a.drinks = a.anger; a.state = 'rage'; a.t = 1; w.events.push({ type: 'geordieRage', x: a.x, id: a.id }); return true; }
-  if (a.kind === 'sancho' && a.state === 'strut') { a.state = 'shrug'; a.t = 1.8; w.events.push({ type: 'sanchoShrug', x: a.x, id: a.id }); return true; }
+  if (a.kind === 'sancho' && a.state === 'strut') { a.state = 'ask'; a.t = 2.4; w.events.push({ type: 'sanchoAsk', x: a.x, id: a.id }); return true; }
   return false;
 }
 

@@ -81,7 +81,7 @@ export function classicConfig() {
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
     // The Toy Box: B uses the toy you've picked, and two more buttons cycle through them
-    tools: [],              // which ones are in the game: 'hook', 'feed', 'tea', 'golf'
+    tools: [],              // which ones are in the game: 'hook', 'feed', 'tea', 'golf', 'ear', 'vhs'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
     hookReelRate: 90,
@@ -120,27 +120,34 @@ export function classicConfig() {
     craterLife: 45,         // seconds an eagle's crater stays
     domeR: 38,              // the dome over the putting green
     golfPoints: 5,          // for the ball Mr. Dog putts
-    // Mr. Dog Fan Club characters
+    // Mr. Dog Fan Club characters (one at a time)
+    folkGap: [4, 10],       // seconds between one leaving and the next turning up
     sausage: false,         // Little Sausage wriggles about, dives out of the way, digs holes
-    sausageEvery: [6, 14],
     sausageSpeed: 7,
     sausageSense: 34,       // a plane this close makes him dive out of the way
     sausageHide: [2.5, 6],  // seconds he hides in his hole
     holeLife: 30,           // seconds one of his holes stays open
-    jayel: false,           // Jay El beams down, looks about, and despairs of you
-    jayelEvery: [18, 34],
+    jayel: false,           // JLP beams down, looks about, and despairs of you
     jayelStay: [16, 26],    // seconds before he beams back up
     jayelTeaPoints: 1,      // for the tea he catches in his own cup
-    geordie: false,         // Geordie Clubber dances, drinks, and throws his drinks at you
-    geordieEvery: [20, 38],
-    geordieStay: [25, 40],
+    geordie: false,         // Geordie Clubber staggers about, dances at his nightclub, drinks, and throws his cans at you
+    geordieStay: [30, 45],
+    clubNotes: [0.18, 0.4], // seconds between notes floating up out of the nightclub
+    noteRise: 24,           // how fast they float up
+    noteLife: 7,
     drinkSpeed: 115,        // how hard he throws
     drinkDamage: 1,         // a full drink in the propeller
     sancho: false,          // Sancho struts about to his guitar
-    sanchoEvery: [22, 40],
     sanchoStay: [20, 32],
     sanchoTime: 5,          // seconds you are Sancho, banner and all
     sanchoPoints: 3,        // for keeping the banner till it falls off
+    earNotes: 12,           // Data's Left Ear: notes from the nightclub it takes to fill it
+    earReach: 8,            // how close a note must pass to go in
+    earPoints: 5,           // for filling it
+    podTime: 6,             // Star Wars on VHS: seconds the plane is a pod racer
+    podThrust: 3,           // its thrust, times a plane's (top speed goes up by the square root)
+    podTurn: 0.4,           // its turning, times a plane's
+    podCooldown: 3,         // seconds before it can be played again
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -169,18 +176,16 @@ export function mayhemConfig() {
 export function clubConfig() {
   return {
     ...classicConfig(), sausage: true, jayel: true, geordie: true, sancho: true,
-    tools: ['tea', 'golf'], dayNight: true, weather: true, balloonBurners: true,
+    tools: ['tea', 'golf', 'ear', 'vhs'], dayNight: true, weather: true, balloonBurners: true,
   };
 }
 
 /** The animals that can be switched on and off in Animal Mayhem settings. */
 export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
 /** The characters that can be switched on and off in Mr. Dog Fan Club settings. */
-export const CHARACTERS = [['sausage', 'Little Sausage'], ['jayel', 'Jay El'], ['geordie', 'Geordie Clubber'], ['sancho', 'Sancho']];
+export const CHARACTERS = [['sausage', 'Little Sausage'], ['jayel', 'JLP'], ['geordie', 'Geordie Clubber'], ['sancho', 'Sancho']];
 /** The Toy Box (button B), in the order the toys cycle. */
-export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
-/** Toys on their way (shown greyed out). */
-export const SOON = [['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
+export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes'], ['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
 
 /**
  * The game modes, in carousel order. Each one is a preset of the numbers above; `cast` is
@@ -189,7 +194,7 @@ export const SOON = [['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
 export const MODES = [
   { id: 'classic', name: 'Classic', config: classicConfig },
   { id: 'se', name: 'Animal Mayhem', config: mayhemConfig, cast: ANIMALS, castName: 'Animals', castKey: 'animals' },
-  { id: 'club', name: 'Mr. Dog Fan Club', config: clubConfig, cast: CHARACTERS, castName: 'Characters', castKey: 'characters', soon: SOON },
+  { id: 'club', name: 'Mr. Dog Fan Club', config: clubConfig, cast: CHARACTERS, castName: 'Characters', castKey: 'characters' },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
 
@@ -221,10 +226,12 @@ export const TUNING_TABS = [
     ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
     ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
     ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],
+    ['earReach', 2, 30, 0.5], ['podTime', 1, 20, 0.5], ['podThrust', 1, 6, 0.1], ['podTurn', 0.1, 1.5, 0.05],
   ]],
   ['Characters', [
     ['sausageSpeed', 2, 30, 1], ['sausageSense', 0, 80, 1], ['holeLife', 5, 90, 1],
     ['drinkSpeed', 40, 250, 5], ['drinkDamage', 0, 1, 0.05], ['sanchoTime', 1, 15, 0.5], ['sanchoPoints', 0, 10, 1],
+    ['noteRise', 5, 80, 1], ['earNotes', 1, 40, 1], ['earPoints', 0, 10, 1],
   ]],
   ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];

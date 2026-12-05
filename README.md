@@ -9,7 +9,7 @@ Players control little biplanes, flying them around the sky whilst shooting at e
 
 ![Two biplanes dogfighting over the hangar](docs/screenshots/gameplay.png)
 
-![Mr. Dog Fan Club: Mr. Dog putts in Little Sausage's hole, Jay El sips his tea, Sancho shrugs, Geordie dances and the red plane is Sancho](docs/screenshots/fan-club.png)
+![Mr. Dog Fan Club: Sancho asks if you are Sancho, the red plane is Sancho, and the blue one has turned into a pod racer](docs/screenshots/fan-club.png)
 
 ## Reviews
 
@@ -39,7 +39,7 @@ Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
 - **Animal Mayhem**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toy box (Terry's Crazy Hook and chicken feed), day and night, and weather.
-- **Mr. Dog Fan Club**: Classic, plus some characters (Little Sausage, Jay El, Geordie Clubber and Sancho), a toy box (a cup of Earl Grey and golf in cornflakes, with Data's Left Ear and Star Wars on VHS coming soon), day and night, and weather.
+- **Mr. Dog Fan Club**: Classic, plus some characters, one at a time (Little Sausage, JLP, Geordie Clubber and Sancho), a toy box (a cup of Earl Grey, golf in cornflakes, Data's Left Ear and Star Wars on VHS), day and night, and weather.
 
 Then play:
 
@@ -65,15 +65,17 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
     - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
   - Lightning burns whatever it hits.
 - Mr. Dog Fan Club:
+  - The characters come one at a time.
   - Little Sausage wriggles about the field, and he's worth a point to shoot. But he sees you coming and dives out of the way, digs a hole where he lands and hides in it. Sometimes he burrows along under the ground and pops up somewhere else.
-  - Jay El beams down from space now and then, and despairs of you. Hurt him and he beams straight back up.
-  - Geordie Clubber dances and drinks. When he's had a few he gets angry and throws his drink into the sky, and if it hits you, down you go.
-  - Shoot Sancho and you become Sancho: a banner says so behind your plane. Keep it for five seconds, till it falls off, for 3 points. Go down with it and the other player gets a point, and if they shot you down, they become Sancho.
-  - Run into Jay El, Geordie or Sancho and your plane explodes, and you lose a point.
+  - JLP beams down from space now and then, and despairs of you. Hurt him and he beams straight back up.
+  - Geordie Clubber staggers about, and wherever he stops to dance a nightclub springs up round him. He drinks can after can, and when he's had a few he gets angry and throws one into the sky: if it hits you, down you go. Music floats up out of the club.
+  - Sancho struts about, plays his guitar and asks if you are Sancho. Shoot him and you become Sancho: a banner says so behind your plane. Keep it for five seconds, till it falls off, for 3 points. Go down with it and the other player gets a point, and if they shot you down, they become Sancho.
+  - Run into JLP, Geordie or Sancho and your plane explodes, and you lose a point.
   - The Toy Box:
-    - Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit and scalds the other pilot (very wobbly controls), but Jay El catches it in his own cup and sips it: a point for you. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.
+    - Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit and scalds the other pilot (very wobbly controls), but JLP catches it in his own cup and sips it: a point for you. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.
     - Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and knocks a character dizzy. Get one into Little Sausage's hole and Mr. Dog flies in to putt it, for 5 points.
-    - Data's Left Ear and Star Wars on VHS: coming soon.
+    - Data's Left Ear: pick it and it's strapped to the side of your plane. Fly through the music floating up from Geordie's nightclub and every note you catch goes in the ear. Fill it right up for 5 points.
+    - Star Wars on VHS: press B and your plane becomes a pod racer for six seconds. It goes like a rocket and its engines never cut out, but it turns very badly.
   - Lightning burns whatever it hits.
 
 ### Controls
@@ -120,9 +122,9 @@ npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 
 ```
 src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), eagle.js, hook.js, feed.js, tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer, the vector art (shapes.js, critters.js, golfers.js, folk.js), the sky (sky.js) and the end of the game (finale.js)
+src/render/         canvas renderer, the vector art (shapes.js, critters.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus, the visitor on the title menu and the tuning panel

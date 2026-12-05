@@ -73,9 +73,6 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .bp-tile span { font-size: 11px; line-height: 1.15; text-align: center; min-height: 2.3em; display: grid; place-items: center; }
 .bp-menu[data-screen=settings]:is([data-mode=se], [data-mode=club]) { width: min(760px, 100%); }
-.bp-tile.bp-soon { opacity: 0.4; filter: grayscale(1); cursor: default; }
-.bp-tile.bp-soon:hover { outline: none; }
-.bp-tile small { display: block; font-size: 9px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.85; margin-top: 1px; }
 .bp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); gap: 22px; align-items: stretch; }
 .bp-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
 .bp-divider { background: var(--line); }
