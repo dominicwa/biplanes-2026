@@ -1,4 +1,4 @@
-// Chicken feed (2026 Special Edition toolbox, button B). Each press drops a sack
+// Chicken feed (Animal Mayhem toy box, button B). Each press drops a sack
 // of feed. On the ground it bursts into a patch that brings the chickens running (see
 // animals.js). Drop it on the other plane and it's covered in feed: any chicken it flies low
 // over flaps up and hangs on to it, which drags it down a little.

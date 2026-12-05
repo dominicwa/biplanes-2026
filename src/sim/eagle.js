@@ -1,4 +1,4 @@
-// The mighty eagle (2026 Special Edition). Now and then it glides across the sky, flapping
+// The mighty eagle (Animal Mayhem). Now and then it glides across the sky, flapping
 // slowly. If a plane comes close it stops, sits up and looks around, then cries out and
 // bursts with rays of light: anything nearby catches fire and burns to soot. Then it
 // squawks and nose dives into the ground at a mighty rate. The impact shakes the world,

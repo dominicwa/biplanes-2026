@@ -9,6 +9,7 @@ import { KINDS } from '../sim/animals.js';
 import { GREEN } from '../sim/golf.js';
 import { drawMrDog, drawSpectator, drawPin, drawGolfBall, drawFlake, drawCornflakeBox } from './golfers.js';
 import { makeSky } from './sky.js';
+import { drawSausage, drawJayEl, drawGeordie, drawSancho, drawDrink, drawBanner, SAUSAGE_MID } from './folk.js';
 
 const G = WORLD.groundY;
 const BLOOD = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
@@ -27,7 +28,12 @@ const MESS = {
   cow: { size: 2.2, bits: ['#f4f1ea', '#26221f', '#eda3a8'] },
   chicken: { size: 0.45, bits: ['#c0703a', '#9c5228', '#d7261e'], feathers: true },
   chick: { size: 0.2, bits: ['#ffd93b', '#f6c624'], feathers: true },
+  // Little Sausage: no blood, just bits of sausage
+  sausage: { size: 0.4, bits: ['#b8673a', '#6e3416', '#e8a27a'], dry: true },
 };
+const GLASS = ['rgba(220,235,240,0.9)', '#ffffff', '#c9cdd3'];
+const DRINK_SPLASH = { can: ['#f4e04d', '#ffffff', '#c62f2f'], pint: ['#d9921f', '#fbf3dc', '#e8b04a'], cocktail: ['#ff6fa8', '#ffc2da', '#3bb8e8'] };
+const BEAM = 'rgba(190,230,255,';
 const SOOTY = { body: '#2a2420', trim: '#0e0c0b', wing: '#3a322c', name: '' };
 const mixHex = (a, b, t) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -38,7 +44,7 @@ const wrapDx = (a, b) => { let d = b - a; if (d > WORLD.w / 2) d -= WORLD.w; if 
 
 export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const ctx = canvas.getContext('2d');
-  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
+  const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], banners: [], beams: [], dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
   const sky = makeSky();
   const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
   const props = [];
@@ -100,7 +106,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       } else if (e.type === 'splat') {
         const m0 = MESS[e.kind] || MESS.goat, m = { ...m0, size: m0.size * (e.size || 1) };
         const k = (e.spray ?? 1) * m.size, push = Math.max(-40, Math.min(40, (e.vx || 0) * 0.3));
-        if (k > 0) {
+        if (k > 0 && !m.dry) {
           burst(e.x, e.y, Math.round(70 * k), { col: BLOOD, speed: 60 * Math.sqrt(k), up: 50, life: 1.6, r: 0.9, g: 140, kind: 'blood', push });
           burst(e.x, e.y, Math.round(20 * k), { col: BLOOD, speed: 22 * Math.sqrt(k), up: 20, life: 0.9, r: 2.2, g: 0, kind: 'smoke', push });
           fx.stains.push({ x: e.x, r: 4 + 4 * k, life: 14, max: 14 });
@@ -234,6 +240,37 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       } else if (e.type === 'holed') {
         if (e.by >= 0) fx.texts.push({ x: e.x, y: G - 22, text: '+' + e.points, col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 2.4, big: true });
         burst(e.x, G - 3, 30, { col: RAINBOW_CONFETTI, speed: 30, up: 40, life: 2, r: 0.5, g: 30, kind: 'chunk' });
+      } else if (e.type === 'beamIn' || e.type === 'beamOut') {
+        // a beam from space: a tiny flash high up first (look carefully), then the column
+        fx.beams.push({ x: e.x, t: 0, max: e.type === 'beamIn' ? 1.6 : 1.4, out: e.type === 'beamOut' });
+        if (e.type === 'beamIn') burst(e.x, 3, 6, { col: ['#ffffff', '#cfefff'], speed: 6, life: 0.35, r: 0.35, g: 0 });
+      } else if (e.type === 'jayTea') {
+        if (e.by >= 0 && e.points) fx.texts.push({ x: e.x, y: e.y - 6, text: '+' + e.points, col: PLAYER_COLORS[e.by % PLAYER_COLORS.length].wing, life: 1.6 });
+      } else if (e.type === 'jayFacepalm') {
+        fx.texts.push({ x: e.x, y: G - 18, text: 'sigh', col: '#e6ecf5', life: 1.4 });
+      } else if (e.type === 'dig' || e.type === 'burrow') {
+        burst(e.x, G - 0.5, 14, { col: ['#6b4f32', '#4a3522', '#8bc34a'], speed: 18, up: 22, life: 0.9, r: 0.6, kind: 'chunk', g: 110 });
+      } else if (e.type === 'sausageEek') {
+        fx.texts.push({ x: e.x, y: G - 6, text: 'eek!', col: '#ffe3cf', life: 0.8 });
+      } else if (e.type === 'drinkHit' || e.type === 'drinkSmash') {
+        const glass = e.drink !== 'can';
+        burst(e.x, e.y, 14, { col: DRINK_SPLASH[e.drink] || GLASS, speed: 28, up: 20, life: 0.9, r: 0.55, g: 120 });
+        if (glass) burst(e.x, e.y, 10, { col: GLASS, speed: 30, up: 25, life: 1, r: 0.4, kind: 'chunk', g: 120 });
+        if (e.type === 'drinkHit') fx.texts.push({ x: e.x, y: e.y - 8, text: e.drink === 'cocktail' ? 'CHEERS!' : 'OI!', col: '#ffffff', life: 1.3 });
+      } else if (e.type === 'geordieRage') {
+        fx.texts.push({ x: e.x, y: G - 17, text: '#@!%', col: '#ff8a7a', life: 1 });
+      } else if (e.type === 'knockedOut') {
+        burst(e.x, e.y, 8, { col: ['#ffd166', '#ffffff'], speed: 18, life: 0.5, r: 0.5, g: 0 });
+      } else if (e.type === 'sanchoShot') {
+        // poof: he's gone, and now you're him
+        burst(e.x, e.y, 30, { col: ['#5e2585', '#4a1a6b', '#ff8a1c'], speed: 30, up: 10, life: 1.2, r: 1.6, g: 0, kind: 'smoke' });
+      } else if (e.type === 'sanchoOn') {
+        fx.texts.push({ x: e.x, y: e.y - 9, text: 'I AM SANCHO!', col: '#ffb15c', life: 1.8 });
+      } else if (e.type === 'sanchoDone' || e.type === 'sanchoDrop') {
+        // the banner comes off and flutters down
+        const ang = Math.atan2(e.vy, e.vx);
+        fx.banners.push({ x: e.x - Math.cos(ang) * 8, y: e.y - Math.sin(ang) * 8, vx: e.vx * 0.3, vy: e.vy * 0.3 - 10, rot: ang, flip: e.vx < 0, life: 3.5 });
+        if (e.type === 'sanchoDone') fx.texts.push({ x: e.x, y: e.y - 9, text: '+' + e.points, col: PLAYER_COLORS[e.id % PLAYER_COLORS.length].wing, life: 2, big: true });
       } else if (e.type === 'land' || e.type === 'takeoff') {
         burst(e.x, WORLD.groundY, 6, { col: ['rgba(180,150,100,0.7)'], speed: 10, up: 4, life: 0.6, r: 1.2, g: 0, kind: 'smoke' });
       }
@@ -298,6 +335,21 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       }
     }
     fx.halves = fx.halves.filter((h) => !h.gone);
+    for (const b of fx.banners) {
+      b.vy = Math.min(b.vy + 30 * dt, 14); b.vx *= 1 - dt * 0.8;
+      b.x += b.vx * dt; b.y = Math.min(G - 1, b.y + b.vy * dt); b.life -= dt;
+      b.rot += (Math.sin(b.life * 3) * 0.6 - b.rot) * dt * 2;
+    }
+    fx.banners = fx.banners.filter((b) => b.life > 0);
+    for (const b of fx.beams) {
+      b.t += dt;
+      if (Math.random() < 0.6) fx.parts.push({ x: b.x + (Math.random() - 0.5) * 5, y: G - Math.random() * 15, vx: 0, vy: -6 - Math.random() * 8, life: 0.5, max: 0.5, r: 0.3, col: '#e8f7ff', g: 0, spin: 0 });
+    }
+    fx.beams = fx.beams.filter((b) => b.t < b.max);
+    for (const a of w.animals || []) {
+      // earth flying as Little Sausage digs in or out
+      if (a.kind === 'sausage' && (a.state === 'emerge' || a.state === 'dig') && Math.random() < 0.3) burst(a.x, G - 0.5, 1, { col: ['#6b4f32', '#4a3522'], speed: 10, up: 12, life: 0.6, r: 0.4, kind: 'chunk', g: 90 });
+    }
     for (const q of fx.parts) {
       if (q.jit) {
         // bumping into each other: never quite a straight line
@@ -336,7 +388,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, WORLD.w, WORLD.h); ctx.clip();
 
-    // sky: Classic keeps its one sunny afternoon; 2026 SE turns day to night with weather
+    // sky: Classic keeps its one sunny afternoon; the other modes turn day to night with weather
     const living = w.cfg.dayNight || w.cfg.weather;
     let light = { night: 0, dark: 0, depth: 0 };
     if (living) light = sky.drawBack(ctx, w, frameT);
@@ -426,6 +478,22 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       }
     }
 
+    // Little Sausage's tunnels, under the grass, and his hole
+    for (const tn of w.tunnels || []) {
+      const x0 = Math.min(tn.x0, tn.x1), x1 = Math.max(tn.x0, tn.x1);
+      ctx.globalAlpha = Math.min(1, tn.t / 4) * 0.9;
+      ctx.fillStyle = '#3e2c1c';
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0 - 2, G + 2.6, x1 - x0 + 4, 3.4, 1.7) : ctx.rect(x0 - 2, G + 2.6, x1 - x0 + 4, 3.4); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (const c of w.craters || []) {
+      if (!c.hole) continue;
+      ctx.globalAlpha = Math.min(1, c.t / 3);
+      ctx.fillStyle = '#6b4f32'; ctx.beginPath(); ctx.ellipse(c.x + 3.4, G - 0.2, 2.4, 1.1, 0, Math.PI, 0); ctx.fill(); // the dug-up earth
+      ctx.fillStyle = '#1f160e'; ctx.beginPath(); ctx.ellipse(c.x, G + 0.5, 2.8, 1.1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
     // the putting green, under everything that stands on it
     if (w.green) drawGreen(w.green, w.cfg, frameT);
 
@@ -453,7 +521,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.restore();
     }
 
-    // animals
+    // animals (and characters), and the beams that bring Jay El
+    drawBeams();
     for (const a of w.animals || []) drawAnimal(a);
     if (grazing.size > 16) for (const id of grazing.keys()) if (!(w.animals || []).some((g) => g.id === id)) grazing.delete(id);
 
@@ -486,6 +555,13 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     }
     // golf balls
     for (const b of w.balls || []) { ctx.save(); ctx.translate(b.x, b.y); drawGolfBall(ctx); ctx.restore(); }
+    // Geordie's drinks, flying
+    for (const d of w.drinks || []) { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.scale(1.3, 1.3); ctx.translate(0, 1.2); drawDrink(ctx, d.kind); ctx.restore(); }
+    // banners that have come off, fluttering down
+    for (const b of fx.banners) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, b.life); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+      drawBanner(ctx, { t: frameT, len: 0.5, turn: !!b.flip }); ctx.restore();
+    }
     // eggs from the eagle
     for (const e of w.eggs || []) {
       ctx.fillStyle = '#f7f3ea'; ctx.strokeStyle = '#cfc6b4'; ctx.lineWidth = 0.2;
@@ -550,6 +626,14 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
         // mid-flight, so it flies upside down after half a loop, as a real plane would
         if (p.spawn.facing < 0) ctx.scale(1, -1);
         drawPlane(ctx, p.burning ? SOOTY : col, { prop: props[p.id], engine: p.engine && p.state !== 'falling', throttle: p.throttle, damaged: p.state === 'falling' });
+        if (p.sanchoT > 0) {
+          ctx.restore(); ctx.save();
+          // the "I am Sancho" banner, trailing behind (and the right way up)
+          const ang = Math.atan2(p.vy || 0, p.vx || 0.01), tx = x - Math.cos(p.a) * 6, ty = p.y + Math.sin(p.a) * 6;
+          ctx.translate(tx, ty); ctx.rotate(ang);
+          drawBanner(ctx, { t: frameT, turn: Math.cos(ang) < 0 });
+          ctx.restore(); ctx.save(); ctx.translate(x, p.y); ctx.rotate(-p.a + cough); if (p.spawn.facing < 0) ctx.scale(1, -1);
+        }
         if (p.teaT > 0) {
           // a cup of tea in the cockpit, tipped up to the pilot's lips for a sip now and then
           const since = (performance.now() - (fx.sips[p.id] || -1e9)) / 1000;
@@ -601,6 +685,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
 
   function drawAnimal(a) {
     if (a.state === 'dead' || a.exploded) return;
+    if (KINDS[a.kind].folk) { drawFolk(a); return; }
     const soot = a.state === 'burnt', red = !!a.red && !soot;
     const flying = a.state === 'flung' || a.state === 'hooked' || a.state === 'cling' || a.state === 'flyup';
     const sz = a.size || 1;
@@ -659,6 +744,85 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.scale(k, k);
       drawUnionFlag(ctx, { wave: t * (a.state === 'flag' ? 9 : 3) });
       ctx.restore();
+    }
+  }
+
+  /** The characters of Mr. Dog Fan Club. */
+  function drawFolk(a) {
+    const t = performance.now() / 1000;
+    const soot = a.state === 'burnt';
+    const flying = a.state === 'flung' || a.state === 'hooked';
+    const cy = KINDS[a.kind].cy;
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    if (a.dizzy > 0 && !flying) ctx.rotate(Math.sin(t * 6) * 0.12 * Math.min(1, a.dizzy));
+    else if (flying) { ctx.translate(0, -cy); ctx.rotate(a.rot || 0); ctx.translate(0, cy); }
+    if (a.state === 'beamin' || a.state === 'beamout') {
+      // shimmering in (or out) of existence
+      const k = a.state === 'beamin' ? 1 - Math.max(0, a.t) / 1.6 : Math.max(0, a.t) / 1.4;
+      ctx.globalAlpha = Math.max(0, Math.min(1, k * 1.3 - 0.15)) * (0.75 + Math.random() * 0.25);
+    }
+    ctx.scale(a.dir || 1, 1);
+    if (a.kind === 'sausage') {
+      // in his hole, only what's above the grass shows (unless he's in his tunnel)
+      const holed = a.state === 'emerge' || a.state === 'dig' || a.state === 'peek' || a.state === 'hide';
+      if (holed) { ctx.beginPath(); ctx.rect(-10, -20 - a.y + G, 20, 20 + 0.3); ctx.clip(); }
+      if (a.state === 'hide') { ctx.restore(); return; }
+      if (a.state === 'roll' || a.state === 'dive' || a.state === 'curl') {
+        // spinning about his middle
+        const mid = a.state === 'roll' || (a.curl || 0) > 0.5 ? 2.4 : SAUSAGE_MID;
+        ctx.translate(0, -mid); ctx.rotate((a.rot || 0) * (a.dir || 1)); ctx.translate(0, mid);
+      }
+      if (a.state === 'peek' || a.state === 'emerge' || a.state === 'dig') { ctx.translate(2.6, 0); ctx.rotate(-1.25); }
+      const curl = a.state === 'roll' ? 1 : a.state === 'curl' || a.state === 'dive' ? a.curl || 0 : 0;
+      drawSausage(ctx, { arch: a.state === 'inch' || a.state === 'burrow' || a.state === 'dig' ? a.arch || 0 : 0, curl, t, wide: a.state === 'curl' || a.state === 'dive' || a.state === 'peek' ? 1 : 0.3, look: Math.sin(t * 2.3), soot });
+    } else if (a.kind === 'jayel') {
+      const mode = { look: 'look', scan: 'scan', shake: 'shake', facepalm: 'facepalm', sip: 'sip' }[a.state] || 'stand';
+      const dur = { scan: 4, sip: 3.6, facepalm: 2.2, shake: 1.6 }[a.state] || 1;
+      drawJayEl(ctx, { mode, t, k: Math.max(0, 1 - Math.max(0, a.t) / dur), soot });
+    } else if (a.kind === 'geordie') {
+      const mode = a.state === 'enter' || a.state === 'leave' ? 'walk' : { dance: 'dance', drink: 'drink', rage: 'rage', throw: 'throw', ko: 'ko' }[a.state] || 'stand';
+      const dur = { drink: 1.6, throw: 0.7, rage: 1 }[a.state] || 1;
+      drawGeordie(ctx, { mode, t: t + a.id * 0.13, k: Math.max(0, 1 - Math.max(0, a.t) / dur), drink: a.drink, walk: a.phase, soot });
+    } else if (a.kind === 'sancho') {
+      const mode = a.state === 'enter' || a.state === 'leave' || a.state === 'strut' ? 'strut' : { shrug: 'shrug', offer: 'offer', ko: 'ko' }[a.state] || 'stand';
+      const dur = { shrug: 1.8, offer: 2.2 }[a.state] || 1;
+      drawSancho(ctx, { mode, t, walk: a.phase, k: Math.max(0, 1 - Math.max(0, a.t) / dur), soot });
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    const top = a.kind === 'sausage' ? 4 : cy * 2 + 2;
+    if (a.state === 'dazed' || a.dizzy > 0 || a.state === 'ko') {
+      // seeing stars
+      const sx = a.state === 'ko' ? a.x - (a.dir || 1) * (a.kind === 'sancho' ? 14 : 11) : a.x, sy = a.state === 'ko' ? a.y - 2.5 : a.y - top;
+      ctx.fillStyle = '#ffd166';
+      for (let i = 0; i < 3; i++) {
+        const ang = t * 3.3 + (i * Math.PI * 2) / 3;
+        ctx.beginPath(); ctx.arc(sx + Math.cos(ang) * 2.4, sy + Math.sin(ang) * 0.7, 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (a.kind === 'sancho' && (a.state === 'strut' || a.state === 'enter')) {
+      // the guitar, somewhere
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '700 4px system-ui, sans-serif'; ctx.textAlign = 'center';
+      const k = (t * 0.7) % 1; ctx.globalAlpha = 1 - k;
+      ctx.fillText('♪', a.x + Math.sin(k * 5) * 3, a.y - 19 - k * 10);
+      ctx.globalAlpha = 1;
+    }
+    if (a.kind === 'geordie' && a.state === 'dance') {
+      ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = '700 4px system-ui, sans-serif'; ctx.textAlign = 'center';
+      const k = (t * 1.05) % 1; ctx.globalAlpha = 1 - k;
+      ctx.fillText('♫', a.x - 3 + Math.sin(k * 6) * 2, a.y - 16 - k * 8);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBeams() {
+    for (const b of fx.beams) {
+      const k = b.t / b.max, a = Math.sin(Math.min(1, k) * Math.PI) * 0.55;
+      const g = ctx.createLinearGradient(0, 0, 0, G);
+      g.addColorStop(0, BEAM + '0)'); g.addColorStop(0.5, BEAM + a * 0.5 + ')'); g.addColorStop(1, BEAM + a + ')');
+      ctx.fillStyle = g; ctx.fillRect(b.x - 3.2, 0, 6.4, G);
+      ctx.fillStyle = BEAM + a * 0.8 + ')'; ctx.beginPath(); ctx.ellipse(b.x, G, 4.5, 1, 0, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -894,7 +1058,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     return [(view.ox + x * view.s) / dpr, (view.oy + y * view.s) / dpr];
   };
 
-  /** Is the world point on a toolbox icon by the scores? `k` widens it for a finger. */
+  /** Is the world point on a toy box icon by the scores? `k` widens it for a finger. */
   const toolIconAt = (x, y, k = 1) => {
     return icons.some(([ix, iy]) => Math.abs(x - ix - 4) < 4 * k + 1 && Math.abs(y - iy - 4) < 4 * k + 1);
   };

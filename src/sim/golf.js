@@ -1,9 +1,9 @@
-// Golf in Cornflakes (2026 Special Edition toolbox). A press of B sprays cornflakes out of
+// Golf in Cornflakes (Mr. Dog Fan Club toy box). A press of B sprays cornflakes out of
 // the front of the plane (the flakes themselves are only for looks: the renderer makes them
 // from p.flakeT), and every so often a golf ball flies out with them. A ball does a little
 // damage to a plane, and knocks an animal dizzy for a while.
 //
-// A ball that ends up in a crater the eagle made starts the putting green: a flag pops up
+// A ball that ends up in one of Little Sausage's holes (or a crater the eagle made) starts the putting green: a flag pops up
 // with a hole beside the crater, the grass turns to a green, spectators walk on, and Mr. Dog
 // (a golfer with a dog's face, in a black suit and sunglasses) flies in from the sky,
 // shoving everything out of his way, lands, and putts the ball in. The crowd claps, they all
@@ -13,6 +13,7 @@
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS } from './plane.js';
 import { KINDS, centre, animalAt } from './animals.js';
+import { FOLK_BONKABLE } from './folk.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -22,7 +23,7 @@ const wrapDx = (a, b) => {
   return d;
 };
 // animals that can take a ball on the head: on their feet, going about their business
-const BONKABLE = new Set(['in', 'out', 'graze', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'panic', 'snack', 'dance', 'flee', 'mad']);
+const BONKABLE = new Set(['in', 'out', 'graze', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'panic', 'snack', 'dance', 'flee', 'mad', ...FOLK_BONKABLE]);
 
 /** When each part of the putting green happens, in seconds from the ball going in the crater. */
 export const GREEN = { crowd: 0.6, fly: 4.2, land: 6.4, putt: 7.6, holed: 8.8, leave: 11, fade: 14, end: 16 };

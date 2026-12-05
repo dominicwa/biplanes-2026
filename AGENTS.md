@@ -16,13 +16,13 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 
 | Path | What |
 |---|---|
-| `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, 2026 Special Edition) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
+| `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, Animal Mayhem, Mr. Dog Fan Club) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `folk.js` (the Mr. Dog Fan Club characters: Little Sausage, his holes and tunnels, Jay El, Geordie and his drinks, Sancho and the banner rules), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, Jay El's cup, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters and Little Sausage's holes, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
 | `src/ai/pilot.js` | Computer pilot |
-| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `golfers.js` for Mr. Dog and the spectators), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
+| `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `golfers.js` for Mr. Dog and the spectators, `folk.js` for the Mr. Dog Fan Club characters), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
 | `src/input/` | Keyboard, gamepad, touch |
-| `src/ui/` | Menus (`menu.js`), the animal on the title menu (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
+| `src/ui/` | Menus (`menu.js`), the visitor on the title menu, one per mode (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
 | `scripts/` | Build, dev server, zip, icons, Barbara's SVG for the README, smoke test and screenshots |
 | `icons/` | Favicon (inlined by the build), home-screen and manifest icons, drawn from the plane art |
 | `test/` | `node:test` tests of the simulation and the computer pilot |
@@ -40,10 +40,13 @@ Plans and priorities live in [PLAN.md](PLAN.md).
    (player 2 mirrored) and flies upside down after half a loop, so the turn controls never swap.
    Only a plane the right way up (facing its home direction) can land.
 4. **Modes are presets.** A mode is a function in `src/config.js` that returns a full config
-   (`seConfig()` is `classicConfig()` plus its features). New 2026 features go behind a config
-   flag that is off in Classic, so Classic never changes (Classic also keeps its fixed sky). The
-   chosen mode is `settings.mode`; the 2026 SE choices are `settings.animals`, `settings.tools`,
-   `settings.dayNight` and `settings.weather`.
+   (`mayhemConfig()` and `clubConfig()` are `classicConfig()` plus their features). New 2026
+   features go behind a config flag that is off in Classic, so Classic never changes (Classic also
+   keeps its fixed sky). The chosen mode is `settings.mode` (Animal Mayhem's id is still `'se'`, so
+   saved settings carry over). A mode's `cast` is what its settings switch on and off: Animal
+   Mayhem's `settings.animals`, Mr. Dog Fan Club's `settings.characters`; both share
+   `settings.tools`, `settings.dayNight` and `settings.weather`. The characters live in
+   `w.animals` as kinds of their own, flagged `folk` in `FOLK_KINDS`.
    The simulation decides what happens (where lightning strikes, when it snows); the renderer
    and audio only decide how it looks and sounds, from world events and state.
 5. **Gameplay numbers belong in `src/config.js`**, not as constants in the code. Add a slider to

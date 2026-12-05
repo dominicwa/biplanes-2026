@@ -39,7 +39,7 @@ async function page(opts) {
   await ctx.close();
 }
 
-// 2026 Special Edition: goats on the runway
+// Animal Mayhem: goats on the runway
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
@@ -51,34 +51,41 @@ async function page(opts) {
   await ctx.close();
 }
 
-// 2026 Special Edition: Mr. Dog putts on the eagle's crater; a scalded goat waves its flag
+// Mr. Dog Fan Club: Mr. Dog putts in Little Sausage's hole, Jay El sips the falling tea, and a Sancho flies over
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByText('No Players').click();
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const w = window.biplanes.world, G = 182;
-    w.cfg.eagle = false; w.eagles.length = 0; w.cfg.balloons = false; w.balloons.length = 0;
-    w.animals = w.animals.filter((a) => Math.abs(a.x - 105) > 45);
-    const put = (id, kind, x, state, extra) => w.animals.push({ id, kind, x, y: G, dir: -1, state, t: 100, phase: 0, hop: 0, rot: 0, hp: 1, speed: 16, say: 0, life: 60, size: 1, ...extra });
-    put(9001, 'goat', 232, 'flag', { red: true });
-    put(9002, 'cow', 270, 'eat', {});
-    w.craters.push({ id: 9003, x: 95, r: 34, t: 40 });
+    for (const k of ['sausageEvery', 'jayelEvery', 'geordieEvery', 'sanchoEvery']) w.cfg[k] = [999, 999];
+    w.cfg.balloons = false; w.balloons.length = 0; w.animals.length = 0; w.craters.length = 0;
+    const put = (kind, x, extra) => w.animals.push({ id: w.nextAnimalId++, kind, x, y: G, dir: 1, vx: 0, vy: 0, t: 99, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 8, life: 99, ...extra });
+    w.craters.push({ id: 9003, x: 95, r: 12, t: 40, hole: true });
     w.balls.push({ id: 9004, owner: 0, x: 95, y: G - 0.7, vx: 0, vy: 10, life: 5 });
+    for (const q of w.planes) Object.assign(q, { state: 'air', y: 60, a: q.spawn.facing < 0 ? Math.PI : 0, vx: 60 * q.spawn.facing, vy: 0, engine: true, strain: 0 });
   });
   await p.waitForFunction(() => { const g = window.biplanes.world.green; return g && g.t > 7.75; }, null, { timeout: 30000, polling: 20 });
   await p.evaluate(() => {
-    const w = window.biplanes.world, q = w.planes[0];
-    Object.assign(q, { state: 'air', x: 175, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, teaT: 3, sipT: 1, spillT: 0.1, thrustK: 1.21 });
+    const w = window.biplanes.world, q = w.planes[0], G = 182;
+    w.animals.length = 0;
+    const put = (kind, x, extra) => w.animals.push({ id: w.nextAnimalId++, kind, x, y: G, dir: 1, vx: 0, vy: 0, t: 99, phase: 0, hop: 0, rot: 0, hp: 1, say: 0, speed: 8, life: 99, ...extra });
+    put('sausage', 150, { state: 'pause', dir: -1 });
+    put('jayel', 228, { state: 'sip', t: 30, dir: -1 });
+    put('sancho', 250, { state: 'shrug', t: 30, dir: -1 });
+    put('geordie', 275, { state: 'dance', t: 30, dir: -1, drink: 'cocktail' });
+    Object.assign(q, { state: 'air', x: 175, y: 70, a: 0.15, vx: 70, vy: -10, engine: true, sanchoT: 4, teaT: 3, sipT: 1, spillT: 0.1, thrustK: 1.21 });
+    Object.assign(w.planes[1], { state: 'air', x: 285, y: 45, a: Math.PI - 0.1, vx: -60, vy: -6, engine: true, strain: 0 });
   });
   await p.waitForTimeout(500);
-  await p.screenshot({ path: out + 'special-edition.png' });
+  await p.screenshot({ path: out + 'fan-club.png' });
   await ctx.close();
 }
 
-// 2026 Special Edition: a storm at night, with the singer
+// Animal Mayhem: a storm at night, with the singer
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
@@ -111,12 +118,18 @@ async function page(opts) {
   await p.getByRole('button', { name: 'Settings', exact: true }).click();
   await p.waitForTimeout(200);
   await p.screenshot({ path: out + 'settings-se.jpg', quality: 85 });
+  await p.getByRole('button', { name: 'Back' }).click();
+  await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: 'Settings', exact: true }).click();
+  await p.waitForTimeout(200);
+  await p.screenshot({ path: out + 'settings-club.jpg', quality: 85 });
   await ctx.close();
 }
 
-// How to Play in 2026 SE, and the end of a game
+// How to Play in Mr. Dog Fan Club, and the end of a game
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: /How to Play/ }).click();
   await p.waitForTimeout(200);
@@ -126,6 +139,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.getByRole('button', { name: 'Next mode' }).click();
+  await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByText('No Players').click();
   await p.waitForTimeout(4000);
   await p.keyboard.press('Escape');
@@ -134,8 +148,8 @@ async function page(opts) {
     const w = window.biplanes.world, T = w.t;
     w.planes[0].score = 6; w.planes[1].score = 10;
     w.scoreLog.push([T * 0.15, 1, 0], [T * 0.3, 1, 2], [T * 0.45, 3, 3], [T * 0.6, 4, 5], [T * 0.75, 5, 8], [T * 0.9, 6, 10]);
-    Object.assign(w.stats[0], { kills: 7, eagleT: 10, eagleDist: 900, eagleMin: 68, fed: 3, struck: 1, sliced: 2, teas: 5 });
-    Object.assign(w.stats[1], { kills: 3, eagleT: 10, eagleDist: 500, eagleMin: 46, milk: 26, cows: [1, 2], head: 1, balloons: 2, holes: 1 });
+    Object.assign(w.stats[0], { kills: 4, struck: 1, sliced: 2, teas: 5, sancho: 3 });
+    Object.assign(w.stats[1], { kills: 1, balloons: 2, holes: 1, jayTea: 2 });
   });
   await p.getByRole('button', { name: 'End Game' }).click();
   await p.waitForTimeout(11000);

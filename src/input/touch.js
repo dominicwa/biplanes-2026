@@ -23,7 +23,7 @@ export function makeTouch(root) {
   const right = btn('tc-right', 'Turn right', (id) => { held.r.add(id); sync(); }, (id) => { held.r.delete(id); sync(); });
   const fire = btn('tc-fire', 'Fire', () => { state.fire = true; }, () => { state.fire = false; });
   const icon = h('canvas', { width: 96, height: 96, 'aria-hidden': 'true' });
-  const alt = btn('tc-alt', 'Toolbox', () => { state.alt = true; }, () => { state.alt = false; });
+  const alt = btn('tc-alt', 'Toy Box', () => { state.alt = true; }, () => { state.alt = false; });
   alt.appendChild(icon);
   const prev = btn('tc-cycle tc-prev', 'Previous tool', () => { state.cycle = -1; }, () => { state.cycle = 0; });
   const next = btn('tc-cycle tc-next', 'Next tool', () => { state.cycle = 1; }, () => { state.cycle = 0; });

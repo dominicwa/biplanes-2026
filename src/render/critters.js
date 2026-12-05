@@ -1,4 +1,4 @@
-// Vector art for the 2026 Special Edition: chickens, chicks, the cow, the eagle, the
+// Vector art for Animal Mayhem (and the toys): chickens, chicks, the cow, the eagle, the
 // singer and the hook. All in world units, facing +x, standing on y = 0 unless noted.
 // `soot` draws a creature burnt black.
 
@@ -331,11 +331,11 @@ export function drawHook(ctx) {
 }
 
 /** A china teacup on its saucer, about 6 units wide, sitting on (0, 0). `steam` from 0 to 1. */
-export function drawTeacup(ctx, { steam = 0, t = 0 } = {}) {
+export function drawTeacup(ctx, { steam = 0, t = 0, saucer = true } = {}) {
   ctx.lineJoin = 'round';
   // saucer
   ctx.fillStyle = '#f4f1ea'; ctx.strokeStyle = '#7d8fb3'; ctx.lineWidth = 0.25;
-  ellipse(ctx, 0, -0.35, 3.1, 0.55); ctx.fill(); ctx.stroke();
+  if (saucer) { ellipse(ctx, 0, -0.35, 3.1, 0.55); ctx.fill(); ctx.stroke(); }
   // cup, with a blue band and a handle
   ctx.fillStyle = '#fbfaf6';
   ctx.beginPath(); ctx.moveTo(-1.9, -3); ctx.lineTo(1.9, -3); ctx.quadraticCurveTo(1.8, -0.6, 0, -0.55); ctx.quadraticCurveTo(-1.8, -0.6, -1.9, -3); ctx.fill(); ctx.stroke();

@@ -9,7 +9,7 @@ Players control little biplanes, flying them around the sky whilst shooting at e
 
 ![Two biplanes dogfighting over the hangar](docs/screenshots/gameplay.png)
 
-![2026 Special Edition: Mr. Dog putts on the eagle's crater while a scalded goat waves a little British flag](docs/screenshots/special-edition.png)
+![Mr. Dog Fan Club: Mr. Dog putts in Little Sausage's hole, Jay El sips his tea, Sancho shrugs, Geordie dances and the red plane is Sancho](docs/screenshots/fan-club.png)
 
 ## Reviews
 
@@ -38,13 +38,14 @@ Put all your strength into clicking this link → https://dominicwa.github.io/bi
 Pick a mode with the arrows under the title:
 
 - **Classic**: the original dogfight.
-- **2026 Special Edition**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toolbox (Terry's Crazy Hook, chicken feed, a cup of Earl Grey and golf in cornflakes), day and night, and weather.
+- **Animal Mayhem**: Classic, plus a farmyard (goats, barn chickens, a cow), a mighty eagle, a toy box (Terry's Crazy Hook and chicken feed), day and night, and weather.
+- **Mr. Dog Fan Club**: Classic, plus some characters (Little Sausage, Jay El, Geordie Clubber and Sancho), a toy box (a cup of Earl Grey and golf in cornflakes, with Data's Left Ear and Star Wars on VHS coming soon), day and night, and weather.
 
 Then play:
 
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
-- No Players: computer vs computer (click or tap on things to see what happens; in 2026 SE the toolbox is yours, and the usual keys or a tap on a toolbox icon change the tool)
+- No Players: computer vs computer (click or tap on things to see what happens; in Animal Mayhem and Mr. Dog Fan Club the toy box is yours, and the usual keys or a tap on a toy box icon change the toy)
 
 When someone wins, there's a show, a scoreboard and some special achievements. In Endless games, pause and pick End Game to finish.
 
@@ -54,16 +55,25 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
 - Crashing into the ground, the hangar or a balloon gives your opponent a point.
 - Balloons can be shot out of the sky.
 - First to the Game Length in Settings wins.
-- 2026 Special Edition:
+- Animal Mayhem:
   - Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.
   - Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot.
   - Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop.
   - Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive.
-  - The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
+  - The Toy Box: B uses the toy you have picked, and two more buttons change it. Its picture is next to your score. Which ones are in the game is up to Settings.
     - Terry's Crazy Hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.
     - Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.
-    - Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad (anything the mad animal kills scores for you). When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.
-    - Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and knocks an animal dizzy. Get one into a crater the eagle made and Mr. Dog flies in to putt it, for 5 points.
+  - Lightning burns whatever it hits.
+- Mr. Dog Fan Club:
+  - Little Sausage wriggles about the field, and he's worth a point to shoot. But he sees you coming and dives out of the way, digs a hole where he lands and hides in it. Sometimes he burrows along under the ground and pops up somewhere else.
+  - Jay El beams down from space now and then, and despairs of you. Hurt him and he beams straight back up.
+  - Geordie Clubber dances and drinks. When he's had a few he gets angry and throws his drink into the sky, and if it hits you, down you go.
+  - Shoot Sancho and you become Sancho: a banner says so behind your plane. Keep it for five seconds, till it falls off, for 3 points. Go down with it and the other player gets a point, and if they shot you down, they become Sancho.
+  - Run into Jay El, Geordie or Sancho and your plane explodes, and you lose a point.
+  - The Toy Box:
+    - Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit and scalds the other pilot (very wobbly controls), but Jay El catches it in his own cup and sips it: a point for you. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.
+    - Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and knocks a character dizzy. Get one into Little Sausage's hole and Mr. Dog flies in to putt it, for 5 points.
+    - Data's Left Ear and Star Wars on VHS: coming soon.
   - Lightning burns whatever it hits.
 
 ### Controls
@@ -73,15 +83,15 @@ When someone wins, there's a show, a scoreboard and some special achievements. I
 | Turn | A / D | ← / → | Left Stick or D-Pad Left/Right | ← / → Buttons (Left Side) |
 | Throttle | W / S | ↑ / ↓ | Right Trigger | Slider (Right Side) |
 | Fire | Space | Enter | Button A or X | Button (Right Side) |
-| Toolbox (2026 SE) | E | Right Ctrl | Button B | Toolbox Button (Right Side) |
-| Change Tool (2026 SE) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Toolbox Button) |
+| Toy Box (Not in Classic) | E | Right Ctrl | Button B | Toy Box Button (Right Side) |
+| Change Toy (Not in Classic) | Q / R | [ / ] | LB / RB | ‹ / › Buttons (Either Side of the Toy Box Button) |
 | Pause | Esc | Esc | Start | Button (Top Right) |
 
 Menus work with the arrow keys or WASD, Enter and Esc, or any gamepad (d-pad, A, B). Left and right move between buttons too, and change a setting. The arrows either side of the mode change it.
 
 ### Settings & Advanced Settings
 
-A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In 2026 Special Edition the special edition settings get a column of their own: pictures of the animals and the toolbox to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules.
+A settings menu can be accessed from the main menu. Most settings there are fairly obvious / intuitive. In Animal Mayhem and Mr. Dog Fan Club the mode's own settings get a column of their own: pictures of the animals (or the characters) and the toy box to switch on and off, and switches for day and night and the weather. The How to Play screen has the controls and the rules. Both screens show which mode you're in at the top.
 
 There's also an "Advanced settings" window which can be opened with the `Advanced...` button in the main Settings menu (or by pressing the <kbd>\`</kbd> key, or, by adding `?dev` to the URL). On a computer you can drag it around by its title.
 
@@ -102,21 +112,23 @@ npm test           # flight model, rules and computer pilot tests (node:test)
 npm run build      # dist/index.html, one self-contained file
 npm run smoke      # build, play it headless in Chromium, screenshots in shots/ (needs playwright)
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
+npm run gallery    # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
 ```
 
 ### Files
 
 ```
-src/config.js       every gameplay number; the Classic and 2026 Special Edition presets
-src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, eagle.js, hook.js, feed.js, tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
+src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
+src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), eagle.js, hook.js, feed.js, tea.js, golf.js, poop.js, poke.js, weather.js, rng.js
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
-src/render/         canvas renderer, the vector art (shapes.js, critters.js, golfers.js), the sky (sky.js) and the end of the game (finale.js)
+src/render/         canvas renderer, the vector art (shapes.js, critters.js, golfers.js, folk.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
-src/ui/             menus, the animal on the title menu and the tuning panel
+src/ui/             menus, the visitor on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
 docs/screenshots/   screenshots used in this README
+docs/gallery/       ten staged shots of each release, to pick README pictures from
 docs/barbara.svg    Barbara, drawn by scripts/barbara.js
 icons/              favicon and home-screen icons, drawn from the game's own plane
 PLAN.md             what's being worked on now, next and later

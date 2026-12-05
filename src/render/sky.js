@@ -1,4 +1,4 @@
-// The sky for the 2026 Special Edition: the day turning to night and back (sun, moon,
+// The sky for Animal Mayhem and Mr. Dog Fan Club: the day turning to night and back (sun, moon,
 // twinkling stars), and the weather on top (rain, snow that settles, storm clouds that
 // hide the planes, and lightning). Looks only: the simulation decides when it rains and
 // where lightning strikes; this decides how it looks. Math.random is fine in here.

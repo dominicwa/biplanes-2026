@@ -1,4 +1,4 @@
-// Cup of Earl Grey (2026 Special Edition toolbox, button B). A press and the pilot sits back
+// Cup of Earl Grey (Mr. Dog Fan Club toy box, button B). A press and the pilot sits back
 // with a cup of tea for a few seconds: the plane goes a little faster, but the pilot isn't
 // really watching, so the controls wobble. Hot tea slops out of the cockpit as they go. On
 // the other plane it scalds the pilot (very wobbly controls for a while); on an animal it
@@ -10,6 +10,7 @@
 import { WORLD } from '../config.js';
 import { PLANE_RADIUS, crash } from './plane.js';
 import { KINDS, size, centre, splat, animalAt } from './animals.js';
+import { catchTea } from './folk.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -82,7 +83,10 @@ export function stepTea(w, dt, pressedAlt, { score }) {
       q.scaldT = cfg.scaldTime;
       continue;
     }
-    const a = animalAt(w, d.x, d.y, 0.6, (b) => !b.red && LIVING(b) && b.state !== 'hooked' && b.state !== 'flung');
+    // Jay El catches it in his own cup, and sips it: a point for whoever spilt it
+    const caught = catchTea(w, d);
+    if (caught) { d.gone = true; if (caught.first && d.owner >= 0) score(w, d.owner, w.cfg.jayelTeaPoints); continue; }
+    const a = animalAt(w, d.x, d.y, 0.6, (b) => !b.red && !KINDS[b.kind].folk && LIVING(b) && b.state !== 'hooked' && b.state !== 'flung');
     if (a) { d.gone = true; scaldAnimal(w, a, d.owner); continue; }
     if (d.y >= G - 0.5) { d.gone = true; w.events.push({ type: 'teaSplash', x: d.x, y: G - 1 }); }
   }

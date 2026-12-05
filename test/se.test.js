@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classicConfig, seConfig, MODES, WORLD } from '../src/config.js';
+import { classicConfig, mayhemConfig, clubConfig, MODES, WORLD } from '../src/config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from '../src/sim/world.js';
 import { makePilot, think } from '../src/ai/pilot.js';
 import { makeRng } from '../src/sim/rng.js';
@@ -8,10 +8,10 @@ import { RUNWAYS } from '../src/sim/animals.js';
 import { timeOfDay } from '../src/sim/weather.js';
 
 const idle = { turn: 0, throttle: 0, fire: false };
-/** 2026 SE with nothing switched on, so a test brings on only what it needs. */
+/** Animal Mayhem with nothing switched on (but every toy), so a test brings on only what it needs. */
 const se = (on = {}) => {
-  const c = seConfig();
-  Object.assign(c, { balloons: false, goats: false, chickens: false, cows: false, eagle: false, weather: false }, on);
+  const c = mayhemConfig();
+  Object.assign(c, { balloons: false, goats: false, chickens: false, cows: false, eagle: false, weather: false, tools: ['hook', 'feed', 'tea', 'golf'] }, on);
   return c;
 };
 const run = (w, secs, inputs = [idle, idle], until = () => false) => {
@@ -26,10 +26,15 @@ const put = (w, x, kind = 'goat', extra = {}) => {
 };
 const goatAt = (w, x) => put(w, x);
 
-test('modes: Classic has no goats, 2026 Special Edition does', () => {
-  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'se']);
+test('modes: Classic has no goats, Animal Mayhem does, Mr. Dog Fan Club has its characters', () => {
+  assert.deepEqual(MODES.map((m) => m.id), ['classic', 'se', 'club']);
+  assert.deepEqual(MODES.map((m) => m.name), ['Classic', 'Animal Mayhem', 'Mr. Dog Fan Club']);
   assert.equal(classicConfig().goats, false);
-  assert.equal(seConfig().goats, true);
+  assert.equal(mayhemConfig().goats, true);
+  assert.deepEqual(mayhemConfig().tools, ['hook', 'feed']);
+  assert.deepEqual(clubConfig().tools, ['tea', 'golf']);
+  for (const k of ['goats', 'chickens', 'cows', 'eagle']) assert.equal(clubConfig()[k], false, k);
+  for (const k of ['sausage', 'jayel', 'geordie', 'sancho']) { assert.equal(clubConfig()[k], true, k); assert.equal(classicConfig()[k], false, k); assert.equal(mayhemConfig()[k], false, k); }
   const w = createWorld(classicConfig(), { seed: 3 });
   run(w, 120);
   assert.equal(w.animals.length + w.eagles.length, 0);
@@ -345,9 +350,9 @@ test('the day turns: dawn, noon, dusk and midnight come round', () => {
   w.cfg.dayNight = false; assert.equal(timeOfDay(w), 0);
 });
 
-test('2026 SE is deterministic too', () => {
+test('Animal Mayhem is deterministic too', () => {
   const play = () => {
-    const w = createWorld(seConfig(), { seed: 77 });
+    const w = createWorld(mayhemConfig(), { seed: 77 });
     const pilots = [makePilot(0, makeRng(1)), makePilot(1, makeRng(2))];
     for (let i = 0; i < 90 / TICK; i++) stepWorld(w, [think(pilots[0], w), think(pilots[1], w)], TICK);
     return JSON.stringify([w.planes.map((p) => [p.x, p.y, p.score]), w.animals.map((a) => [a.kind, a.x]), w.weather]);
@@ -451,8 +456,8 @@ test('No Players: a hook on the mouse picks up an animal and throws it when let 
   assert.equal(goat.state, 'flung');
 });
 
-test('the 2026 SE title screen starts in the middle of things', () => {
-  const w = createWorld(seConfig(), { seed: 4 });
+test('the Animal Mayhem title screen starts in the middle of things', () => {
+  const w = createWorld(mayhemConfig(), { seed: 4 });
   liven(w);
   assert.ok(w.animals.length >= 5);
   assert.ok(['rain', 'snow'].includes(w.weather.kind));

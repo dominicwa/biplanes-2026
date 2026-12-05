@@ -6,9 +6,11 @@
 //   a goat: it jumps and dances about
 //   a chicken: it turns into a chicken nugget (which the other animals eat)
 //   the eagle: it drops an egg, which splats on the ground (and gets eaten)
+//   Little Sausage: he dives out of the way; Jay El: he despairs of you; Geordie: he throws
+//   his drink; Sancho: he shrugs
 //   the sun or moon: the day hurries on to the other end (the renderer knows where they are)
 //   anywhere else: the pointer's own tool (w.mouseTool, changed with the usual keys, a
-//   gamepad or a tap on a toolbox icon): Terry's Crazy Hook on a rope, hanging from the
+//   gamepad or a tap on a toy box icon): Terry's Crazy Hook on a rope, hanging from the
 //   pointer while it's held; a sack of chicken feed dropped from there; a cup of Earl Grey
 //   that drops (spilling as it goes); or cornflakes (and golf balls) sprayed the way the
 //   pointer moves while it's held
@@ -17,6 +19,7 @@ import { WORLD } from '../config.js';
 import { animalAt, KINDS, size } from './animals.js';
 import { eagleAlive } from './eagle.js';
 import { startMouseHook } from './hook.js';
+import { pokeFolk } from './folk.js';
 
 const G = WORLD.groundY;
 const near = (ax, ay, bx, by, r) => {
@@ -85,7 +88,10 @@ function click(w, x, y, k = 1) {
     w.events.push({ type: 'balloonRocket', x: balloon.x, y: balloon.y });
     return;
   }
-  const a = animalAt(w, x, y, 3 * k, (b) => CALM.has(b.state));
+  // the characters: Little Sausage dives, Jay El despairs, Geordie throws, Sancho shrugs
+  const f = animalAt(w, x, y, 3 * k, (b) => KINDS[b.kind].folk);
+  if (f && pokeFolk(w, f)) return;
+  const a = animalAt(w, x, y, 3 * k, (b) => CALM.has(b.state) && !KINDS[b.kind].folk);
   if (a) {
     if (a.kind === 'goat') {
       Object.assign(a, { state: 'dance', t: 2.6, hop: 0, step: 0 });

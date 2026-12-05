@@ -10,6 +10,7 @@ import { stepHooks, stepMouseHook } from './hook.js';
 import { stepFeed } from './feed.js';
 import { stepTea, wobbly } from './tea.js';
 import { stepGolf } from './golf.js';
+import { stepDrinks, stepSanchoPlanes } from './folk.js';
 import { applyPokes } from './poke.js';
 import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
@@ -38,10 +39,10 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
   return {
     cfg, rng, t: 0, tick: 0, planes, bullets: [], balloons: [], clouds,
     nextBalloon: rng.range(cfg.balloonEvery[0], cfg.balloonEvery[1]),
-    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null,
+    animals: [], eagles: [], hooks: [], poops: [], altHeld: [], cycleHeld: [], bags: [], patches: [], eggs: [], teaDrops: [], cups: [], balls: [], craters: [], green: null, drinks: [], tunnels: [],
     // for the end of the game: the score as it went, and the awards
     scoreLog: [[0, ...planes.map(() => 0)]],
-    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0 })),
+    stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, spray: null,
     // the pointer's tool in No Players mode
     mouseTool: cfg.tools.includes('hook') ? 'hook' : cfg.tools[0] || 'hook', over: false, spawnT: {}, nextAnimalId: 0,
@@ -77,10 +78,14 @@ function score(w, id, pts = 1) {
 
 function logScore(w) { w.scoreLog.push([w.t, ...w.planes.map((p) => p.score)]); }
 
-/** Start in the middle of things (the 2026 SE title screen): animals about, and some weather. */
+/** Start in the middle of things (the title screen): animals or characters about, and some weather. */
 export function liven(w) {
   const { cfg, rng } = w;
   const on = (lo, hi) => rng.range(lo, hi);
+  if (cfg.sausage) placeAnimal(w, 'sausage', on(30, 110));
+  if (cfg.jayel) placeAnimal(w, 'jayel', on(HUT.x + 30, HUT.x + 60), { dir: -1 });
+  if (cfg.geordie) placeAnimal(w, 'geordie', on(HUT.x - 60, HUT.x - 34), { dir: 1 });
+  if (cfg.sancho) placeAnimal(w, 'sancho', on(220, 290));
   if (cfg.goats) for (const [a, b] of RUNWAYS) placeAnimal(w, 'goat', on(a + 15, b - 15), { t: on(5, 12) });
   if (cfg.cows) placeAnimal(w, 'cow', on(RUNWAYS[1][0] + 30, RUNWAYS[1][1] - 20), { t: on(4, 8) });
   if (cfg.chickens) {
@@ -139,6 +144,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   w.events = [];
   w.t += dt; w.tick++;
   if (w.over) return;
+  const scoresBefore = w.planes.map((p) => p.score);
   applyPokes(w, dt);
 
   // planes
@@ -262,7 +268,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   }
   w.balloons = w.balloons.filter((bl) => bl.hp > 0 && bl.y > -40);
 
-  // animals, the eagle, the toolbox and the weather
+  // animals and characters, the eagle, the toy box and the weather
   const burnIt = (p, cause) => burnPlane(w, p, cause);
   const crashIt = (p) => { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; };
   const before = w.events.length;
@@ -278,7 +284,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     w.altHeld[p.id] = alt;
     return pressed;
   });
-  // the other two: cycle through the toolbox
+  // the other two: cycle through the toy box
   for (const p of w.planes) {
     const c = (inputs[p.id] && inputs[p.id].cycle) || 0;
     const list = cfg.tools;
@@ -293,6 +299,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   stepFeed(w, dt, pressedAlt);
   stepTea(w, dt, pressedAlt, { score });
   stepGolf(w, dt, pressedAlt, { score, damage: (p, by, dmg) => damagePlane(w, p, by, dmg) });
+  stepDrinks(w, dt, (p, by, dmg) => damagePlane(w, p, by, dmg));
   stepMouseHook(w, dt);
   stepWeather(w, dt, { burnPlane: burnIt });
   for (const p of w.planes) {
@@ -319,6 +326,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
   }
 
+  stepSanchoPlanes(w, dt, scoresBefore, score);
   tally(w, dt);
 
   for (const c of w.clouds) {
@@ -345,6 +353,8 @@ function tally(w, dt) {
     if (e.type === 'slice' && st[e.by]) st[e.by].sliced++;
     if (e.type === 'holed' && st[e.by]) st[e.by].holes++;
     if (e.type === 'teaStart' && st[e.id]) st[e.id].teas++;
+    if (e.type === 'sanchoOn' && st[e.id]) st[e.id].sancho++;
+    if (e.type === 'jayTea' && st[e.by]) st[e.by].jayTea++;
     if (e.kind !== 'cow') continue;
     if (e.type === 'wound' && e.by >= 0) milk(e.by, e.id, 3);
     else if (e.type === 'hooked' && e.by >= 0) milk(e.by, e.id, 8);

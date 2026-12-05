@@ -4,11 +4,12 @@
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { listPads } from '../input/gamepad.js';
-import { MODES, modeById, ANIMALS, TOOLS } from '../config.js';
+import { MODES, modeById, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
 import { drawGoat } from '../render/shapes.js';
 import { drawChicken, drawChick, drawCow, drawEagle, drawHook, drawFeedBag, drawTeacup } from '../render/critters.js';
 import { drawCornflakeBox, drawFlake, drawGolfBall } from '../render/golfers.js';
+import { drawSausage, drawJayEl, drawGeordie, drawSancho, drawEar, drawVhs } from '../render/folk.js';
 
 /** Little pictures for the animal tiles, drawn with the game's own art. */
 const PORTRAITS = {
@@ -42,30 +43,49 @@ const PORTRAITS = {
     }
     ctx.save(); ctx.translate(58, 18); ctx.scale(3.4, 3.4); drawGolfBall(ctx); ctx.restore();
   },
+  sausage: (ctx) => { ctx.translate(36, 40); ctx.scale(4.4, 4.4); drawSausage(ctx, { arch: 0.6, wide: 1 }); },
+  jayel: (ctx) => { ctx.translate(36, 49); ctx.scale(3.1, 3.1); drawJayEl(ctx, { mode: 'facepalm' }); },
+  geordie: (ctx) => { ctx.translate(36, 50); ctx.scale(3.2, 3.2); drawGeordie(ctx, { mode: 'dance', t: 0.12, drink: 'cocktail' }); },
+  sancho: (ctx) => { ctx.translate(34, 50); ctx.scale(2.7, 2.7); drawSancho(ctx, { mode: 'strut', walk: 1.2 }); },
+  ear: (ctx) => { ctx.translate(36, 26); ctx.scale(5, 5); drawEar(ctx); },
+  vhs: (ctx) => { ctx.translate(36, 26); ctx.scale(6.5, 6.5); drawVhs(ctx); },
 };
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
-/** The rules, for the How to Play screen (README.md has the same). */
-function rules(se) {
+const TOY_BOX = 'The Toy Box: B uses the toy you have picked, and two more buttons change it. Its picture is next to your score.';
+
+/** The rules, for the How to Play screen (README.md has the same), for mode `id`. */
+function rules(id) {
   const out = [
     ['Shoot the other plane down for a point.'],
     ['Crashing into the ground, the hangar or a balloon gives your opponent a point.'],
     ['Balloons can be shot out of the sky.'],
     ['First to the Game Length in Settings wins.'],
   ];
-  if (!se) return out;
+  if (id === 'club') return out.concat([
+    ["Little Sausage wriggles about the field, and he's worth a point to shoot. But he sees you coming and dives out of the way, digs a hole where he lands and hides in it. Sometimes he burrows along under the ground and pops up somewhere else."],
+    ['Jay El beams down from space now and then, and despairs of you. Hurt him and he beams straight back up.'],
+    ["Geordie Clubber dances and drinks. When he's had a few he gets angry and throws his drink into the sky, and if it hits you, down you go."],
+    ['Shoot Sancho and you become Sancho: a banner says so behind your plane. Keep it for five seconds, till it falls off, for 3 points. Go down with it and the other player gets a point, and if they shot you down, they become Sancho.'],
+    ['Run into Jay El, Geordie or Sancho and your plane explodes, and you lose a point.'],
+    [TOY_BOX, [
+      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit and scalds the other pilot (very wobbly controls), but Jay El catches it in his own cup and sips it: a point for you. When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
+      "Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and knocks a character dizzy. Get one into Little Sausage's hole and Mr. Dog flies in to putt it, for 5 points.",
+      "Data's Left Ear and Star Wars on VHS: coming soon.",
+    ]],
+    ['Lightning burns whatever it hits.'],
+  ]);
+  if (id !== 'se') return out;
   return out.concat([
     ['Goats and the cow wander onto the runways. Shoot one for a point. Hit one with your plane and you both explode, and you lose a point.'],
     ["Chickens come out of the hangar. They're no threat, and worth nothing, until they've eaten a lot."],
     ["Skim past an animal without hitting it and you'll scare the poop out of it. The closer the miss, the bigger the poop."],
     ["Don't get close to the eagle. If it stops and sits up, get away: it's about to burst into light, then nose dive into the ground and wipe out everything near where it lands. It takes three hits to bring down: 3 points, or 5 if you get it in its dive."],
-    ['The Toolbox: B uses the tool you have picked, and two more buttons change it. Its picture is next to your score.', [
+    [TOY_BOX, [
       "Terry's Crazy Hook: press B to throw it out on its rope, and again to reel it in. Snag the other plane to throw it about, or scoop up an animal and fling it. A flung goat or cow that splats scores, and so does anything you fling into the other plane. Don't hook the eagle.",
       'Chicken feed: each press drops a sack. The chickens fight over it, grow (up to ten times their size), and the biggest eats the others. A huge chicken is as deadly to run into as a goat, and worth a point to shoot. Drop a sack on the other plane and any chicken it flies low over will grab on and drag it down.',
-      'Cup of Earl Grey: press B and your pilot sits back with a cup of tea for five seconds. The plane goes a little faster, but the controls wobble. Hot tea slops out of the cockpit: it scalds the other pilot (very wobbly controls) and drives any animal it lands on mad (anything the mad animal kills scores for you). When the tea is gone the cup and saucer go over the side, and if they hit the other plane they slice it in two, for a point.',
-      "Golf in Cornflakes: press B to spray cornflakes out of the front of your plane. Now and then a golf ball flies out with them: it does a little damage to a plane, and knocks an animal dizzy. Get one into a crater the eagle made and Mr. Dog flies in to putt it, for 5 points.",
     ]],
     ['Lightning burns whatever it hits.'],
   ]);
@@ -106,7 +126,9 @@ export function makeMenu(root, api) {
     const i = MODES.indexOf(modeById(settings.mode));
     api.onMode(MODES[(i + d + MODES.length) % MODES.length].id);
     const name = box.querySelector('.bp-mode-name');
-    if (name) { name.textContent = modeById(settings.mode).name; box.dataset.mode = settings.mode; }
+    if (name) { name.textContent = modeById(settings.mode).name; box.dataset.mode = modeById(settings.mode).id; }
+    // a visitor from the new mode on top of the box
+    if (current === 'main') mascot.mode(modeById(settings.mode).id);
   };
   const carousel = () => {
     const arrow = (d, label, text) => h('button', { class: 'bp-mode-arrow', 'aria-label': label, onclick: () => { api.onBlip(); cycleMode(d); } }, text);
@@ -116,37 +138,40 @@ export function makeMenu(root, api) {
       arrow(1, 'Next mode', '›'));
   };
 
-  // 2026 SE: picture tiles. Animals switch on and off; the tool is one of a few
-  // (press the chosen one again for none).
+  // Animal Mayhem and Mr. Dog Fan Club: picture tiles that switch the animals (or
+  // characters) and the toys on and off. Toys on their way are shown greyed out.
   const tile = (k, label, pressed, onclick) => {
     const cv = h('canvas', { width: 144, height: 104, 'aria-hidden': 'true' });
     const g = cv.getContext('2d');
     if (g) { g.scale(2, 2); PORTRAITS[k](g); }
+    if (!onclick) return h('button', { class: 'bp-tile bp-soon', 'aria-disabled': 'true', tabindex: '-1', onclick: () => {} }, cv, h('span', {}, label, h('small', {}, 'Coming Soon')));
     const el = h('button', { class: 'bp-tile', 'aria-pressed': String(pressed()), onclick: () => { api.onBlip(); onclick(); refresh(); api.onSettings(); } }, cv, h('span', {}, label));
     const refresh = () => el.parentNode.querySelectorAll('.bp-tile').forEach((t) => t.refresh?.());
     el.refresh = () => el.setAttribute('aria-pressed', String(pressed()));
     return el;
   };
-  const animalGrid = () => {
-    const on = (k) => !(settings.animals && settings.animals[k] === false);
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Animals' }, ANIMALS.map(([k, label]) =>
-      tile(k, label, () => on(k), () => { settings.animals = { ...(settings.animals || {}), [k]: !on(k) }; })));
+  const castGrid = (md) => {
+    const key = md.castKey, on = (k) => !(settings[key] && settings[key][k] === false);
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': md.castName }, md.cast.map(([k, label]) =>
+      tile(k, label, () => on(k), () => { settings[key] = { ...(settings[key] || {}), [k]: !on(k) }; })));
   };
-  const toolGrid = () => {
+  const toyGrid = (md) => {
     const on = (k) => !(settings.tools && settings.tools[k] === false);
-    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Toolbox' }, TOOLS.map(([k, label]) =>
-      tile(k, label, () => on(k), () => { settings.tools = { ...(settings.tools || {}), [k]: !on(k) }; })));
+    const mine = md.config().tools;
+    return h('div', { class: 'bp-tiles', role: 'group', 'aria-label': 'Toy Box' },
+      TOOLS.filter(([k]) => mine.includes(k)).map(([k, label]) => tile(k, label, () => on(k), () => { settings.tools = { ...(settings.tools || {}), [k]: !on(k) }; })),
+      (md.soon || []).map(([k, label]) => tile(k, label)));
   };
-  const seColumn = () => h('div', { class: 'bp-col bp-col-se' },
-    h('p', { class: 'bp-group bp-se-title' }, '2026 Special Edition'),
-    h('p', { class: 'bp-sub' }, 'Animals'),
-    animalGrid(),
-    h('p', { class: 'bp-sub' }, 'Toolbox'),
-    toolGrid(),
+  const modeColumn = (md) => h('div', { class: 'bp-col bp-col-se' },
+    h('p', { class: 'bp-group bp-se-title' }, md.name),
+    h('p', { class: 'bp-sub' }, md.castName),
+    castGrid(md),
+    h('p', { class: 'bp-sub' }, 'Toy Box'),
+    toyGrid(md),
     toggle('Day and Night', 'dayNight', true),
     toggle('Weather', 'weather', true));
 
-  const se = () => modeById(settings.mode).id === 'se';
+  const md = () => modeById(settings.mode);
 
   const screens = {
     main: () => [
@@ -181,7 +206,7 @@ export function makeMenu(root, api) {
         slider('Music', 'volMusic'));
       return [
         h('h2', {}, 'Settings'),
-        se() ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), seColumn()) : general,
+        md().cast ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), modeColumn(md())) : general,
         h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
       ];
     },
@@ -191,11 +216,11 @@ export function makeMenu(root, api) {
       if (listPads().length) cols.push(['Gamepad', 'Left Stick or D-Pad', 'Right Trigger', 'A', 'Start']);
       if (isTouch()) cols.push(['Touch', '← / → Buttons', 'Slider', 'Fire Button', '❚❚ Button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
-      if (se()) {
-        // the toolbox (2026 SE)
-        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Toolbox Button' };
+      if (md().cast) {
+        // the toy box (Animal Mayhem and Mr. Dog Fan Club)
+        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Toy Box Button' };
         const pick = { 'Keys (P1)': 'Q / R', 'Keys (P2)': '[ / ]', Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
-        rows.splice(4, 0, 'Toolbox', 'Change Tool');
+        rows.splice(4, 0, 'Toy Box', 'Change Toy');
         cols.forEach((c) => c.splice(4, 0, use[c[0]], pick[c[0]]));
       }
       return [
@@ -204,7 +229,7 @@ export function makeMenu(root, api) {
         h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys' },
           rows.map((label, r) => h('tr', {}, (r ? h('td', {}, label) : h('th', {}, '')), cols.map((c) => h(r ? 'td' : 'th', {}, c[r])))))),
         h('h3', { class: 'bp-h3' }, 'Rules'),
-        h('ul', { class: 'bp-rules' }, rules(se()).map(([t, sub]) => h('li', {}, t, sub ? h('ul', {}, sub.map((x) => h('li', {}, x))) : null))),
+        h('ul', { class: 'bp-rules' }, rules(md().id).map(([t, sub]) => h('li', {}, t, sub ? h('ul', {}, sub.map((x) => h('li', {}, x))) : null))),
         button('Back', back, 'primary'),
       ];
     },
@@ -221,8 +246,8 @@ export function makeMenu(root, api) {
     box.dataset.mode = modeById(settings.mode).id;
     overlay.dataset.screen = name;
     overlay.classList.remove('hidden');
-    // a random animal wanders about on top of the title menu
-    if (name === 'main') mascot.start(); else mascot.stop();
+    // a visitor from the mode wanders about on top of the title menu
+    if (name === 'main') mascot.start(modeById(settings.mode).id); else mascot.stop();
     const list = items();
     const first = Math.max(0, list.findIndex((el) => el.classList.contains('primary')));
     if (matchMedia('(pointer: coarse)').matches) { sel = first; } else pick(first);
@@ -239,7 +264,7 @@ export function makeMenu(root, api) {
   // Keyboard and gamepad navigation. We track the selected item ourselves (and draw it
   // with .sel) because browsers hide the focus ring after a mouse click.
   let sel = 0;
-  const items = () => (box.inert ? [] : [...box.querySelectorAll('button, select, input')]);
+  const items = () => (box.inert ? [] : [...box.querySelectorAll('button:not([aria-disabled]), select, input')]);
   function pick(j) {
     const list = items();
     if (!list.length) return;

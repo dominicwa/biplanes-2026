@@ -8,6 +8,7 @@
 import { WORLD } from '../config.js';
 import { drawPlane, drawGoat, drawBalloon, PLAYER_COLORS } from './shapes.js';
 import { dogHead } from './golfers.js';
+import { drawSausage, drawJayEl, drawSancho } from './folk.js';
 import { drawChicken, drawCow, drawEagle, drawSinger, drawSingerHead, drawFeedBag, drawTeacup } from './critters.js';
 
 const RAINBOW = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#52a675', '#f15bb5', '#00bbf9', '#fee440'];
@@ -369,6 +370,9 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     else if (kind === 'balloon') { ctx.translate(0, -1); ctx.scale(0.75, 0.75); drawBalloon(ctx, 0.5); }
     else if (kind === 'tea') { ctx.translate(0, 3); ctx.scale(1.55, 1.55); drawTeacup(ctx, { steam: 1, t: 1.3 }); }
     else if (kind === 'dog') { ctx.translate(-1, 0.3); ctx.scale(2.1, 2.1); dogHead(ctx, 0, 1); }
+    else if (kind === 'sausage') { ctx.translate(0, 2.5); ctx.scale(1.6, 1.6); drawSausage(ctx, { arch: 0.5, wide: 1 }); ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.arc(-3.5, -4, 0.9, 0, Math.PI * 2); ctx.fill(); }
+    else if (kind === 'jayel') { ctx.translate(0, 7); ctx.scale(0.95, 0.95); drawJayEl(ctx, { mode: 'sip', t: 1, k: 0.5 }); }
+    else if (kind === 'sancho') { ctx.translate(0, 7.5); ctx.scale(0.85, 0.85); drawSancho(ctx, { mode: 'offer', k: 0.5 }); }
     else if (kind === 'cup') {
       ctx.translate(0, 3.2); ctx.rotate(-0.25); ctx.scale(1.5, 1.5); drawTeacup(ctx, { steam: 1, t: 0.5 });
       // the cut it made
@@ -406,14 +410,18 @@ export function awards(w, rand = Math.random) {
   };
   const metres = (d) => `${Math.round(d * 0.5)}m`; // a plane's about 12 units nose to tail
   const all = [];
+  // Mr. Dog Fan Club has its own usual awards (the farmyard ones are for Animal Mayhem)
+  const club = !!(w.cfg && (w.cfg.sausage || w.cfg.jayel || w.cfg.geordie || w.cfg.sancho));
 
   const k = best((s) => s.kills);
-  all.push(most(k, { badge: 'killer', ribbon: '#b5121b', title: 'Brutal Animal Killer', note: plural(k.v, 'Murder', 'Murders') }));
+  all.push(club
+    ? most(k, { badge: 'sausage', ribbon: '#b5121b', title: 'Brutal Sausage Killer', note: plural(k.v, 'Little Sausage Shot', 'Little Sausages Shot'), extra: true })
+    : most(k, { badge: 'killer', ribbon: '#b5121b', title: 'Brutal Animal Killer', note: plural(k.v, 'Murder', 'Murders') }));
 
   // the eagle: whoever never went as close to one as the other did
   const e = best((s) => (Number.isFinite(s.eagleMin) ? s.eagleMin : null));
   const others = st.map((s, i) => i).filter((i) => i !== e.i && Number.isFinite(st[i].eagleMin));
-  all.push({
+  if (!club) all.push({
     won: e.i >= 0 && !e.tie, badge: 'eagle', ribbon: '#7a4f24', title: 'Admiration of Mighty Eagle',
     who: e.i >= 0 && !e.tie ? name(e.i) : 'NOBODY', col: colOf(e.i >= 0 && !e.tie ? e.i : -1),
     note: e.i >= 0 ? `Closest ${metres(e.v)}` : 'No Eagles Came',
@@ -422,7 +430,7 @@ export function awards(w, rand = Math.random) {
 
   const m = best((s) => s.milk);
   const ms = st[m.i] || { cows: [], milk: 0 };
-  all.push(most(m, { badge: 'cow', ribbon: '#3d7cc9', title: 'Udder Madness', note: `${plural(ms.cows.length, 'Cow', 'Cows')} Milked, ${plural(ms.milk, 'Litre', 'Litres')} of Milk` }));
+  if (!club) all.push(most(m, { badge: 'cow', ribbon: '#3d7cc9', title: 'Udder Madness', note: `${plural(ms.cows.length, 'Cow', 'Cows')} Milked, ${plural(ms.milk, 'Litre', 'Litres')} of Milk` }));
 
   const hd = best((s) => s.head);
   all.push(most(hd, { badge: 'head', ribbon: '#7b3fa0', title: 'Did You Really Just Do That?', note: "Hooked Barbara's Head!", extra: true }));
@@ -444,7 +452,14 @@ export function awards(w, rand = Math.random) {
   all.push(most(tc, { badge: 'tea', ribbon: '#8a5a2b', title: "I've Seen Everything", note: plural(tc.v, 'Cup of Tea', 'Cups of Tea'), extra: true }));
 
   const hl = best((s) => s.holes);
-  all.push(most(hl, { badge: 'dog', ribbon: '#2e7d32', title: "Mr Dog's Breakfast", note: hl.v > 1 ? `${hl.v} Golf Balls in the Eagle's Crater` : "Got a Golf Ball in the Eagle's Crater", extra: true }));
+  const where = club ? "Little Sausage's Hole" : "the Eagle's Crater";
+  all.push(most(hl, { badge: 'dog', ribbon: '#2e7d32', title: "Mr Dog's Breakfast", note: hl.v > 1 ? `${hl.v} Golf Balls in ${where}` : `Got a Golf Ball in ${where}`, extra: true }));
+
+  const sa = best((s) => s.sancho || 0);
+  all.push(most(sa, { badge: 'sancho', ribbon: '#5e2585', title: 'I Am Sancho', note: sa.v > 1 ? `Was Sancho ${sa.v} Times` : 'Was Sancho', extra: !club }));
+
+  const jt = best((s) => s.jayTea || 0);
+  all.push(most(jt, { badge: 'jayel', ribbon: '#b3191f', title: 'Make It So', note: `${plural(jt.v, 'Cup of Tea', 'Cups of Tea')} for Jay El`, extra: !club }));
 
   // won awards first, in a random order; then, if there are few, some of the usual three
   const shuffle = (xs) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };

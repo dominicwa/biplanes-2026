@@ -54,7 +54,7 @@ export function classicConfig() {
     poopLife: 12,           // seconds a poop stays...
     poopLifePerSize: 5,     // ...plus this many per unit of size
     clouds: 5,
-    goats: false,           // goats wander onto the runways (2026 Special Edition)
+    goats: false,           // goats wander onto the runways (Animal Mayhem)
     goatEvery: [5, 12],     // seconds between goats (min, max)
     goatSpeed: 16,          // running speed, units/s
     goatGraze: [3, 8],      // seconds a goat stays on the runway (min, max)
@@ -80,7 +80,7 @@ export function classicConfig() {
     eaglePoints: 3,         // for the final hit
     eagleDivePoints: 5,     // for the final hit while it's diving
     splatSpeed: 45,         // a flung animal landing faster than this splats
-    // The Toolbox: B uses the tool you've picked, and two more buttons cycle through them
+    // The Toy Box: B uses the toy you've picked, and two more buttons cycle through them
     tools: [],              // which ones are in the game: 'hook', 'feed', 'tea', 'golf'
     hookMaxLen: 48,         // rope length at most, units
     hookPayRate: 40,        // rope paid out per second after a press, up to hookMaxLen
@@ -120,6 +120,27 @@ export function classicConfig() {
     craterLife: 45,         // seconds an eagle's crater stays
     domeR: 38,              // the dome over the putting green
     golfPoints: 5,          // for the ball Mr. Dog putts
+    // Mr. Dog Fan Club characters
+    sausage: false,         // Little Sausage wriggles about, dives out of the way, digs holes
+    sausageEvery: [6, 14],
+    sausageSpeed: 7,
+    sausageSense: 34,       // a plane this close makes him dive out of the way
+    sausageHide: [2.5, 6],  // seconds he hides in his hole
+    holeLife: 30,           // seconds one of his holes stays open
+    jayel: false,           // Jay El beams down, looks about, and despairs of you
+    jayelEvery: [18, 34],
+    jayelStay: [16, 26],    // seconds before he beams back up
+    jayelTeaPoints: 1,      // for the tea he catches in his own cup
+    geordie: false,         // Geordie Clubber dances, drinks, and throws his drinks at you
+    geordieEvery: [20, 38],
+    geordieStay: [25, 40],
+    drinkSpeed: 115,        // how hard he throws
+    drinkDamage: 1,         // a full drink in the propeller
+    sancho: false,          // Sancho struts about to his guitar
+    sanchoEvery: [22, 40],
+    sanchoStay: [20, 32],
+    sanchoTime: 5,          // seconds you are Sancho, banner and all
+    sanchoPoints: 3,        // for keeping the banner till it falls off
     // Sky
     dayNight: false,        // the sun sets, the stars come out, the moon rises
     dayLength: 420,         // seconds for a whole day and night
@@ -136,23 +157,39 @@ export function classicConfig() {
   };
 }
 
-/** 2026 Special Edition: Classic plus the new features, one at a time. */
-export function seConfig() {
+/** Animal Mayhem: Classic plus the farmyard, the eagle, the sky and two toys. */
+export function mayhemConfig() {
   return {
     ...classicConfig(), goats: true, chickens: true, cows: true, eagle: true,
-    tools: ['hook', 'feed', 'tea', 'golf'], dayNight: true, weather: true, balloonBurners: true, poop: true,
+    tools: ['hook', 'feed'], dayNight: true, weather: true, balloonBurners: true, poop: true,
   };
 }
 
-/** The animals that can be switched on and off in 2026 Special Edition settings. */
-export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
-/** The Toolbox (button B), in the order the tools cycle. */
-export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
+/** Mr. Dog Fan Club: Classic plus the characters, the sky and the other two toys. */
+export function clubConfig() {
+  return {
+    ...classicConfig(), sausage: true, jayel: true, geordie: true, sancho: true,
+    tools: ['tea', 'golf'], dayNight: true, weather: true, balloonBurners: true,
+  };
+}
 
-/** The game modes, in carousel order. Each one is a preset of the numbers above. */
+/** The animals that can be switched on and off in Animal Mayhem settings. */
+export const ANIMALS = [['goats', 'Frolicking Goats'], ['chickens', 'Chicken Nuggets'], ['cows', 'Cows with Udders'], ['eagle', 'Mighty Eagles']];
+/** The characters that can be switched on and off in Mr. Dog Fan Club settings. */
+export const CHARACTERS = [['sausage', 'Little Sausage'], ['jayel', 'Jay El'], ['geordie', 'Geordie Clubber'], ['sancho', 'Sancho']];
+/** The Toy Box (button B), in the order the toys cycle. */
+export const TOOLS = [['hook', "Terry's Crazy Hook"], ['feed', 'Chicken Feed'], ['tea', 'Cup of Earl Grey'], ['golf', 'Golf in Cornflakes']];
+/** Toys on their way (shown greyed out). */
+export const SOON = [['ear', "Data's Left Ear"], ['vhs', 'Star Wars on VHS']];
+
+/**
+ * The game modes, in carousel order. Each one is a preset of the numbers above; `cast` is
+ * what its settings switch on and off (and what that group is called), `soon` its toys to come.
+ */
 export const MODES = [
   { id: 'classic', name: 'Classic', config: classicConfig },
-  { id: 'se', name: '2026 Special Edition', config: seConfig },
+  { id: 'se', name: 'Animal Mayhem', config: mayhemConfig, cast: ANIMALS, castName: 'Animals', castKey: 'animals' },
+  { id: 'club', name: 'Mr. Dog Fan Club', config: clubConfig, cast: CHARACTERS, castName: 'Characters', castKey: 'characters', soon: SOON },
 ];
 export const modeById = (id) => MODES.find((m) => m.id === id) || MODES[0];
 
@@ -177,13 +214,17 @@ export const TUNING_TABS = [
     ['eagleSpeed', 8, 60, 1], ['eagleBlast', 10, 120, 1], ['eagleHp', 1, 10, 1],
     ['poopMargin', 0, 30, 0.5],
   ]],
-  ['Tools', [
+  ['Toys', [
     ['hookMaxLen', 10, 120, 1], ['hookDrag', 0, 6, 0.1], ['hookPull', 0, 20, 0.5],
     ['hookHold', 0.1, 3, 0.05], ['hookEagleSpin', 20, 250, 5],
     ['feedGrow', 0.1, 3, 0.1], ['feedPull', 0, 40, 1],
     ['teaBoost', 0, 0.5, 0.01], ['teaWobble', 0, 1.5, 0.05], ['scaldWobble', 0, 2, 0.05],
     ['cupSpeed', 20, 200, 5], ['madKill', 0, 1, 0.05],
     ['golfSpeed', 40, 250, 5], ['golfGravity', 0, 150, 1], ['golfDamage', 0, 1, 0.02], ['domeR', 15, 80, 1],
+  ]],
+  ['Characters', [
+    ['sausageSpeed', 2, 30, 1], ['sausageSense', 0, 80, 1], ['holeLife', 5, 90, 1],
+    ['drinkSpeed', 40, 250, 5], ['drinkDamage', 0, 1, 0.05], ['sanchoTime', 1, 15, 0.5], ['sanchoPoints', 0, 10, 1],
   ]],
   ['Sky', [['dayLength', 60, 1800, 10], ['windMax', 0, 80, 1]]],
 ];
