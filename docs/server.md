@@ -11,20 +11,25 @@ outside services.
 flowchart LR
   A[Player 1's browser] -- controls --> P
   B[Player 2's browser] -- controls --> P
-  P[Biplanes 2026 port :8787<br/>WebSocket /ws, scoreboards] -- every input, on the tick it lands --> A
+  P[Game ports, on one address :8787<br/>WebSocket /ws, scoreboards] -- every input, on the tick it lands --> A
   P -- every input, on the tick it lands --> B
   P --- D[(SQLite<br/>pilot.db)]
   M[Admin page :8700<br/>settings, monitoring, messages] --- D
   M -. starts, stops, changes .-> P
-  C[Caddy<br/>HTTPS, wss] --> P
+  C[Caddy or nginx<br/>HTTPS, wss] --> P
   C -- /admin/ --> M
 ```
 
 - **One program, many games.** The Pilot Server keeps pilots (reserved names and their data)
-  for every game, and runs **game ports**: a copy of a game's online side on an address of its
-  own. Today there's one kind, Biplanes 2026, and the first one, `biplanes`, is made on the first
-  run. More can be added, turned off and on, and changed from the admin page while it runs;
-  each has its own settings, scoreboards and match log.
+  for every game, and runs **game ports**: copies of a game's online side. Today there's one
+  kind, Biplanes 2026, and the first one, `biplanes`, is made on the first run. More can be
+  added, turned off and on, and changed from the admin page while it runs; each has its own
+  settings, scoreboards and match log.
+- **One address for every port** (`:8787`), so the web server in front needs one rule however
+  many ports there are. A request goes to the port whose **Domains** setting has its domain
+  (`biplanes-2.example.com`), else to `/play/<port id>/` (`https://example.com/play/biplanes-2/`),
+  else to the default port (`biplanes`). The game a port serves connects back the same way. A
+  port can have an address of its own too, but doesn't need one.
 - **The server runs every match.** It runs the game's own simulation (`src/sim/`, bundled by
   `scripts/build-sim.js` into `pilot-server/internal/sim/sim.js`) in [goja](https://github.com/dop251/goja),
   a JavaScript engine written in Go, one engine per match, at 120 ticks a second. Players only
@@ -64,7 +69,7 @@ once and without a restart:
   falling behind real time means the machine is too busy), lag, resyncs, dropped players and
   errors;
 - each port's settings: Quick Match length, most matches and pilots at once, the scoreboard's
-  size and minimums, the pages allowed to connect, whether to serve the game, taunt sounds,
+  size and minimums, the pages allowed to connect, its domains, whether to serve the game, taunt sounds,
   and a message on the Online screen;
 - a message to everyone connected, shown over the game;
 - identity: reserved names, logins and wrong codes, and the lockouts (with a Clear button);
@@ -112,11 +117,52 @@ Any Linux machine with Docker and the compose plugin, and a domain name pointing
 2. `docker compose up -d --build` (or let the workflow below build it for you).
 3. Check <https://your.domain/api/status> and <https://your.domain/admin/>.
 
-Already have a web server on ports 80 and 443? Run only the Pilot Server
-(`docker compose up -d --build pilot`) and point your proxy at `127.0.0.1:8787` (passing
-WebSocket upgrades through on `/ws`) and, if you want the admin page, `127.0.0.1:8700`. To keep the
-admin page off the internet, take the `/admin` lines out of the `Caddyfile` and reach it with
-`ssh -L 8700:127.0.0.1:8700 <server>`.
+To keep the admin page off the internet, take the `/admin` lines out of the `Caddyfile` and
+reach it with `ssh -L 8700:127.0.0.1:8700 <server>`.
+
+### Behind nginx (or another web server you already have)
+
+Take `COMPOSE_PROFILES=caddy` out of `.env`, so only the Pilot Server runs, on `127.0.0.1:8787`
+(every game port) and `127.0.0.1:8700` (the admin page). Then one `server` block, with HTTPS as
+you do it already (certbot, say):
+
+```nginx
+# in the http block, once: WebSocket upgrades
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name biplanes.example.com;
+    # ssl_certificate ... (certbot fills these in)
+
+    location /admin/ {
+        proxy_pass http://127.0.0.1:8700/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location = /admin { return 301 /admin/; }
+
+    # every game port: the game, its WebSocket and its scoreboards
+    location / {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+```
+
+A new port then works at once at `https://biplanes.example.com/play/<id>/`, with no change to
+nginx. To give one a domain of its own, add the domain to that `server_name` (and its
+certificate) and to the port's **Domains** setting. `X-Forwarded-For` matters: the lockouts
+count wrong codes by the player's address, which the server reads from it (only when the
+request comes from the machine itself or a private network).
 
 **Backups:** everything is `pilot.db` in the `pilot-data` volume. Copy it with
 `docker compose cp pilot:/data/pilot.db .` (the server can keep running).
@@ -147,8 +193,9 @@ image and pushes it to `ghcr.io/<owner>/pilot-server` (tagged `latest`, `v<versi
 | Secret | `DEPLOY_SSH_KEY` | A private key that user accepts (make a new one just for this). |
 | Secret | `DEPLOY_KNOWN_HOSTS` | The server's host key line(s): `ssh-keyscan <host>`. |
 
-The deploy copies the compose files across, points `PILOT_IMAGE` in `.env` at the image it just
-built, pulls it and restarts. The data volume and the rest of `.env` stay as they are.
+Make `.env` in that folder first (from `.env.example`); the deploy stops without one. It copies
+the compose files across, points `PILOT_IMAGE` in `.env` at the image it just built, pulls it and
+restarts. The data volume and the rest of `.env` stay as they are.
 
 Since the game and the server must be the same version, both deploy from the same push to `main`.
 A player who catches them mid-update is told to reload (or to try again in a minute).
@@ -162,12 +209,13 @@ In `.env` (see `.env.example`), for Docker Compose:
 | `DOMAIN` | `localhost` | Caddy's domain. |
 | `PILOT_ADMIN_PASSWORD` | made up | The admin password (10 or more characters); set, it wins every start. |
 | `PILOT_ALLOWED_ORIGINS` | any | Pages allowed to connect, comma-separated: seeds the first port's setting. |
+| `COMPOSE_PROFILES` | `caddy` | Runs Caddy. Leave it out when another web server is in front. |
 | `PILOT_GAME_PORT`, `PILOT_ADMIN_PORT` | `8787`, `8700` | The ports on `127.0.0.1`, for a proxy of your own. |
 | `PILOT_IMAGE` | built here | A prebuilt image to run instead. |
 
 The program itself reads `PILOT_DATA` (the data folder, default `data`), `PILOT_ADMIN_ADDR`
-(`:8700`) and `PILOT_BIPLANES_ADDR` (the first port's address, `:8787`). Everything else is on the
-admin page.
+(`:8700`), `PILOT_ADDR` (the shared address of every port, `:8787`) and `PILOT_DEFAULT_PORT`
+(`biplanes`). Everything else is on the admin page.
 
 ## The protocol
 

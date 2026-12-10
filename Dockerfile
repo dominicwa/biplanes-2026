@@ -27,7 +27,7 @@ FROM alpine:3
 RUN adduser -D -H -u 10001 pilot && mkdir -p /data && chown pilot /data
 COPY --from=server /pilot-server /usr/local/bin/pilot-server
 USER pilot
-ENV PILOT_DATA=/data PILOT_ADMIN_ADDR=:8700 PILOT_BIPLANES_ADDR=:8787
+ENV PILOT_DATA=/data PILOT_ADMIN_ADDR=:8700 PILOT_ADDR=:8787
 VOLUME /data
 EXPOSE 8787 8700
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8700/healthz || exit 1

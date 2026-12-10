@@ -66,8 +66,8 @@
     </section>
     <section class="panel">
       <h2>New Game Port</h2>
-      <p class="muted">Another copy of Biplanes 2026 with its own players, scoreboard and settings.</p>
-      <form id="newPort" class="row"><input id="npId" placeholder="id, like biplanes-2" required><input id="npAddr" placeholder="address, like :8788" required><button>Add and Start</button></form>
+      <p class="muted">Another copy of Biplanes 2026 with its own players, scoreboard and settings. It's reached on the shared address at /play/&lt;id&gt;/, or on a domain of its own (its Domains setting); an address of its own is optional.</p>
+      <form id="newPort" class="row"><input id="npId" placeholder="id, like biplanes-2" required><input id="npAddr" placeholder="own address (optional), like :8788"><button>Add and Start</button></form>
       <p class="msg" id="npMsg"></p>
       <h3>Admin Password</h3>
       <form id="pwForm" class="row"><input id="newPw" type="password" placeholder="New password (10 or more characters)" autocomplete="new-password"><button>Change</button></form>
@@ -76,6 +76,7 @@
   </main>
 </div>
 <script>
+let DEFAULT_PORT = 'biplanes';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const api = async (path, body) => {
@@ -113,7 +114,7 @@ const editing = new Set();
 const SETTING_LABELS = {
   quickTarget: 'Quick Match game length', maxMatches: 'Most matches at once', maxPilots: 'Most pilots connected',
   boardTop: 'Pilots on a scoreboard', boardMinPeriod: 'Matches to appear on This Week / Month', boardMinAll: 'Matches to appear on All Time',
-  allowedOrigins: 'Pages allowed to connect (comma-separated; empty: any)', serveGame: 'Serve the game here', tauntSounds: 'Taunt sounds', message: 'Message on the Online screen',
+  allowedOrigins: 'Pages allowed to connect (comma-separated; empty: any)', serveGame: 'Serve the game here', tauntSounds: 'Taunt sounds', message: 'Message on the Online screen', hosts: 'Domains that reach this port on the shared address (comma-separated)',
 };
 
 function portPanel(v) {
@@ -126,7 +127,7 @@ function portPanel(v) {
   const warnCap = st && st.capacity && st.matches.length > st.capacity * cores * 0.7;
   el.innerHTML = `
     <h2>${esc(v.title)} <span class="pill ${v.running ? 'on' : 'off'}">${v.running ? 'Running' : 'Off'}</span>
-      <span class="muted">${esc(v.id)} on ${esc(v.addr)}${st ? ' · v' + esc(st.version) : ''}</span>
+      <span class="muted">${esc(v.id)}: ${v.id === DEFAULT_PORT ? 'the shared address, and ' : ''}/play/${esc(v.id)}/${v.addr ? ' and ' + esc(v.addr) : ''}${st ? ' · v' + esc(st.version) : ''}</span>
       <span style="flex:1"></span><button data-act="toggle">${v.enabled ? 'Turn Off' : 'Turn On'}</button></h2>
     ${st ? `<div class="stats">
       ${stat('Pilots online', st.online)}${stat('Waiting', st.waiting)}${stat('Matches', st.matches.length, warnCap)}
@@ -158,7 +159,7 @@ function portPanel(v) {
     if (typeof val === 'boolean') { input.type = 'checkbox'; input.checked = val; }
     else if (typeof val === 'number') { input.type = 'number'; input.value = val; }
     else { input.type = 'text'; input.value = Array.isArray(val) ? val.join(', ') : val; input.dataset.list = Array.isArray(val) || val == null ? '1' : ''; }
-    if (k === 'allowedOrigins') input.dataset.list = '1';
+    if (k === 'allowedOrigins' || k === 'hosts') input.dataset.list = '1';
     if (input.type === 'text') label.className = 'wide';
     label.append(SETTING_LABELS[k] || k, input);
     box.append(label);
@@ -198,6 +199,7 @@ async function refresh(force) {
   window.cores = p.cores;
   $('#process').innerHTML = stat('Up for', ago(Date.now() - p.uptimeS * 1000)) + stat('CPU (of one core)', Math.round(p.cpuPercent) + '%', p.cpuPercent > 70 * p.cores)
     + stat('Cores', p.cores) + stat('Memory MB', Math.round(p.sysMB)) + stat('Heap MB', f1(p.heapMB)) + stat('Goroutines', p.goroutines);
+  DEFAULT_PORT = o.defaultPort;
   $('#ver').textContent = o.ports.find((x) => x.status)?.status.version ? 'Biplanes 2026 v' + o.ports.find((x) => x.status).status.version : '';
   const id = o.identity;
   $('#identity').innerHTML = stat('Reserved names', o.reservedNames) + stat('Logins', id.logins) + stat('New names', id.reserved) + stat('Wrong codes', id.wrongCodes) + stat('Locked out', id.lockedOut);

@@ -4,8 +4,10 @@
 //	PILOT_ADMIN_ADDR       where the admin UI listens (default :8700)
 //	PILOT_ADMIN_PASSWORD   sets the admin password (otherwise one is made up on the first run
 //	                       and printed in the log)
-//	PILOT_BIPLANES_ADDR    where the Biplanes 2026 port listens the first time (default :8787;
-//	                       after that it's a setting in the admin UI)
+//	PILOT_ADDR             the shared address every game port is reached on (default :8787):
+//	                       by domain (a port's Hosts setting), by /play/<port id>/, or else
+//	                       the default port
+//	PILOT_DEFAULT_PORT     the port the shared address falls back to (default biplanes)
 //
 // See docs/server.md.
 package main
@@ -73,24 +75,34 @@ func main() {
 			origins = append(origins, o)
 		}
 	}
-	if err := m.EnsureDefaultPort(env("PILOT_BIPLANES_ADDR", ":8787"), origins...); err != nil {
+	m.DefaultPort = env("PILOT_DEFAULT_PORT", "biplanes")
+	// the first port is reached on the shared address; others can have addresses of their own too
+	if err := m.EnsureDefaultPort("", origins...); err != nil {
 		log.Fatalf("ports: %v", err)
 	}
 	if err := m.Start(); err != nil {
 		log.Fatalf("ports: %v", err)
 	}
-	adminAddr := env("PILOT_ADMIN_ADDR", ":8700")
+	adminAddr, frontAddr := env("PILOT_ADMIN_ADDR", ":8700"), env("PILOT_ADDR", ":8787")
 	srv := &http.Server{Addr: adminAddr, Handler: m.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	front := &http.Server{Addr: frontAddr, Handler: m.Front(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("Pilot Server (Biplanes 2026 %s): admin on %s", info.Version, adminAddr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("admin: %v", err)
 		}
 	}()
+	go func() {
+		log.Printf("the game ports' shared address: %s (default port %s)", frontAddr, m.DefaultPort)
+		if err := front.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("shared address: %v", err)
+		}
+	}()
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 	log.Printf("stopping")
+	_ = front.Close()
 	m.Close()
 	_ = srv.Close()
 }

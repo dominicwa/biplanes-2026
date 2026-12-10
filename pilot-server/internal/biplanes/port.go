@@ -47,6 +47,7 @@ type Settings struct {
 	ServeGame      bool     `json:"serveGame"`      // serve the built game at /
 	TauntSounds    bool     `json:"tauntSounds"`    // let pilots' taunts carry a sound (coming)
 	Message        string   `json:"message"`        // shown to everyone on the Online screen
+	Hosts          []string `json:"hosts"`          // domains that reach this port on the shared address
 }
 
 // DefaultSettings for a new port.
@@ -133,8 +134,13 @@ func (p *Port) SetSettings(s Settings) {
 // Info is the game's version and modes.
 func (p *Port) Info() sim.Info { return p.info }
 
-// Listen starts serving on addr (":8787").
+// Listen starts serving on an address of its own (":8788"). Without one ("") the port is
+// reached only through the shared address (see admin.Manager.Front).
 func (p *Port) Listen(addr string) error {
+	if addr == "" {
+		log.Printf("port %s: Biplanes 2026 %s on the shared address", p.ID, p.info.Version)
+		return nil
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
@@ -179,6 +185,14 @@ func (p *Port) Close() {
 
 var metaRe = regexp.MustCompile(`<meta name="biplanes-server"[^>]*>`)
 
+type prefixKey struct{}
+
+// WithPrefix marks a request as reaching the port under a path ("/play/biplanes-2"), so the game
+// it serves knows where its server is.
+func WithPrefix(r *http.Request, prefix string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), prefixKey{}, prefix))
+}
+
 // Handler serves the port: /ws, /api/*, and the game.
 func (p *Port) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -206,7 +220,8 @@ func (p *Port) Handler() http.Handler {
 		if strings.HasSuffix(name, "index.html") {
 			// the game served from here plays online here
 			html := metaRe.ReplaceAllString(string(b), "")
-			b = []byte(strings.Replace(html, "</head>", `<meta name="biplanes-server" content="">`+"\n</head>", 1))
+			prefix, _ := r.Context().Value(prefixKey{}).(string)
+			b = []byte(strings.Replace(html, "</head>", `<meta name="biplanes-server" content="`+prefix+`">`+"\n</head>", 1))
 		}
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeContent(w, r, name, time.Time{}, strings.NewReader(string(b)))

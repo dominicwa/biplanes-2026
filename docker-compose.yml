@@ -1,13 +1,14 @@
 # The whole online stack: the Pilot Server (matches, pilots, scoreboards, the game itself and
-# its admin page) and Caddy in front of it for HTTPS and secure WebSockets, with certificates
-# it fetches by itself.
+# its admin page) and, optionally, Caddy in front of it for HTTPS and secure WebSockets, with
+# certificates it fetches by itself.
 #
 #   cp .env.example .env            # then set DOMAIN and PILOT_ADMIN_PASSWORD
 #   docker compose up -d --build
 #
-# Already have a web server on ports 80 and 443? Run just the Pilot Server
-# (`docker compose up -d --build pilot`) and point your proxy at 127.0.0.1:8787 (the game)
-# and 127.0.0.1:8700 (the admin page). More in docs/server.md.
+# Caddy runs when .env has COMPOSE_PROFILES=caddy (as .env.example does). Already have a web
+# server on ports 80 and 443, like nginx? Leave COMPOSE_PROFILES out and point it at
+# 127.0.0.1:8787 (every game port, on one address) and 127.0.0.1:8700 (the admin page).
+# More in docs/server.md.
 
 services:
   pilot:
@@ -25,6 +26,7 @@ services:
       - "127.0.0.1:${PILOT_ADMIN_PORT:-8700}:8700"
 
   caddy:
+    profiles: [caddy]
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on: [pilot]

@@ -36,13 +36,16 @@ type Manager struct {
 	mu      sync.Mutex
 	running map[string]*biplanes.Port
 
+	// DefaultPort answers on the shared address what no domain or /play/ path claims.
+	DefaultPort string
+
 	sessMu   sync.Mutex
 	sessions map[string]time.Time
 }
 
 // NewManager makes one; Start starts the enabled ports.
 func NewManager(st *store.Store, ids *pilots.Service, web fs.FS) *Manager {
-	return &Manager{st: st, ids: ids, web: web, running: map[string]*biplanes.Port{}, sessions: map[string]time.Time{}}
+	return &Manager{st: st, ids: ids, web: web, running: map[string]*biplanes.Port{}, sessions: map[string]time.Time{}, DefaultPort: "biplanes"}
 }
 
 // EnsureDefaultPort adds the Biplanes 2026 port the first time the server runs, letting the
@@ -122,6 +125,60 @@ func (m *Manager) Close() {
 	for _, id := range ids {
 		m.stop(id)
 	}
+}
+
+// Front is the shared address every port can be reached on, so a reverse proxy in front needs
+// one rule however many ports there are. A request goes to the port whose Hosts setting has its
+// domain, else to /play/<port id>/..., else to the default port.
+func (m *Manager) Front() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" {
+			writeJSON(w, 200, map[string]any{"ok": true})
+			return
+		}
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		host = strings.ToLower(strings.TrimSuffix(host, "."))
+		m.mu.Lock()
+		var byHost *biplanes.Port
+		for _, p := range m.running {
+			for _, h := range p.Settings().Hosts {
+				if strings.EqualFold(strings.TrimSpace(h), host) {
+					byHost = p
+				}
+			}
+		}
+		def := m.running[m.DefaultPort]
+		m.mu.Unlock()
+		if byHost != nil {
+			byHost.Handler().ServeHTTP(w, r)
+			return
+		}
+		if rest, ok := strings.CutPrefix(r.URL.Path, "/play/"); ok {
+			id, sub, _ := strings.Cut(rest, "/")
+			p := m.Port(id)
+			if p == nil {
+				http.NotFound(w, r)
+				return
+			}
+			if !strings.Contains(rest, "/") {
+				http.Redirect(w, r, "/play/"+id+"/", http.StatusMovedPermanently)
+				return
+			}
+			r2 := biplanes.WithPrefix(r, "/play/"+id)
+			r2.URL.Path = "/" + sub
+			r2.URL.RawPath = ""
+			p.Handler().ServeHTTP(w, r2)
+			return
+		}
+		if def == nil {
+			http.Error(w, "no game here", http.StatusNotFound)
+			return
+		}
+		def.Handler().ServeHTTP(w, r)
+	})
 }
 
 // ---- the admin password ----
@@ -351,6 +408,7 @@ func (m *Manager) overview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"process": metrics.ReadProcess(), "ports": views, "identity": m.ids.Stats(),
 		"reservedNames": m.st.CountPilots(), "lockouts": locks, "now": time.Now().UnixMilli(),
+		"defaultPort": m.DefaultPort,
 	})
 }
 
@@ -378,16 +436,12 @@ func (m *Manager) savePort(w http.ResponseWriter, r *http.Request) {
 	if isNew {
 		s, _ := json.Marshal(biplanes.DefaultSettings())
 		sp = &store.Port{ID: b.ID, Game: biplanes.Game, Title: "Biplanes 2026 (" + b.ID + ")", Settings: s}
-		if b.Addr == nil {
-			writeJSON(w, 400, map[string]any{"error": "a new port needs an address, like :8788"})
-			return
-		}
 	}
 	restart := false
 	if b.Title != nil {
 		sp.Title = strings.TrimSpace(*b.Title)
 	}
-	if b.Addr != nil && *b.Addr != sp.Addr {
+	if b.Addr != nil && (isNew || *b.Addr != sp.Addr) {
 		sp.Addr, restart = strings.TrimSpace(*b.Addr), true
 	}
 	if b.Password != nil {

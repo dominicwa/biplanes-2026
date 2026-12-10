@@ -95,6 +95,42 @@ func TestAdmin(t *testing.T) {
 		t.Fatalf("broadcast: %d %v", code, out)
 	}
 
+	// the shared address: by /play/<id>/, by domain, else the default port
+	call("POST", "/api/ports", `{"id":"test-3","enabled":true,"settings":{"message":"three","hosts":["three.example"]}}`)
+	call("POST", "/api/ports", `{"id":"biplanes","settings":{"message":"one"}}`)
+	front := httptest.NewServer(m.Front())
+	defer front.Close()
+	msg := func(host, path string) (int, string) {
+		req, _ := http.NewRequest("GET", front.URL+path, nil)
+		if host != "" {
+			req.Host = host
+		}
+		res, err := http.DefaultTransport.RoundTrip(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var st struct{ Message string }
+		_ = json.NewDecoder(res.Body).Decode(&st)
+		return res.StatusCode, st.Message
+	}
+	for _, c := range []struct{ host, path, want string }{
+		{"", "/api/status", "one"},
+		{"", "/play/test-3/api/status", "three"},
+		{"three.example:443", "/api/status", "three"},
+		{"", "/play/biplanes/api/status", "one"},
+	} {
+		if code, got := msg(c.host, c.path); code != 200 || got != c.want {
+			t.Errorf("%s%s: %d %q, want %q", c.host, c.path, code, got, c.want)
+		}
+	}
+	if code, _ := msg("", "/play/nope/api/status"); code != 404 {
+		t.Errorf("an unknown port: %d", code)
+	}
+	if code, _ := msg("", "/play/test-3"); code != 301 {
+		t.Errorf("no slash: %d", code)
+	}
+
 	res, err := http.Get(srv.URL + "/metrics")
 	if err != nil {
 		t.Fatal(err)
