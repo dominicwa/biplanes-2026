@@ -160,7 +160,7 @@ server {
 
 **Under a path instead** (beside other services on one domain): the trailing slashes strip
 the path, and the game, its WebSocket and the admin page all work under it. Set
-`BIPLANES_SERVER` to `https://example.com/pilot/`.
+`PILOT_SERVER` to `https://example.com/pilot/`.
 
 ```nginx
 location /pilot/ {
@@ -193,7 +193,7 @@ request comes from the machine itself or a private network).
 ## Connect the game on GitHub Pages
 
 The game finds its server from a `<meta name="biplanes-server">` tag that the build adds when
-`BIPLANES_SERVER` is set. Add a repository **variable** `BIPLANES_SERVER` (Settings > Secrets
+`PILOT_SERVER` is set. Add a repository **variable** `PILOT_SERVER` (Settings > Secrets
 and variables > Actions > Variables) with the server's address, such as
 `https://biplanes.example.com`. The next deploy to Pages (and the release zip) gets an **Online**
 button. Without it there's no button, and the game is just as it was.

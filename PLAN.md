@@ -44,7 +44,7 @@ as plans change, and tick them off when they ship.
   - [x] The simulation's maths is the same in every browser (dmath.js); a hash every second, and the server's world if a player drifts
 - [x] Scoreboard: wins, losses and the latest matches, per mode or all, by pilot name
 - [x] GitHub Actions (optional): test the server, build the image to GHCR, deploy over SSH
-- [x] The game on GitHub Pages connects to the server named in the `BIPLANES_SERVER` repo variable
+- [x] The game on GitHub Pages connects to the server named in the `PILOT_SERVER` repo variable
 
 **v0.4.0: the Toy Box** (released)
 

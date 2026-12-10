@@ -112,7 +112,7 @@ or install it locally.
 ## Release checklist
 
 Every push to `main` runs the tests and publishes `dist/` to GitHub Pages
-(`.github/workflows/pages.yml`), built with the `BIPLANES_SERVER` repo variable so the game knows
+(`.github/workflows/pages.yml`), built with the `PILOT_SERVER` repo variable so the game knows
 its server. `.github/workflows/server.yml` tests the server, pushes its image to GHCR and, when the
 `DEPLOY_*` settings are there, deploys it over SSH (see docs/server.md). A new `version` in `package.json` also creates a GitHub release
 `v<version>` with the zip attached. So, in the release PR:
