@@ -237,6 +237,7 @@ In `.env` (see `.env.example`), for Docker Compose:
 | `PILOT_ADMIN_PASSWORD` | made up | The admin password (10 or more characters); set, it wins every start. |
 | `PILOT_ALLOWED_ORIGINS` | any | Pages allowed to connect, comma-separated: seeds the first port's setting. |
 | `COMPOSE_PROFILES` | `caddy` | Runs Caddy. Leave it out when another web server is in front. |
+| `PILOT_BIND` | `127.0.0.1` | The address the ports are on. A web server on another machine needs this one's private address. |
 | `PILOT_GAME_PORT`, `PILOT_ADMIN_PORT` | `8787`, `8700` | The ports on `127.0.0.1`, for a proxy of your own. |
 | `PILOT_IMAGE` | built here | A prebuilt image to run instead. |
 

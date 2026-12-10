@@ -126,4 +126,5 @@ jobs:
       - name: Check it's up
         run: |
           ssh target "sleep 5; port=\$(grep -s '^PILOT_GAME_PORT=' '$DEPLOY_PATH/.env' | cut -d= -f2 | grep . || echo 8787)
-            curl -fsS http://127.0.0.1:\$port/api/status || wget -qO- http://127.0.0.1:\$port/api/status"
+            host=\$(grep -s '^PILOT_BIND=' '$DEPLOY_PATH/.env' | cut -d= -f2 | grep . || echo 127.0.0.1)
+            curl -fsS http://\$host:\$port/api/status || wget -qO- http://\$host:\$port/api/status"

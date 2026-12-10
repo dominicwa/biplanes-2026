@@ -22,8 +22,8 @@ services:
     volumes:
       - pilot-data:/data
     ports:
-      - "127.0.0.1:${PILOT_GAME_PORT:-8787}:8787"
-      - "127.0.0.1:${PILOT_ADMIN_PORT:-8700}:8700"
+      - "${PILOT_BIND:-127.0.0.1}:${PILOT_GAME_PORT:-8787}:8787"
+      - "${PILOT_BIND:-127.0.0.1}:${PILOT_ADMIN_PORT:-8700}:8700"
 
   caddy:
     profiles: [caddy]
