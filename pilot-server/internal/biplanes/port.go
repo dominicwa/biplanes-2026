@@ -132,6 +132,40 @@ func (p *Port) SetSettings(s Settings) {
 	p.settings.Store(&s)
 }
 
+// Card is what the games page shows for a port. Each kind of game fills in its own: the page
+// itself knows nothing about any one game.
+type Card struct {
+	Kind    string // the game, like "Biplanes 2026"
+	Version string
+	Icon    string // relative to the port's own path; "" for none
+	Stats   []Stat // a few numbers worth seeing before joining, in the game's own words
+}
+
+// Stat is one of them: Value then Label ("3 pilots online").
+type Stat struct {
+	Value int
+	Label string
+}
+
+// Card for Biplanes 2026.
+func (p *Port) Card() Card {
+	st := p.Status()
+	plural := func(n int, one, many string) Stat {
+		if n == 1 {
+			return Stat{n, one}
+		}
+		return Stat{n, many}
+	}
+	c := Card{Kind: "Biplanes 2026", Version: st.Version, Stats: []Stat{
+		plural(st.Online, "pilot online", "pilots online"),
+		plural(len(st.Matches), "match in the air", "matches in the air"),
+	}}
+	if p.HasGame() {
+		c.Icon = "icons/icon-192.png"
+	}
+	return c
+}
+
 // HasGame says whether the port serves the built game (and so its icons).
 func (p *Port) HasGame() bool { return p.web != nil && p.Settings().ServeGame }
 

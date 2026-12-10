@@ -36,7 +36,7 @@
   {{if .Games}}<div class="grid">
   {{range .Games}}<a class="game" href="{{.Href}}">
     <div class="top">{{with .Icon}}<img src="{{.}}" alt="">{{end}}<div><div class="title">{{.Title}}</div><div class="kind">{{.Kind}} · v{{.Version}}</div></div></div>
-    <div class="now"><b>{{.Online}}</b> pilot{{if ne .Online 1}}s{{end}} online · <b>{{.Playing}}</b> match{{if ne .Playing 1}}es{{end}} in the air</div>
+    {{with .Stats}}<div class="now">{{range $i, $s := .}}{{if $i}} · {{end}}<b>{{$s.Value}}</b> {{$s.Label}}{{end}}</div>{{end}}
     {{with .Message}}<div class="msg">{{.}}</div>{{end}}
     <span class="play">Play</span>
   </a>

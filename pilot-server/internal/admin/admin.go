@@ -35,8 +35,8 @@ var gamesPage = template.Must(template.New("games").Parse(gamesHTML))
 
 // game is one card on the games page.
 type game struct {
-	Title, Kind, Version, Message, Href, Icon string
-	Online, Playing                           int
+	Title, Message, Href, Icon string
+	biplanes.Card
 }
 
 // serveGames is the front door: the running ports listed, each linking to its game.
@@ -48,11 +48,11 @@ func (m *Manager) serveGames(w http.ResponseWriter, r *http.Request) {
 		if p == nil || !p.Settings().Listed {
 			continue
 		}
-		st := p.Status()
-		g := game{Title: sp.Title, Kind: "Biplanes 2026", Version: st.Version, Message: p.Settings().Message,
-			Href: "play/" + sp.ID + "/", Online: st.Online, Playing: len(st.Matches)}
-		if p.HasGame() {
-			g.Icon = g.Href + "icons/icon-192.png"
+		// every kind of game describes itself (only Biplanes 2026 so far)
+		card := p.Card()
+		g := game{Title: sp.Title, Message: p.Settings().Message, Href: "play/" + sp.ID + "/", Card: card}
+		if card.Icon != "" {
+			g.Icon = g.Href + card.Icon
 		}
 		games = append(games, g)
 	}
