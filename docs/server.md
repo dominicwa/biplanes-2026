@@ -216,6 +216,10 @@ image and pushes it to `ghcr.io/<owner>/pilot-server` (tagged `latest`, `v<versi
 | Secret | `DEPLOY_SSH_KEY` | A private key that user accepts (make a new one just for this). |
 | Secret | `DEPLOY_KNOWN_HOSTS` | The server's host key line(s): `ssh-keyscan <host>`. |
 
+To try a branch on the server before merging it, run the workflow by hand: Actions > Pilot
+Server > Run workflow, and pick the branch. That builds and deploys only an image tagged
+`sha-<commit>`; nothing is released, and the game on GitHub Pages stays as it is.
+
 Make `.env` in that folder first (from `.env.example`); the deploy stops without one. It copies
 the compose files across, points `PILOT_IMAGE` in `.env` at the image it just built, pulls it and
 restarts. The data volume and the rest of `.env` stay as they are.

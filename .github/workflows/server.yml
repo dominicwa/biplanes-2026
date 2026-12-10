@@ -47,7 +47,8 @@ jobs:
         working-directory: pilot-server
 
   image:
-    if: github.ref == 'refs/heads/main'
+    # main, or by hand (Actions > Pilot Server > Run workflow) from any branch, to try it out
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -75,11 +76,16 @@ jobs:
           docker build \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.version=$VERSION" \
-            -t "$IMAGE" -t "$REPO:v$VERSION" -t "$REPO:latest" .
-          docker push --all-tags "$REPO"
+            -t "$IMAGE" .
+          docker push "$IMAGE"
+          # only main is a release
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            docker tag "$IMAGE" "$REPO:v$VERSION" && docker tag "$IMAGE" "$REPO:latest"
+            docker push "$REPO:v$VERSION" && docker push "$REPO:latest"
+          fi
 
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && vars.DEPLOY_HOST != ''
     needs: image
     runs-on: ubuntu-latest
     permissions:
