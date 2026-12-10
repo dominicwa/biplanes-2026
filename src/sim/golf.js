@@ -2,7 +2,7 @@
 // the front of the plane, and every so often a golf ball flies out with them. A ball does a
 // little damage to a plane, knocks an animal dizzy for a while and pops a balloon.
 // The renderer draws each flake; here the spray is a cone in front of the plane (or the
-// pointer, in No Players mode). Flakes sprayed into the front of the other plane get into its
+// pointer, in Auto Pilot mode). Flakes sprayed into the front of the other plane get into its
 // engine and cut it out for a while; they stick to animals, which shake to get them off; and
 // they push balloons along the way they're sprayed.
 //
@@ -121,7 +121,7 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
 // animals (and characters) that can have cornflakes stuck on them, and stop to shake them off
 const FLAKEABLE = new Set(['in', 'out', 'graze', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'snack', 'inch', 'pause', 'look', 'scan', 'dance', 'stagger', 'strut']);
 
-/** Where a spray of cornflakes reaches: planes spraying, and the pointer in No Players mode. */
+/** Where a spray of cornflakes reaches: planes spraying, and the pointer in Auto Pilot mode. */
 function sprays(w) {
   const out = [];
   for (const p of w.planes) {

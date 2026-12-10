@@ -133,7 +133,7 @@ export function stepNeck(w, dt, pressedAlt) {
     if (h.k > 0.08 && h.k < 0.92) knockAway(w, p.neck, p.id, h.x, h.y, p.x, p.y);
     if (p.neck.t >= p.neck.max) { p.neck = null; p.neckCool = cfg.neckCooldown; }
   }
-  // the pointer's neck, in No Players mode: it swings round from where you click
+  // the pointer's neck, in Auto Pilot mode: it swings round from where you click
   const m = w.mouseNeck;
   if (m) {
     m.t += dt;
@@ -145,7 +145,7 @@ export function stepNeck(w, dt, pressedAlt) {
   for (const e of w.eagles) glide(w, e, dt);
 }
 
-/** A click with the neck in No Players mode: it swings round from there. */
+/** A click with the neck in Auto Pilot mode: it swings round from there. */
 export function pokeNeck(w, x, y) {
   w.mouseNeck = { ...startSwing(w, x, y, x + 1, y, 1), x, y };
   w.events.push({ type: 'neckOut', id: -1, x, y });

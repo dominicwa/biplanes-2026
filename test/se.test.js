@@ -406,7 +406,7 @@ test('the score is logged as it goes, and the awards are counted', () => {
   assert.deepEqual(w.scoreLog.at(-1).slice(1), [1, 0]);
 });
 
-test('No Players: clicks cut engines, set balloons off, send cows running, make nuggets and eggs', () => {
+test('Auto Pilot: clicks cut engines, set balloons off, send cows running, make nuggets and eggs', () => {
   const w = createWorld(se({ dayNight: true }), { seed: 1 });
   const p = fly(w, 60, 60, 60);
   const goat = put(w, 150);
@@ -432,7 +432,7 @@ test('No Players: clicks cut engines, set balloons off, send cows running, make 
   assert.ok(Math.abs(((timeOfDay(w) - day + 1) % 1) - 0.5) < 0.05, `day moved ${timeOfDay(w) - day}`);
 });
 
-test('No Players: a fingertip reaches a little further than the mouse', () => {
+test('Auto Pilot: a fingertip reaches a little further than the mouse', () => {
   const w = createWorld(se(), { seed: 1 });
   const p = fly(w, 60, 60, 60);
   const tap = (touch) => { w.pokes.push({ type: 'down', x: p.x + 12, y: p.y, touch }, { type: 'up' }); stepWorld(w, [level, idle], TICK); };
@@ -440,7 +440,7 @@ test('No Players: a fingertip reaches a little further than the mouse', () => {
   tap(true); assert.equal(p.engine, false);
 });
 
-test('No Players: a hook on the mouse picks up an animal and throws it when let go', () => {
+test('Auto Pilot: a hook on the mouse picks up an animal and throws it when let go', () => {
   const w = createWorld(se(), { seed: 1 });
   w.planes.forEach((q) => { q.state = 'dead'; q.respawnT = 1e9; });
   const goat = put(w, 150);

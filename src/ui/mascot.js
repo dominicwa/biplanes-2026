@@ -22,12 +22,12 @@ const THOUGHTS = {
   pilot: [
     'Classic mode sucks. If only there was some kind of Animal Mayhem mode.',
     "Who wants to play like it's 1989? Not me... I'd rather there were goats.",
-    "No Players? Sounds like a waste of my time. I'd probably get bored and start clicking on things.",
+    "Auto Pilot? Sounds like a waste of my time. I'd probably get bored and start clicking on things.",
   ],
   animal: [
     "The miracle of AI has made all this possible. I never in my lifetime thought I'd see a mighty eagle nose diving a frolicking goat.",
     "Barbara? I've heard rumours. They say she sings to the Weather Gods.",
-    "No Players? Sounds like a waste of my time. I'd probably get bored and start clicking on things.",
+    "Auto Pilot? Sounds like a waste of my time. I'd probably get bored and start clicking on things.",
   ],
   dog: [
     'Cornflakes. Golf. Sunglasses. In that order.',
@@ -69,11 +69,17 @@ const DOG_SIZE = 1.6;
 const FLAKES = ['#f2c14e', '#e8a93a', '#f7d27a', '#d9962b'];
 const BLOOD = ['#c1121f', '#9d0208', '#e5383b', '#7a0010'];
 
+/** Short screens, like phones on their side (the same as the title screen's compact layout in style.css). */
+export const SMALL_SCREEN = '(max-height: 500px)';
+
 export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {} } = {}) {
   const canvas = h('canvas', { class: 'bp-mascot', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'bp-bubble hidden' });
   overlay.append(canvas, bubble);
   const ctx = canvas.getContext('2d');
+  // small screens: the title box fills the screen, so the visitor walks along the bottom instead,
+  // in front of the box (and turns round at the edges rather than falling off them)
+  const small = matchMedia(SMALL_SCREEN);
   let raf = 0, last = 0, a = null, parts = [], stains = [], thinkT = 0, sayT = 0, lastThought = -1, ball = null, goneT = 0, modeId = 'classic';
 
   /** A new visitor: `force` ({ kind, script }) picks it, from the console. */
@@ -210,7 +216,7 @@ export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {
         if (a.roll) a.rot += a.dir * k.speed * 3 * dt / 1.3;
         if (a.x < edge || a.x > 1 - edge) {
           // at the edge: mostly it turns round, but now and then it goes over
-          if (Math.random() < 0.22) { a.state = 'slip'; a.t = 0.7; }
+          if (Math.random() < 0.22 && !small.matches) { a.state = 'slip'; a.t = 0.7; }
           else { a.dir = a.x < 0.5 ? 1 : -1; a.x = Math.max(edge, Math.min(1 - edge, a.x)); }
         }
       }
@@ -396,7 +402,8 @@ export function makeMascot(overlay, box, { onSplat = () => {}, onSound = () => {
     const W = Math.round(o.width * dpr), H = Math.round(o.height * dpr);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     const unit = Math.max(1.8, Math.min(3.2, o.width / 300));
-    const top = b.top - o.top, left = b.left - o.left + 10, width = b.width - 20;
+    const low = small.matches;
+    const top = low ? o.height - 4 : b.top - o.top, left = low ? 10 : b.left - o.left + 10, width = low ? o.width - 20 : b.width - 20;
     step(dt, top, left, width, unit, o.height);
     draw(top, left, width, unit, o.height);
   }

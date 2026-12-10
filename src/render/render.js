@@ -378,7 +378,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       else if (p.state === 'air' && p.engine && p.strain > w.cfg.climbLimit * 0.55 && Math.random() < 0.25) puff(p.x - Math.cos(p.a) * 6, p.y + Math.sin(p.a) * 6, 'rgba(70,70,70,0.45)', 1.1);
     }
     if (w.spray) {
-      // cornflakes out of the pointer (No Players), the way it's moving
+      // cornflakes out of the pointer (Auto Pilot), the way it's moving
       const sp = w.spray;
       for (let i = 0; i < 6; i++) {
         const v = 60 + Math.random() * 50, sx = (Math.random() - 0.5) * 18;
@@ -643,7 +643,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const q of sludge) drawSludgeBlob(ctx, q.x, q.y, q.r * 1.25, 0);
     ctx.globalAlpha = 1;
     sludge.forEach((q, i) => drawSludgeBlob(ctx, q.x, q.y, q.r, 1 + (i % 3)));
-    // the pointer's flute and neck, in No Players mode
+    // the pointer's flute and neck, in Auto Pilot mode
     if (w.pointerFlute) { const f = w.pointerFlute; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(-0.5 + Math.sin(frameT * 5) * 0.08); ctx.scale(1.3, 1.3); drawFlute(ctx); ctx.restore(); }
     if (w.mouseNeck) { const m = w.mouseNeck, hd = neckHead(m, m.x, m.y, w.cfg.neckLen); if (hd.l > 1) drawNeck(ctx, m.x, m.y, hd.x, hd.y, hd.ang + m.dir * Math.PI / 2, { bend: -m.dir * 0.5 * Math.sin(Math.PI * hd.k) }); }
     ctx.globalAlpha = 1;
@@ -663,7 +663,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const c of w.cups || []) {
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(0.55, 0.55); ctx.translate(0, 1.8); drawTeacup(ctx); ctx.restore();
     }
-    // the hook on the mouse pointer (No Players)
+    // the hook on the mouse pointer (Auto Pilot)
     if (w.mouseHook && w.pointer) {
       const k = w.mouseHook, pts = k.pts, end = pts[pts.length - 1], prev = pts[pts.length - 2];
       ctx.strokeStyle = '#6b5233'; ctx.lineWidth = 0.45;
@@ -1185,7 +1185,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.fillStyle = p.state === 'dead' ? '#555' : p.engine ? '#7bd389' : (Math.floor(performance.now() / 200) % 2 ? '#ff4d4d' : '#552222');
       ctx.beginPath(); ctx.arc(gx + 11, y - 3.8, 1.5, 0, Math.PI * 2); ctx.fill();
       // the tool picked
-      // the tool picked (in No Players, the pointer's tool, on both)
+      // the tool picked (in Auto Pilot, the pointer's tool, on both)
       const tool = w.noPlayers && w.cfg.tools.length ? w.mouseTool : p.tool;
       if (tool) {
         const ix = right ? gx - 9 : gx + 15, iy = y - 9.5;

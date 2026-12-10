@@ -49,7 +49,7 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
     scoreLog: [[0, ...planes.map(() => 0)]],
     stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0, ears: 0, pods: 0, slimes: 0, swats: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, spray: null,
-    // the pointer's tool in No Players mode
+    // the pointer's tool in Auto Pilot mode
     mouseTool: cfg.tools.includes('hook') ? 'hook' : cfg.tools[0] || 'hook', over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,

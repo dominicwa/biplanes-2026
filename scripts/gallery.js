@@ -14,7 +14,7 @@ mkdirSync(out, { recursive: true });
 const url = pathToFileURL(root + 'dist/index.html').href;
 const browser = await chromium.launch();
 
-/** A No Players game in a mode (0 Classic, 1 Animal Mayhem, 2 Mr. Dog Fan Club), with Math.random seeded so the effects repeat. */
+/** A Auto Pilot game in a mode (0 Classic, 1 Animal Mayhem, 2 Mr. Dog Fan Club), with Math.random seeded so the effects repeat. */
 async function game(mode) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage();
@@ -26,7 +26,7 @@ async function game(mode) {
   await p.waitForTimeout(300);
   await p.addStyleTag({ content: '.bp-pause, .bp-modetag { display: none !important; }' });
   for (let i = 0; i < mode; i++) await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForTimeout(300);
   return [ctx, p];
 }

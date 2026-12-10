@@ -77,13 +77,13 @@ as plans change, and tick them off when they ship.
   - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
   - [x] Chicken feed: chickens gobble it and grow up to 10x, fight over it, and the biggest eats the rest; on the other plane, chickens grab on and drag it down
 - [x] Menus: left and right move between buttons, and the mode arrows can be selected
-- [x] Title screen: a random animal wanders on top of the menu, thinking out loud (and sometimes falls off and splats); One Player, Two Players and No Players, with small subtitles; How to Play (controls and rules) and Settings
+- [x] Title screen: a random animal wanders on top of the menu, thinking out loud (and sometimes falls off and splats); One Player, Two Players and Auto Pilot, with small subtitles; How to Play (controls and rules) and Settings
 - [x] 2026 SE title screen starts in the middle of things: animals about and rain or snow
 - [x] The mode's name at the top of the screen while playing
 - [x] Settings: Capital Case labels; equal columns; secondary weapons switched on and off like the animals
 - [x] Secondary weapons: B uses the one picked, Q/R, [ and ], LB/RB or the touch arrows change it; its picture is by the score
 - [x] Touch buttons bigger; the weapon button shows the weapon, with arrows either side
-- [x] No Players: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
+- [x] Auto Pilot: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
 - [x] Balloon burners flare now and then (2026 SE)
 - [x] The end of the game: everything explodes in colour, a giant biplane fills the screen with smoke, a giant eagle blows it away to show the scoreboard (trophy, score, a graph of the score, up to four ribbon-badge special achievements); End Game in the pause menu
 - [x] Near misses scare the poop out of animals (sized by the animal and how close the miss was; snow-capped and steaming in winter)

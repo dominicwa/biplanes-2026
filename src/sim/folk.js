@@ -524,7 +524,7 @@ export function knock(w, a, by = -1) {
   return true;
 }
 
-/** A click on a character in No Players mode. Returns true if it did something. */
+/** A click on a character in Auto Pilot mode. Returns true if it did something. */
 export function pokeFolk(w, a) {
   if (a.kind === 'sausage' && SCARED.has(a.state)) {
     a.state = 'curl'; a.t = 0.28; a.dir = w.rng() < 0.5 ? 1 : -1;

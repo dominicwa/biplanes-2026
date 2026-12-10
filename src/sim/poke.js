@@ -1,4 +1,4 @@
-// The mouse in No Players mode. Clicks reach the simulation as "pokes" queued on the world
+// The mouse in Auto Pilot mode. Clicks reach the simulation as "pokes" queued on the world
 // (w.pokes), so whatever they do still happens inside the deterministic step:
 //   a plane: its engine cuts out
 //   a balloon: the burner roars and it shoots off up into the sky for good

@@ -47,7 +47,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
-- No Players: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
+- Auto Pilot: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
 - Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Every result goes on the Scoreboard.
 
 ### Rules

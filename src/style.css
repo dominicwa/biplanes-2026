@@ -203,13 +203,19 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-recent b { font-weight: 600; }
 .bp-recent b.won { font-weight: 800; color: #f2c14e; }
 .bp-recent span { display: block; font-size: 11.5px; opacity: 0.6; }
-/* short screens (phones on their side): the title menu, with Online, has to fit */
-@media (max-height: 460px) {
+/* the four ways to play: one per row, or two per row on small screens */
+.bp-play { display: grid; grid-template-columns: 1fr; gap: 9px; }
+/* short screens, like phones on their side (keep in step with SMALL_SCREEN in mascot.js): the title box has to fit, and the
+   visitor walks along the bottom of the screen instead of on top of it */
+@media (max-height: 500px) {
   .bp-menu[data-screen=main] { padding-top: 12px; padding-bottom: 12px; gap: 6px; }
   .bp-menu[data-screen=main] .bp-title { font-size: 32px; }
   .bp-menu[data-screen=main] .bp-title span { font-size: 15px; margin-top: 2px; }
   .bp-menu[data-screen=main] .bp-mode { margin-bottom: 0; }
-  .bp-menu[data-screen=main] .bp-btn { min-height: 38px; padding: 6px 12px; font-size: 15px; }
-  .bp-menu[data-screen=main] .bp-btn-sub { font-size: 10px; }
-  .bp-menu[data-screen=main] .bp-split { gap: 6px; }
+  .bp-menu[data-screen=main] .bp-btn { min-height: 38px; padding: 6px 10px; font-size: 15px; }
+  .bp-menu[data-screen=main] .bp-btn-sub { font-size: 10px; letter-spacing: 0; white-space: nowrap; }
+  .bp-bubble { font-size: 12px; padding: 7px 10px; }
+  .bp-menu[data-screen=main] .bp-split, .bp-play { gap: 6px; }
+  .bp-play { grid-template-columns: 1fr 1fr; }
+  .bp-play > :last-child:nth-child(odd) { grid-column: span 2; }
 }

@@ -191,7 +191,7 @@ export function stepHooks(w, inputs, dt, pressedAlt) {
   }
 }
 
-/** A hook hanging from the mouse pointer (No Players mode), while the button is held. */
+/** A hook hanging from the mouse pointer (Auto Pilot mode), while the button is held. */
 export function startMouseHook(w, x, y) {
   const pts = Array.from({ length: NODES }, (_, i) => ({ x, y: y + i * 2, ox: x, oy: y + i * 2 }));
   w.mouseHook = { owner: -1, state: 'out', len: 26, x, y: y + 18, vx: 0, vy: 0, carry: null, pts };

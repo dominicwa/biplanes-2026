@@ -66,7 +66,7 @@ export function start(container, opts = {}) {
   applySettings();
 
   // screen: 'menu' (title, with the computer playing behind it), 'play', 'paused' or 'over'
-  // mode: '1p', '2p', 'demo' (No Players, and behind the title) or 'online'
+  // mode: '1p', '2p', 'demo' (Auto Pilot, and behind the title) or 'online'
   let world, slots, pilots, mode = 'demo', screen = 'menu';
   /** both sets of keys and the first gamepad fly the one plane */
   const solo = () => mode === '1p' || mode === 'online';
@@ -255,7 +255,7 @@ export function start(container, opts = {}) {
     if (online?.note) menu.status(online.note);
   }
 
-  // No Players: the mouse or a finger can poke at things (the world does what a poke means).
+  // Auto Pilot: the mouse or a finger can poke at things (the world does what a poke means).
   // One pointer at a time, so a second finger doesn't yank the hook about.
   let poker = null;
   const release = () => { if (poker === null) return; poker = null; if (world.pointer) world.pokes.push({ type: 'up' }); };
@@ -310,7 +310,7 @@ export function start(container, opts = {}) {
   menu.show('main');
 
   let last = performance.now(), acc = 0, raf = 0, frameT = 0, menuPadPrev = {}, demoCycle = 0, gameRect = '';
-  /** No Players: the usual keys and gamepad buttons change the pointer's tool. */
+  /** Auto Pilot: the usual keys and gamepad buttons change the pointer's tool. */
   function demoTools(dt) {
     let c = 0;
     for (const i of [0, 1]) {

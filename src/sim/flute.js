@@ -102,7 +102,7 @@ export function stepFlute(w, dt, pressedAlt) {
       if (p.slimeT <= 0) { p.slimeT = 0; p.fitT = 0; w.events.push({ type: 'slimeOff', id: p.id, x: p.x, y: p.y }); }
     }
   }
-  // the pointer's flute, in No Players mode
+  // the pointer's flute, in Auto Pilot mode
   const f = w.pointerFlute;
   if (f) {
     f.t -= dt; f.noteT -= dt;

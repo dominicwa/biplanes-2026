@@ -195,10 +195,12 @@ export function makeMenu(root, api) {
       h('span', { class: 'bp-version' }, 'v' + VERSION),
       h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
       carousel(),
-      button('One Player', () => api.onStart('1p'), 'primary', 'Human vs Computer'),
-      button('Two Players', () => api.onStart('2p'), '', 'Human vs Human'),
-      button('No Players', () => api.onStart('demo'), '', 'Computer vs Computer'),
-      api.net?.available ? button('Online', () => { api.net.connect(); show('online'); }, '', 'Human vs Human, Anywhere') : null,
+      // one per row; two per row on small screens
+      h('div', { class: 'bp-play' },
+        button('One Player', () => api.onStart('1p'), 'primary', 'Human vs Computer'),
+        button('Two Players', () => api.onStart('2p'), '', 'Human vs Human'),
+        api.net?.available ? button('Online', () => { api.net.connect(); show('online'); }, '', 'Human vs Human, Anywhere') : null,
+        button('Auto Pilot', () => api.onStart('demo'), '', 'Computer vs Computer')),
       h('div', { class: 'bp-split' }, button('How to Play', () => show('howto')), button('Settings', () => show('settings'))),
     ],
     pause: () => [
