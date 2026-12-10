@@ -88,3 +88,14 @@ test('dmath agrees with Math to a unit or two in the last place', async () => {
   }
   for (const [y, x] of [[0, 0], [-0, 0], [0, -0], [-0, -0], [1, 0], [-1, 0], [0, -1], [-0, -1]]) assert.ok(Object.is(M.atan2(y, x), Math.atan2(y, x)), `atan2(${y}, ${x})`);
 });
+
+test('findServer: an empty tag is the server that served the page, at its own folder (behind a proxy path too)', async () => {
+  const { findServer } = await import('../src/net/client.js');
+  const doc = (c) => ({ querySelector: () => (c == null ? null : { getAttribute: () => c }) });
+  const at = (href, c) => findServer(new URL(href), doc(c));
+  assert.deepEqual(at('https://x.com/', ''), { ws: 'wss://x.com/ws', http: 'https://x.com' });
+  assert.deepEqual(at('https://x.com/pilot/', ''), { ws: 'wss://x.com/pilot/ws', http: 'https://x.com/pilot' });
+  assert.deepEqual(at('http://x.com/pilot/play/b2/', ''), { ws: 'ws://x.com/pilot/play/b2/ws', http: 'http://x.com/pilot/play/b2' });
+  assert.deepEqual(at('https://me.github.io/biplanes-2026/', 'https://x.com/pilot/'), { ws: 'wss://x.com/pilot/ws', http: 'https://x.com/pilot' });
+  assert.equal(at('https://me.github.io/', null), null);
+});

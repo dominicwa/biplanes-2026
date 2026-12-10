@@ -10,7 +10,9 @@ const STORE_KEY = 'biplanes2026.pilot';
 /**
  * Where the server is, if there is one: `?server=` on the page's address, else the
  * `<meta name="biplanes-server">` the build (or the server serving the game) put in the page.
- * An empty one means the server that served the page. Returns `{ ws, http }` or null.
+ * An empty one means the server that served the page, at the page's own folder (so a server
+ * behind a proxy path, like https://example.com/pilot/, still finds itself). Returns
+ * `{ ws, http }` or null.
  */
 export function findServer(loc = location, doc = document) {
   let s = new URLSearchParams(loc.search).get('server');
@@ -18,24 +20,24 @@ export function findServer(loc = location, doc = document) {
   if (s == null) return null;
   s = s.trim();
   let base;
-  try { base = new URL(s || '/', loc.href); } catch { return null; }
+  try { base = new URL(s || '.', loc.href); } catch { return null; }
   if (!/^(https?|wss?):$/.test(base.protocol)) return null;
   const secure = base.protocol === 'https:' || base.protocol === 'wss:';
   const host = base.host, path = base.pathname.replace(/\/+$/, '');
   return { ws: `${secure ? 'wss' : 'ws'}://${host}${path}/ws`, http: `${secure ? 'https' : 'http'}://${host}${path}` };
 }
 
+/** The pilot on this device: their name, and the session that proves a reserved one is theirs. */
 function loadPilot() {
   let p = {};
   try { p = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* storage unavailable */ }
-  if (typeof p.token !== 'string' || p.token.length < 16) {
-    const b = new Uint8Array(18);
-    crypto.getRandomValues(b);
-    p.token = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  }
-  p.name = typeof p.name === 'string' ? p.name : '';
-  return p;
+  return {
+    name: typeof p.name === 'string' ? p.name : '',
+    session: typeof p.session === 'string' ? p.session : '',
+    reserved: typeof p.reserved === 'string' ? p.reserved : '',
+  };
 }
+const nameKey = (s) => cleanName(s).toLowerCase();
 const savePilot = (p) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } };
 
 /** What the server's error codes mean, for the player. */
@@ -43,9 +45,23 @@ export function errorText(m) {
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   if (m.code === 'version') return newer(m.server, VERSION) ? `The server has v${m.server}. Reload the page to update the game.` : `The server is still on v${m.server}. Try again once it's been updated.`;
   if (m.code === 'nocode') return 'No match is waiting with that code.';
+  if (m.code === 'reserved') return 'That name is reserved. Type its Pilot Code, or pick another name.';
+  if (m.code === 'full') return 'The server is full just now. Try again in a minute.';
   if (m.code === 'closed') return 'Lost the connection to the server.';
   if (m.code === 'offline') return "Can't reach the server just now.";
   return 'Something went wrong. Try again.';
+}
+
+/** What a try at a Pilot Code came to, for the player. */
+export function loginText(m) {
+  if (m.state === 'new') return 'Reserved! Nobody else can fly as you now.';
+  if (m.state === 'ok') return 'Welcome back!';
+  if (m.state === 'wrong') return "That isn't the name's Pilot Code.";
+  if (m.state === 'locked') { const min = Math.max(1, Math.ceil((m.until - Date.now()) / 60000)); return `Too many wrong codes. Try again in ${min} minute${min === 1 ? '' : 's'}.`; }
+  if (m.state === 'short') return 'A Pilot Code needs at least 4 characters.';
+  if (m.state === 'noname') return 'Pick a Pilot Name first.';
+  if (m.state === 'slow') return 'Hold on a moment and try again.';
+  return '';
 }
 
 /**
@@ -56,7 +72,9 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
   const pilot = loadPilot();
   let ws = null, welcomed = false, helloName = null, queue = [], pinger = 0, rtt = 0, lastIn = null;
   const raw = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
-  const hello = () => { helloName = cleanName(pilot.name); raw({ t: 'hello', v: VERSION, p: NET_PROTOCOL, token: pilot.token, name: helloName }); };
+  // the session goes with the name it reserved, and only with that one
+  const mine = () => !!pilot.session && nameKey(pilot.name) === nameKey(pilot.reserved);
+  const hello = () => { helloName = cleanName(pilot.name); raw({ t: 'hello', v: VERSION, p: NET_PROTOCOL, token: mine() ? pilot.session : '', name: helloName }); };
 
   function connect() {
     if (!server) return;
@@ -66,13 +84,22 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     const me = ws;
     ws.onopen = () => {
       hello();
-      pinger = setInterval(() => raw({ t: 'ping', c: performance.now() }), 2000);
+      pinger = setInterval(() => raw({ t: 'ping', c: performance.now(), r: Math.round(rtt) }), 2000);
     };
     ws.onmessage = (e) => {
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'pong') { rtt = performance.now() - m.c; return; }
-      if (m.t === 'welcome') { welcomed = true; const q = queue; queue = []; q.forEach(send); }
+      if (m.t === 'welcome') {
+        welcomed = true;
+        // a session the server no longer knows is forgotten
+        if (mine() && !m.reserved) { pilot.session = ''; pilot.reserved = ''; savePilot(pilot); }
+        const q = queue; queue = []; q.forEach(send);
+      }
+      if (m.t === 'login') {
+        if (m.state === 'new' || m.state === 'ok') { pilot.session = m.token; pilot.reserved = m.name; helloName = cleanName(pilot.name); savePilot(pilot); }
+        if (m.state === 'out') { pilot.session = ''; pilot.reserved = ''; savePilot(pilot); }
+      }
       onMessage(m);
     };
     ws.onclose = () => {
@@ -97,6 +124,13 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     get rtt() { return rtt; },
     get name() { return pilot.name; },
     set name(v) { pilot.name = String(v).slice(0, 24); savePilot(pilot); },
+    /** Whether the name typed is one this device has reserved. */
+    get mine() { return mine(); },
+    /** Is a name free, reserved, or ours? The answer comes back as `{ t: 'name' }`. */
+    checkName: (name) => send({ t: 'checkName', name }),
+    /** Reserve the name with a code, or prove it's ours. The answer comes back as `{ t: 'login' }`. */
+    login: (code) => send({ t: 'login', name: pilot.name, code }),
+    logout() { if (welcomed) raw({ t: 'logout' }); pilot.session = ''; pilot.reserved = ''; savePilot(pilot); },
     quick: (mode) => send({ t: 'quick', mode }),
     host: (mode, target) => send({ t: 'host', mode, target }),
     join: (code) => send({ t: 'join', code }),
@@ -112,9 +146,12 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
       raw({ t: 'in', i: e });
     },
     resetInput() { lastIn = null; },
-    async scoreboard(mode) {
+    async scoreboard(period = 'week', mode = '') {
       if (!server) throw new Error('no server');
-      const r = await fetch(`${server.http}/api/scoreboard${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`);
+      const q = new URLSearchParams({ period });
+      if (mode) q.set('mode', mode);
+      if (mine()) q.set('me', pilot.reserved);
+      const r = await fetch(`${server.http}/api/scoreboard?${q}`);
       if (!r.ok) throw new Error('scoreboard ' + r.status);
       return r.json();
     },

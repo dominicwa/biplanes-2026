@@ -1,50 +1,105 @@
-# The Server
+# The Pilot Server
 
-Online play (Human vs Human, anywhere) and the scoreboard need a server. It's all in this repo
-and runs anywhere Docker does: no accounts, no outside services.
+Online play (Human vs Human, anywhere), reserved pilot names and the scoreboards run on the
+**Pilot Server**: one Go program in `pilot-server/`, with the game's own simulation and the
+built game inside it. It runs anywhere Docker does (or as a plain binary): no accounts, no
+outside services.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  A[Player 1's browser] -- controls --> S
-  B[Player 2's browser] -- controls --> S
-  S[Game server<br/>Node, WebSocket /ws] -- every input, on the tick it lands --> A
-  S -- every input, on the tick it lands --> B
-  S --- D[(SQLite<br/>biplanes.db)]
-  C[Caddy<br/>HTTPS, wss] --> S
+  A[Player 1's browser] -- controls --> P
+  B[Player 2's browser] -- controls --> P
+  P[Game ports, on one address :8787<br/>WebSocket /ws, scoreboards] -- every input, on the tick it lands --> A
+  P -- every input, on the tick it lands --> B
+  P --- D[(SQLite<br/>pilot.db)]
+  M[Admin page :8700<br/>settings, monitoring, messages] --- D
+  M -. starts, stops, changes .-> P
+  C[Caddy or nginx<br/>HTTPS, wss] --> P
+  C -- /admin/ --> M
 ```
 
-- **One container.** `server/` is a small Node program: matchmaking (Quick Match by mode, or a
-  private match with a four-letter code), the matches themselves, the scoreboard at
-  `/api/scoreboard` and, as a bonus, the built game, so the server's own address is a place to
-  play too.
-- **The server runs every match.** It runs the game's own simulation (`src/sim/`) at 120 ticks a
-  second. Players only send their controls. The server stamps each change with the tick it lands
-  on and sends the stream to both players, whose copies of the game play it back a few
-  hundredths of a second behind. Nobody can cheat their score, and it costs very little
-  bandwidth.
+- **One program, many games.** The Pilot Server keeps pilots (reserved names and their data)
+  for every game, and runs **game ports**: copies of a game's online side. Today there's one
+  kind, Biplanes 2026, and the first one, `biplanes`, is made on the first run. More can be
+  added, turned off and on, and changed from the admin page while it runs; each has its own
+  settings, scoreboards and match log.
+- **One address for every port** (`:8787`), so the web server in front needs one rule however
+  many ports there are. A request goes to the port whose **Domains** setting has its domain
+  (`biplanes-2.example.com`), else to `/play/<port id>/` (`https://example.com/play/biplanes-2/`).
+  The front page (`/`) is a grid of the running games to pick from (a port's **On the games
+  page** setting hides it), and the rest (`/ws`, `/api/...`) goes to the default port
+  (`biplanes`), so a copy of the game elsewhere, like GitHub Pages, can point at the shared
+  address itself. The game a port serves connects back the same way. A
+  port can have an address of its own too, but doesn't need one.
+- **The server runs every match.** It runs the game's own simulation (`src/sim/`, bundled by
+  `scripts/build-sim.js` into `pilot-server/internal/sim/sim.js`) in [goja](https://github.com/dop251/goja),
+  a JavaScript engine written in Go, one engine per match, at 120 ticks a second. Players only
+  send their controls. The server stamps each change with the tick it lands on and sends the
+  stream to both players, whose copies of the game play it back a few hundredths of a second
+  behind. Nobody can cheat their score, and it costs very little bandwidth.
 - **Staying in step.** Both copies must match the server exactly, so the simulation does its
-  maths with `src/sim/dmath.js` (browsers disagree in the last digit of `Math.sin` and friends).
-  Every second the server sends a hash of its world. If a player's world ever drifts, it asks
-  for the server's whole world and carries on from that.
-- **The scoreboard** is one SQLite file in WAL mode on a Docker volume: every finished match
-  (and walkovers when someone leaves), counted by pilot name.
+  maths with `src/sim/dmath.js` (JavaScript engines disagree in the last digit of `Math.sin` and
+  friends). Every second the server sends a hash of its world. If a player's world ever drifts,
+  it asks for the server's whole world and carries on from that. The port tests play matches
+  through the server and check every hash.
+- **Pilots.** A name is free to use until someone reserves it with a **Pilot Code** (4 or more
+  characters). The code is stored only as an argon2id hash. Get it right and the browser keeps a
+  session, so it's remembered next time. There's no email and no recovery: a forgotten code
+  means a lost name. Guessing is slowed right down: 5 wrong codes for a name lock it for 15
+  minutes, doubling each time (up to a day); 20 wrong codes from one address lock that address
+  for an hour. Pilots can keep data on the server, for every game (`pilot`) or for one
+  (`biplanes-2026`): settings, taunts, and later achievements and friends.
+- **Scoreboards.** Only matches with at least one reserved name count. **This Week** (from Monday,
+  UTC, and the one shown first) and **This Month** start afresh each period, so newer pilots
+  get a look in. They rank by wins, then win rate, then points, among pilots with at least 3
+  matches in the period. **All Time** ranks by an Elo rating (everyone starts at 1000; beating a
+  stronger pilot gains more) among pilots with at least 5 matches. Every match is logged with
+  both pilots' stats (kills, balloons, cows, eagle time and the rest the end of the game awards come from), for detailed stats later. Those minimums
+  and the board size are settings.
 - **Caddy** sits in front for HTTPS and secure WebSockets, and fetches its own certificates.
+
+## The admin page
+
+At `/admin/` behind Caddy (or `http://127.0.0.1:8700/` on the machine). It shows and changes, at
+once and without a restart:
+
+- the server: uptime, CPU, memory, goroutines;
+- each port: pilots online, waiting and playing, the matches and pilots right now, and what
+  to watch as it grows: **tick ms** (average, p95, worst: the cost of one simulation step),
+  **matches per core** (what one core could run at that cost), **most ticks behind** (a match
+  falling behind real time means the machine is too busy), lag, resyncs, dropped players and
+  errors;
+- each port's settings: Quick Match length, most matches and pilots at once, the scoreboard's
+  size and minimums, the pages allowed to connect, its domains, whether to serve the game, taunt sounds,
+  and a message on the Online screen;
+- a message to everyone connected, shown over the game;
+- identity: reserved names, logins and wrong codes, and the lockouts (with a Clear button);
+- new ports, and turning ports off and on;
+- the admin password, and each port's console password (for the game's coming `?admin`
+  console).
+
+The password comes from `PILOT_ADMIN_PASSWORD`, or is made up on the first run and printed in the
+log (`docker compose logs pilot`). Wrong passwords lock an address out for a while.
+
+**Prometheus** can scrape `/metrics` on the admin address (open from the machine itself and
+private networks; through Caddy it needs the admin login): the same numbers, per port.
 
 ## Try it on your own machine
 
-Without Docker (Node 22.13 or later):
+With Go 1.26 and Node 22.13 or later:
 
 ```sh
-npm install && npm run build      # the game, so the server can serve it
-npm install --prefix server
-npm run server                    # http://localhost:8787, scoreboard in server/data/
+npm install
+npm run server          # builds the game and the simulation, then runs the Pilot Server
 ```
 
-Open <http://localhost:8787/> in two windows and choose **Online**. While working on the game,
-`npm run dev` and <http://localhost:8080/?server=http://localhost:8787> use the server with the
-unbuilt game.
+The game is at <http://localhost:8787/> (open it in two windows and choose **Online**) and the
+admin page at <http://localhost:8700/> (the password is in the log). Data goes in
+`pilot-server/data/`. While working on the game, `npm run dev` and
+<http://localhost:8080/?server=http://localhost:8787> use the server with the unbuilt game.
+`npm run server:test` runs the server's tests.
 
 With Docker, the whole stack (Caddy on <https://localhost>, with a certificate your browser won't
 know):
@@ -59,22 +114,107 @@ docker compose up --build
 Any Linux machine with Docker and the compose plugin, and a domain name pointing at it.
 
 1. Copy `docker-compose.yml`, `Caddyfile` and `.env.example` into a folder on the server (or
-   clone the repo), then `cp .env.example .env` and set `DOMAIN`. Set `ALLOWED_ORIGINS` to the
-   pages allowed to connect, for example `https://<you>.github.io,https://<your domain>`.
+   clone the repo), then `cp .env.example .env` and set `DOMAIN` and `PILOT_ADMIN_PASSWORD`.
+   Set `PILOT_ALLOWED_ORIGINS` to the pages allowed to connect, for example
+   `https://<you>.github.io,https://<your domain>`.
 2. `docker compose up -d --build` (or let the workflow below build it for you).
-3. Check <https://your.domain/api/status>.
+3. Check <https://your.domain/api/status> and <https://your.domain/admin/>.
 
-Already have a web server on ports 80 and 443? Run only the game server
-(`docker compose up -d --build biplanes`) and point your proxy at `127.0.0.1:8787`, passing
-WebSocket upgrades through on `/ws`.
+To keep the admin page off the internet, take the `/admin` lines out of the `Caddyfile` and
+reach it with `ssh -L 8700:127.0.0.1:8700 <server>`.
 
-**Backups:** the scoreboard is `biplanes.db` in the `biplanes-data` volume. Copy it with
-`docker compose cp biplanes:/data/biplanes.db .` (the server can keep running).
+### Behind nginx (or another web server you already have)
+
+Take `COMPOSE_PROFILES=caddy` out of `.env`, so only the Pilot Server runs, on `127.0.0.1:8787`
+(every game port) and `127.0.0.1:8700` (the admin page). Then one `server` block, with HTTPS as
+you do it already (certbot, say):
+
+```nginx
+# in the http block, once: WebSocket upgrades
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name biplanes.example.com;
+    # ssl_certificate ... (certbot fills these in)
+
+    location /admin/ {
+        proxy_pass http://127.0.0.1:8700/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location = /admin { return 301 /admin/; }
+
+    # every game port: the game, its WebSocket and its scoreboards
+    location / {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+```
+
+**Under a path instead** (beside other services on one domain): the trailing slashes strip
+the path, and the game, its WebSocket and the admin page all work under it. Set
+`PILOT_SERVER` to `https://example.com/pilot/`.
+
+```nginx
+location /pilot/ {
+    proxy_pass http://127.0.0.1:8787/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+location /pilot-admin/ {
+    proxy_pass http://127.0.0.1:8700/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+**nginx in a container of its own** (on the same machine): `127.0.0.1` there is the nginx
+container, so put the Pilot Server on nginx's Docker network and proxy to it by name. Next to
+`.env`, a `docker-compose.override.yml` (Compose reads it by itself, and the deploy leaves it
+alone):
+
+```yaml
+services:
+  pilot:
+    networks: [default, proxy]
+networks:
+  proxy:
+    external: true
+    name: <nginx's network>   # docker inspect <nginx container> shows it
+```
+
+Then `docker compose up -d`, and `proxy_pass http://pilot-server-pilot-1:8787/;` (and `:8700/`
+for the admin page) in nginx.
+
+A new port then works at once at `https://biplanes.example.com/play/<id>/`, with no change to
+nginx. To give one a domain of its own, add the domain to that `server_name` (and its
+certificate) and to the port's **Domains** setting. `X-Forwarded-For` matters: the lockouts
+count wrong codes by the player's address, which the server reads from it (only when the
+request comes from the machine itself or a private network).
+
+**Backups:** everything is `pilot.db` in the `pilot-data` volume. Copy it with
+`docker compose cp pilot:/data/pilot.db .` (the server can keep running).
 
 ## Connect the game on GitHub Pages
 
 The game finds its server from a `<meta name="biplanes-server">` tag that the build adds when
-`BIPLANES_SERVER` is set. Add a repository **variable** `BIPLANES_SERVER` (Settings > Secrets
+`PILOT_SERVER` is set. Add a repository **variable** `PILOT_SERVER` (Settings > Secrets
 and variables > Actions > Variables) with the server's address, such as
 `https://biplanes.example.com`. The next deploy to Pages (and the release zip) gets an **Online**
 button. Without it there's no button, and the game is just as it was.
@@ -85,39 +225,65 @@ at a server too.
 ## Deploy automatically (optional)
 
 `.github/workflows/server.yml` tests the server on every pull request. On `main` it builds the
-image and pushes it to `ghcr.io/<owner>/biplanes-2026-server` (tagged `latest`, `v<version>` and
+image and pushes it to `ghcr.io/<owner>/pilot-server` (tagged `latest`, `v<version>` and
 `sha-<commit>`). If these are set, it then deploys it:
 
 | Kind | Name | What |
 |---|---|---|
 | Variable | `DEPLOY_HOST` | The server's address. Without it, nothing is deployed. |
 | Variable | `DEPLOY_USER` | Who to log in as (default `deploy`). They need to be able to run `docker`. |
-| Variable | `DEPLOY_PATH` | The folder with `.env` in it (default `biplanes-2026`, in their home). |
+| Variable | `DEPLOY_PATH` | The folder with `.env` in it (default `pilot-server`, in their home). |
 | Variable | `DEPLOY_PORT` | The SSH port (default 22). |
 | Secret | `DEPLOY_SSH_KEY` | A private key that user accepts (make a new one just for this). |
 | Secret | `DEPLOY_KNOWN_HOSTS` | The server's host key line(s): `ssh-keyscan <host>`. |
 
-The deploy copies the compose files across, points `BIPLANES_IMAGE` in `.env` at the image it
-just built, pulls it and restarts. The scoreboard volume and the rest of `.env` stay as they are.
+To try a branch on the server before merging it, run the workflow by hand: Actions > Pilot
+Server > Run workflow, and pick the branch. That builds and deploys only an image tagged
+`sha-<commit>`; nothing is released, and the game on GitHub Pages stays as it is.
+
+Make `.env` in that folder first (from `.env.example`); the deploy stops without one. It copies
+the compose files across, points `PILOT_IMAGE` in `.env` at the image it just built, pulls it and
+restarts. The data volume and the rest of `.env` stay as they are.
 
 Since the game and the server must be the same version, both deploy from the same push to `main`.
 A player who catches them mid-update is told to reload (or to try again in a minute).
 
 ## Settings
 
+In `.env` (see `.env.example`), for Docker Compose:
+
 | Variable | Default | What |
 |---|---|---|
-| `DOMAIN` | `localhost` | Caddy's domain (in `.env`). |
-| `ALLOWED_ORIGINS` | any | Pages allowed to open a WebSocket, comma-separated. |
-| `BIPLANES_PORT` | `8787` | The game server's port on `127.0.0.1`, for a proxy of your own. |
-| `BIPLANES_IMAGE` | built here | A prebuilt image to run instead. |
-| `PORT`, `DB_PATH`, `STATIC_DIR` | `8787`, `/data/biplanes.db`, `/app/dist` | Inside the container; for running `server/index.js` by hand. |
+| `DOMAIN` | `localhost` | Caddy's domain. |
+| `PILOT_ADMIN_PASSWORD` | made up | The admin password (10 or more characters); set, it wins every start. |
+| `PILOT_ALLOWED_ORIGINS` | any | Pages allowed to connect, comma-separated: seeds the first port's setting. |
+| `COMPOSE_PROFILES` | `caddy` | Runs Caddy. Leave it out when another web server is in front. |
+| `PILOT_BIND` | `127.0.0.1` | The address the ports are on. A web server on another machine needs this one's private address. |
+| `PILOT_GAME_PORT`, `PILOT_ADMIN_PORT` | `8787`, `8700` | The ports on `127.0.0.1`, for a proxy of your own. |
+| `PILOT_IMAGE` | built here | A prebuilt image to run instead. |
+
+The program itself reads `PILOT_DATA` (the data folder, default `data`), `PILOT_ADMIN_ADDR`
+(`:8700`), `PILOT_ADDR` (the shared address of every port, `:8787`) and `PILOT_DEFAULT_PORT`
+(`biplanes`). Everything else is on the admin page.
 
 ## The protocol
 
-JSON over the WebSocket at `/ws`. The game says `hello` (version, a random token kept in the
-browser, and a name), then `quick`, `host` or `join`. A match is `start` (mode, seed, which
-plane is yours, names), then `f` frames from the server (the tick it has reached, input changes
-`[tick, plane, [turn, throttle, fire, alt, cycle]]` and now and then a hash), and `over` at the
-end. Players send `in` when their controls change, `desync` to get the server's world (`snap`),
-`again` for a rematch and `leave`. The code is in `server/lobby.js` and `src/net/`.
+JSON over the WebSocket at `/ws` (`NET_PROTOCOL` 2). The game says `hello` (version, protocol,
+its session if it has one, and a name). `welcome` says whether the name is reserved by this
+pilot (`reserved`) or by someone else (`taken`: they can't play under it until they log in).
+
+- Names: `checkName` → `name` (`free`, `reserved` or `yours`); `login` (name and code) → `login`
+  (`new`, `ok`, `wrong`, `locked` with `until`, `short`, `noname`; with a `token` to keep);
+  `logout`.
+- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 16 KB) → `saved`.
+- Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
+  which are reserved), then `f` frames from the server (the tick it has reached, input changes
+  `[tick, plane, [turn, throttle, fire, alt, cycle]]` and now and then a hash), and `over` at the
+  end. Players send `in` when their controls change, `desync` to get the server's world
+  (`snap`), `again` for a rematch and `leave`.
+- `ping` (with the last round trip, for the admin page) → `pong`; `notice` is a message from
+  the admin.
+
+`GET /api/scoreboard?period=week|month|all&mode=<mode>&me=<name>` gives a board, and
+`/api/status` who's about. The server's side is in `pilot-server/internal/biplanes/`, the
+game's in `src/net/`.

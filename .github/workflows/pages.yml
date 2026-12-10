@@ -25,10 +25,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      # online play: the server's address, from the repo variable BIPLANES_SERVER (none: no Online button)
+      # online play: the server's address, from the repo variable PILOT_SERVER (none: no Online button)
       - run: npm run build
         env:
-          BIPLANES_SERVER: ${{ vars.BIPLANES_SERVER }}
+          PILOT_SERVER: ${{ vars.PILOT_SERVER }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -61,7 +61,7 @@ jobs:
       - run: npm ci
       - run: npm run zip
         env:
-          BIPLANES_SERVER: ${{ vars.BIPLANES_SERVER }}
+          PILOT_SERVER: ${{ vars.PILOT_SERVER }}
       - name: Create the release if this version is new
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,30 +1,35 @@
-# The whole online stack: the game server (matches, scoreboard and the game itself) and Caddy
-# in front of it for HTTPS and secure WebSockets, with certificates it fetches by itself.
+# The whole online stack: the Pilot Server (matches, pilots, scoreboards, the game itself and
+# its admin page) and, optionally, Caddy in front of it for HTTPS and secure WebSockets, with
+# certificates it fetches by itself.
 #
-#   cp .env.example .env            # then set DOMAIN
+#   cp .env.example .env            # then set DOMAIN and PILOT_ADMIN_PASSWORD
 #   docker compose up -d --build
 #
-# Already have a web server on ports 80 and 443? Run just the game server
-# (`docker compose up -d --build biplanes`) and point your proxy at 127.0.0.1:8787.
+# Caddy runs when .env has COMPOSE_PROFILES=caddy (as .env.example does). Already have a web
+# server on ports 80 and 443, like nginx? Leave COMPOSE_PROFILES out and point it at
+# 127.0.0.1:8787 (every game port, on one address) and 127.0.0.1:8700 (the admin page).
 # More in docs/server.md.
 
 services:
-  biplanes:
-    # built here by default; the deploy workflow sets BIPLANES_IMAGE to a prebuilt one
-    image: ${BIPLANES_IMAGE:-biplanes-2026-server}
+  pilot:
+    # built here by default; the deploy workflow sets PILOT_IMAGE to a prebuilt one
+    image: ${PILOT_IMAGE:-pilot-server}
     build: .
     restart: unless-stopped
     environment:
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      PILOT_ADMIN_PASSWORD: ${PILOT_ADMIN_PASSWORD:-}
+      PILOT_ALLOWED_ORIGINS: ${PILOT_ALLOWED_ORIGINS:-}
     volumes:
-      - biplanes-data:/data
+      - pilot-data:/data
     ports:
-      - "127.0.0.1:${BIPLANES_PORT:-8787}:8787"
+      - "${PILOT_BIND:-127.0.0.1}:${PILOT_GAME_PORT:-8787}:8787"
+      - "${PILOT_BIND:-127.0.0.1}:${PILOT_ADMIN_PORT:-8700}:8700"
 
   caddy:
+    profiles: [caddy]
     image: caddy:2-alpine
     restart: unless-stopped
-    depends_on: [biplanes]
+    depends_on: [pilot]
     environment:
       DOMAIN: ${DOMAIN:-localhost}
     ports:
@@ -37,6 +42,6 @@ services:
       - caddy-config:/config
 
 volumes:
-  biplanes-data:   # the scoreboard (biplanes.db); back it up by copying the file
+  pilot-data:   # pilot.db: pilots, scoreboards, the match log and the ports' settings
   caddy-data:
   caddy-config:

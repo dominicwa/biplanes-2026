@@ -5,7 +5,35 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.5.0: Online**
+**v0.6.0: the Pilot Server**
+
+- [x] The Pilot Server: one Go program (`pilot-server/`) in place of the Node server, with the game's own simulation inside it (goja) and the built game; one small Docker image
+  - [x] Game ports: copies of a game on addresses of their own, each with its own settings, scoreboards and match log; Biplanes 2026 is the first kind
+  - [x] An admin page: turn ports off and on, add them, change their settings at once, message everyone playing, clear lockouts, change passwords
+  - [x] Monitoring: CPU, memory, the cost of a simulation tick, matches per core, ticks behind, lag, resyncs, drops and errors, on the admin page and for Prometheus (`/metrics`)
+- [x] Pilots: reserve a Pilot Name with a Pilot Code (4 or more characters, kept as an argon2id hash); no email, no recovery
+  - [x] The Online screen checks a name as it's typed (free, reserved, or yours) and remembers the login on this device
+  - [x] Brute force guarding: 5 wrong codes lock a name for 15 minutes, doubling each time; 20 from one address lock it for an hour
+  - [x] Pilot data on the server, for every game or one: ready for settings, taunts, achievements and friends
+- [x] Scoreboards per port, only for matches with a reserved name: This Week (shown first) and This Month by wins (3 matches to appear), All Time by an Elo rating (5 matches); every match logged with both pilots' stats
+- [x] A message from the admin over the game, and a message on the Online screen
+- [ ] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
+
+**Then, towards v0.7.0**
+
+- Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
+- An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
+- Pilot Settings, for a reserved name: up to 3 Mid-Air Taunts (20 characters, and an optional short recorded sound) shown over your plane online, with an admin switch for the sounds; your controls, saved for next time
+
+## Next
+
+- Computer pilot uses the toy box
+- Penguins in the snow
+- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
+
+## Done
+
+**v0.5.0: Online** (released)
 
 - [x] A server of our own, all in this repo and portable: one Docker container (Node, WebSockets, SQLite in WAL mode) with Caddy in front for HTTPS; `docker compose up --build` anywhere
 - [x] Online play, Human vs Human: the server runs every match; players send their controls and play the server's stream back
@@ -16,16 +44,7 @@ as plans change, and tick them off when they ship.
   - [x] The simulation's maths is the same in every browser (dmath.js); a hash every second, and the server's world if a player drifts
 - [x] Scoreboard: wins, losses and the latest matches, per mode or all, by pilot name
 - [x] GitHub Actions (optional): test the server, build the image to GHCR, deploy over SSH
-- [x] The game on GitHub Pages connects to the server named in the `BIPLANES_SERVER` repo variable
-- [ ] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
-
-## Next
-
-- Computer pilot uses the toy box
-- Penguins in the snow
-- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
-
-## Done
+- [x] The game on GitHub Pages connects to the server named in the `PILOT_SERVER` repo variable
 
 **v0.4.0: the Toy Box** (released)
 

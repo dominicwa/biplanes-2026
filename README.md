@@ -48,7 +48,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - Auto Pilot: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
-- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Every result goes on the Scoreboard.
+- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time.
 
 ### Rules
 
@@ -133,13 +133,14 @@ npm run smoke      # build, play it headless in Chromium, screenshots in shots/ 
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run gallery    # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
-npm run server     # the online server on http://localhost:8787 (npm install --prefix server first)
-docker compose up --build   # the whole online stack: game server, scoreboard and HTTPS
+npm run server     # the Pilot Server: the game on http://localhost:8787, its admin page on :8700 (needs Go)
+npm run server:test  # the Pilot Server's tests
+docker compose up --build   # the whole online stack: the Pilot Server and HTTPS
 ```
 
 ### The Server
 
-Online play and the scoreboard run on a small server that's all in this repo: Node, WebSockets and a SQLite file, in one Docker container with Caddy in front for HTTPS. The server runs every match itself and the players' browsers play along. Run it anywhere with Docker; GitHub Actions can build and deploy it, but doesn't have to. All the details are in [docs/server.md](docs/server.md).
+Online play, reserved pilot names and the scoreboards run on the Pilot Server, which is all in this repo: one small Go program with the game's own simulation inside it, a SQLite file, and an admin page to change its settings, watch how it's doing and message everyone playing. It comes in one Docker container with Caddy in front for HTTPS. The server runs every match itself and the players' browsers play along. Run it anywhere with Docker; GitHub Actions can build and deploy it, but doesn't have to. All the details are in [docs/server.md](docs/server.md).
 
 ### Files
 
@@ -153,10 +154,10 @@ src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus, the visitor on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
-server/             the online server: index.js (HTTP and WebSocket), lobby.js (matchmaking and matches), db.js (the SQLite scoreboard)
-Dockerfile          the server image, with the game built in
-docker-compose.yml  the server and Caddy (Caddyfile), set up from .env (see .env.example)
-docs/server.md      how the server works, and how to run and deploy it
+pilot-server/       the Pilot Server, in Go: pilots and their codes, game ports, matches, scoreboards, monitoring and the admin page
+Dockerfile          the Pilot Server image, with the game built in
+docker-compose.yml  the Pilot Server and Caddy (Caddyfile), set up from .env (see .env.example)
+docs/server.md      how the Pilot Server works, and how to run and deploy it
 docs/screenshots/   screenshots used in this README
 docs/gallery/       ten staged shots of each release, to pick README pictures from
 docs/barbara.svg    Barbara, drawn by scripts/barbara.js
@@ -170,7 +171,7 @@ All "art" in the game is vector-based, drawn in code, so it's sharp at any resol
 
 All sound is synthesised with Web Audio (no audio files).
 
-The whole game builds to one self-contained HTML file with no runtime dependencies (online play needs the server, which has one: `ws`).
+The whole game builds to one self-contained HTML file with no runtime dependencies (online play needs the Pilot Server).
 
 ### Contributions
 

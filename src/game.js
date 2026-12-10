@@ -14,7 +14,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
-import { makeNet, makePlayback, errorText } from './net/client.js';
+import { makeNet, makePlayback, errorText, loginText } from './net/client.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -33,7 +33,8 @@ export function start(container, opts = {}) {
   const pauseBtn = h('button', { class: 'bp-pause hidden', 'aria-label': 'Pause' }, '❚❚');
   const rotate = h('div', { class: 'bp-rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
   const modeTag = h('div', { class: 'bp-modetag hidden' });
-  root.append(canvas, modeTag, pauseBtn, rotate);
+  const notice = h('div', { class: 'bp-notice hidden', role: 'status' });
+  root.append(canvas, modeTag, notice, pauseBtn, rotate);
   container.appendChild(root);
 
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, volMusic: 0.6, ...loadSettings() };
@@ -136,11 +137,29 @@ export function start(container, opts = {}) {
   function resume() { screen = 'play'; menu.hide(); audio.unlock(); humans.forEach((hu) => { hu.held = true; }); }
 
   // Online: the connection, what we're waiting for, and the match being played back
-  let lobby = { kind: 'connect' }, netStatus = '', online = null;
+  let lobby = { kind: 'connect' }, netStatus = '', netMessage = '', online = null, afterLogin = null, noticeTimer = 0;
+  // a message from the server's admin, over whatever is on screen
+  function showNotice(text) {
+    notice.textContent = text;
+    notice.classList.remove('hidden');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.classList.add('hidden'), 10000);
+  }
   const net = makeNet({ onMessage: onNet });
   const other = () => (online ? online.pb.names[1 - online.pb.me] : 'Your opponent');
   function onNet(m) {
-    if (m.t === 'welcome') { netStatus = m.online > 1 ? `${m.online - 1} other pilot${m.online === 2 ? '' : 's'} online` : 'Connected'; if (menu.screen === 'online') menu.status(netStatus); }
+    if (m.t === 'welcome') {
+      netStatus = m.online > 1 ? `${m.online - 1} other pilot${m.online === 2 ? '' : 's'} online` : 'Connected';
+      netMessage = m.message || '';
+      if (menu.screen === 'online') { menu.status(netStatus); menu.netMessage(netMessage); menu.nameState(m.reserved ? 'yours' : m.taken ? 'reserved' : net.name.trim() ? 'free' : null); }
+    } else if (m.t === 'name') { if (menu.screen === 'online') menu.nameState(m.state, m.name); }
+    else if (m.t === 'login') {
+      const ok = m.state === 'new' || m.state === 'ok';
+      if (menu.screen === 'online') { menu.status(loginText(m)); if (ok) menu.nameState('yours'); }
+      const next = afterLogin;
+      afterLogin = null;
+      if (ok && next) onlineAction(next.what, next.arg);
+    } else if (m.t === 'notice') { showNotice(m.text); }
     else if (m.t === 'wait') { lobby = m; if (screen === 'menu') menu.show('lobby'); }
     else if (m.t === 'idle') { if (screen === 'menu' && menu.screen === 'lobby') menu.show('online'); }
     else if (m.t === 'start') startOnline(m);
@@ -182,8 +201,11 @@ export function start(container, opts = {}) {
     screen = 'play';
     menu.hide();
   }
-  function onlineAction(what, arg) {
+  function onlineAction(what, arg, then) {
     const id = modeById(settings.mode).id;
+    if (what === 'check') { net.checkName(net.name); return; }
+    if (what === 'login') { afterLogin = then || null; menu.status('Checking the code...'); net.login(arg); return; }
+    if (what === 'logout') { net.logout(); menu.nameState('reserved'); menu.status('Logged out. The name stays reserved.'); return; }
     if (what === 'quick') { lobby = { kind: 'quick', mode: id }; menu.show('lobby'); net.quick(id); }
     else if (what === 'host') { lobby = { kind: 'connect' }; menu.show('lobby'); net.host(id, settings.onlineTarget || 10); }
     else if (what === 'join') { menu.status('Joining...'); net.join(arg); }
@@ -202,6 +224,7 @@ export function start(container, opts = {}) {
     online: () => mode === 'online',
     lobby: () => lobby,
     netStatus: () => netStatus,
+    netMessage: () => netMessage,
     onOnline: onlineAction,
     onStart(m) {
       audio.unlock();
@@ -409,7 +432,7 @@ export function start(container, opts = {}) {
   return {
     stop() {
       cancelAnimationFrame(raf);
-      keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect(); net.close();
+      clearTimeout(noticeTimer); keyboard.destroy(); touch.destroy(); menu.destroy(); audio.destroy(); ro.disconnect(); net.close();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
