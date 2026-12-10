@@ -185,14 +185,6 @@ func (p *Port) Close() {
 
 var metaRe = regexp.MustCompile(`<meta name="biplanes-server"[^>]*>`)
 
-type prefixKey struct{}
-
-// WithPrefix marks a request as reaching the port under a path ("/play/biplanes-2"), so the game
-// it serves knows where its server is.
-func WithPrefix(r *http.Request, prefix string) *http.Request {
-	return r.WithContext(context.WithValue(r.Context(), prefixKey{}, prefix))
-}
-
 // Handler serves the port: /ws, /api/*, and the game.
 func (p *Port) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -220,8 +212,8 @@ func (p *Port) Handler() http.Handler {
 		if strings.HasSuffix(name, "index.html") {
 			// the game served from here plays online here
 			html := metaRe.ReplaceAllString(string(b), "")
-			prefix, _ := r.Context().Value(prefixKey{}).(string)
-			b = []byte(strings.Replace(html, "</head>", `<meta name="biplanes-server" content="`+prefix+`">`+"\n</head>", 1))
+			// empty: the game finds its server at its own folder, wherever a proxy put it
+			b = []byte(strings.Replace(html, "</head>", `<meta name="biplanes-server" content="">`+"\n</head>", 1))
 		}
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeContent(w, r, name, time.Time{}, strings.NewReader(string(b)))

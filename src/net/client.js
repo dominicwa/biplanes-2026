@@ -10,7 +10,9 @@ const STORE_KEY = 'biplanes2026.pilot';
 /**
  * Where the server is, if there is one: `?server=` on the page's address, else the
  * `<meta name="biplanes-server">` the build (or the server serving the game) put in the page.
- * An empty one means the server that served the page. Returns `{ ws, http }` or null.
+ * An empty one means the server that served the page, at the page's own folder (so a server
+ * behind a proxy path, like https://example.com/pilot/, still finds itself). Returns
+ * `{ ws, http }` or null.
  */
 export function findServer(loc = location, doc = document) {
   let s = new URLSearchParams(loc.search).get('server');
@@ -18,7 +20,7 @@ export function findServer(loc = location, doc = document) {
   if (s == null) return null;
   s = s.trim();
   let base;
-  try { base = new URL(s || '/', loc.href); } catch { return null; }
+  try { base = new URL(s || '.', loc.href); } catch { return null; }
   if (!/^(https?|wss?):$/.test(base.protocol)) return null;
   const secure = base.protocol === 'https:' || base.protocol === 'wss:';
   const host = base.host, path = base.pathname.replace(/\/+$/, '');

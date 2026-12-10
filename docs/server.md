@@ -158,6 +158,29 @@ server {
 }
 ```
 
+**Under a path instead** (beside other services on one domain): the trailing slashes strip
+the path, and the game, its WebSocket and the admin page all work under it. Set
+`BIPLANES_SERVER` to `https://example.com/pilot/`.
+
+```nginx
+location /pilot/ {
+    proxy_pass http://127.0.0.1:8787/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+location /pilot-admin/ {
+    proxy_pass http://127.0.0.1:8700/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
 A new port then works at once at `https://biplanes.example.com/play/<id>/`, with no change to
 nginx. To give one a domain of its own, add the domain to that `server_name` (and its
 certificate) and to the port's **Domains** setting. `X-Forwarded-For` matters: the lockouts

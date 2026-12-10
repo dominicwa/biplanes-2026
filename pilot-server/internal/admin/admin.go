@@ -164,10 +164,12 @@ func (m *Manager) Front() http.Handler {
 				return
 			}
 			if !strings.Contains(rest, "/") {
-				http.Redirect(w, r, "/play/"+id+"/", http.StatusMovedPermanently)
+				// relative, so it holds behind a proxy's path too
+				w.Header().Set("Location", id+"/")
+				w.WriteHeader(http.StatusMovedPermanently)
 				return
 			}
-			r2 := biplanes.WithPrefix(r, "/play/"+id)
+			r2 := r.Clone(r.Context())
 			r2.URL.Path = "/" + sub
 			r2.URL.RawPath = ""
 			p.Handler().ServeHTTP(w, r2)
