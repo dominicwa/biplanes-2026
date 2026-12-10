@@ -48,11 +48,12 @@ type Settings struct {
 	TauntSounds    bool     `json:"tauntSounds"`    // let pilots' taunts carry a sound (coming)
 	Message        string   `json:"message"`        // shown to everyone on the Online screen
 	Hosts          []string `json:"hosts"`          // domains that reach this port on the shared address
+	Listed         bool     `json:"listed"`         // on the games page at the shared address's front door
 }
 
 // DefaultSettings for a new port.
 func DefaultSettings() Settings {
-	return Settings{QuickTarget: 10, MaxMatches: 200, MaxPilots: 1000, BoardTop: 10, BoardMinPeriod: 3, BoardMinAll: 5, ServeGame: true, TauntSounds: true}
+	return Settings{QuickTarget: 10, MaxMatches: 200, MaxPilots: 1000, BoardTop: 10, BoardMinPeriod: 3, BoardMinAll: 5, ServeGame: true, TauntSounds: true, Listed: true}
 }
 
 // Port is one running copy of the game.
@@ -130,6 +131,9 @@ func (p *Port) SetSettings(s Settings) {
 	}
 	p.settings.Store(&s)
 }
+
+// HasGame says whether the port serves the built game (and so its icons).
+func (p *Port) HasGame() bool { return p.web != nil && p.Settings().ServeGame }
 
 // Info is the game's version and modes.
 func (p *Port) Info() sim.Info { return p.info }

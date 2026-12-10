@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"io/fs"
 	"log"
 	"net"
@@ -26,6 +27,46 @@ import (
 
 //go:embed admin.html
 var page []byte
+
+//go:embed games.html
+var gamesHTML string
+
+var gamesPage = template.Must(template.New("games").Parse(gamesHTML))
+
+// game is one card on the games page.
+type game struct {
+	Title, Kind, Version, Message, Href, Icon string
+	Online, Playing                           int
+}
+
+// serveGames is the front door: the running ports listed, each linking to its game.
+func (m *Manager) serveGames(w http.ResponseWriter, r *http.Request) {
+	ports, _ := m.st.Ports()
+	var games []game
+	for _, sp := range ports {
+		p := m.Port(sp.ID)
+		if p == nil || !p.Settings().Listed {
+			continue
+		}
+		st := p.Status()
+		g := game{Title: sp.Title, Kind: "Biplanes 2026", Version: st.Version, Message: p.Settings().Message,
+			Href: "play/" + sp.ID + "/", Online: st.Online, Playing: len(st.Matches)}
+		if p.HasGame() {
+			g.Icon = g.Href + "icons/icon-192.png"
+		}
+		games = append(games, g)
+	}
+	data := struct {
+		Games []game
+		Icon  string
+	}{Games: games}
+	if len(games) > 0 {
+		data.Icon = games[0].Icon
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	_ = gamesPage.Execute(w, data)
+}
 
 // Manager runs the game ports.
 type Manager struct {
@@ -129,7 +170,9 @@ func (m *Manager) Close() {
 
 // Front is the shared address every port can be reached on, so a reverse proxy in front needs
 // one rule however many ports there are. A request goes to the port whose Hosts setting has its
-// domain, else to /play/<port id>/..., else to the default port.
+// domain, else to /play/<port id>/..., else the front page lists the games (at /), else it goes
+// to the default port (its WebSocket and scoreboards, for a copy of the game elsewhere that
+// points at the shared address).
 func (m *Manager) Front() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/healthz" {
@@ -154,6 +197,10 @@ func (m *Manager) Front() http.Handler {
 		m.mu.Unlock()
 		if byHost != nil {
 			byHost.Handler().ServeHTTP(w, r)
+			return
+		}
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			m.serveGames(w, r)
 			return
 		}
 		if rest, ok := strings.CutPrefix(r.URL.Path, "/play/"); ok {

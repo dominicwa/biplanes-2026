@@ -130,12 +130,25 @@ func TestAdmin(t *testing.T) {
 	if code, _ := msg("", "/play/test-3"); code != 301 {
 		t.Errorf("no slash: %d", code)
 	}
+	// the front door lists the games, apart from those hidden from it
+	call("POST", "/api/ports", `{"id":"test-3","title":"Friday Club","settings":{"listed":true}}`)
+	call("POST", "/api/ports", `{"id":"biplanes","settings":{"listed":false}}`)
+	home, err := http.Get(front.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(home.Body)
+	home.Body.Close()
+	if !strings.Contains(string(b), `href="play/test-3/"`) || !strings.Contains(string(b), "Friday Club") || strings.Contains(string(b), "play/biplanes/") {
+		t.Errorf("games page: %s", b)
+	}
+	call("POST", "/api/ports", `{"id":"biplanes","settings":{"listed":true}}`)
 
 	res, err := http.Get(srv.URL + "/metrics")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, _ := io.ReadAll(res.Body)
+	b, _ = io.ReadAll(res.Body)
 	res.Body.Close()
 	for _, want := range []string{"pilot_port_pilots{port=\"biplanes\"}", "# TYPE pilot_identity_logins_total counter", "pilot_reserved_names 0"} {
 		if !strings.Contains(string(b), want) {

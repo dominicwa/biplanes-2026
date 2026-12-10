@@ -27,8 +27,11 @@ flowchart LR
   settings, scoreboards and match log.
 - **One address for every port** (`:8787`), so the web server in front needs one rule however
   many ports there are. A request goes to the port whose **Domains** setting has its domain
-  (`biplanes-2.example.com`), else to `/play/<port id>/` (`https://example.com/play/biplanes-2/`),
-  else to the default port (`biplanes`). The game a port serves connects back the same way. A
+  (`biplanes-2.example.com`), else to `/play/<port id>/` (`https://example.com/play/biplanes-2/`).
+  The front page (`/`) is a grid of the running games to pick from (a port's **On the games
+  page** setting hides it), and the rest (`/ws`, `/api/...`) goes to the default port
+  (`biplanes`), so a copy of the game elsewhere, like GitHub Pages, can point at the shared
+  address itself. The game a port serves connects back the same way. A
   port can have an address of its own too, but doesn't need one.
 - **The server runs every match.** It runs the game's own simulation (`src/sim/`, bundled by
   `scripts/build-sim.js` into `pilot-server/internal/sim/sim.js`) in [goja](https://github.com/dop251/goja),
