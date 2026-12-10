@@ -10,6 +10,10 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 - `npm run dev` serves `src/` directly as native ES modules, so there is no build step while
   developing. `npm run build` bundles everything (CSS and JS inlined) into one self-contained
   `dist/index.html`.
+- Online play has a server, in `server/` (Node, `ws`, Node's built-in `node:sqlite`), with its
+  own `package.json`. It imports the simulation from `src/` and runs every match itself. The
+  `Dockerfile` builds the game and the server into one image; `docker-compose.yml` adds Caddy.
+  How it all fits is in [docs/server.md](docs/server.md).
 - The game mounts with `start(container)` in `src/game.js`, which returns `{ stop }`. It creates
   no globals (apart from `window.biplanes` in `src/main.js`, a console handle for tuning) and
   removes its own listeners on `stop()`, so it can be embedded in another page later.
@@ -17,12 +21,14 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | Path | What |
 |---|---|
 | `src/config.js` | Every gameplay number, the mode presets (`MODES`: Classic, Animal Mayhem, Mr. Dog Fan Club) and the Advanced Settings sliders in tabs (`TUNING_TABS`; `TUNING` is the flat list) |
-| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `folk.js` (the Mr. Dog Fan Club characters: Little Sausage, his holes and tunnels, JLP (kind `jayel`), Geordie and his drinks, Sancho and the banner rules; only one about at a time), `club.js` (Geordie's nightclub, its music notes and Data's Left Ear), `pod.js` (Star Wars on VHS: the pod racer), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `flute.js` (the Poop Flute: charmed animals, their sludge, a slimed pilot's fits), `neck.js` (the Giraffe Neck: its swing, and things knocked away gliding off), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, JLP's cup, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters and Little Sausage's holes, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in No Players mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js` |
+| `src/sim/` | The deterministic simulation: `plane.js` (flight model), `world.js` (rules, bullets, balloons), `animals.js` (goats, chickens, chicks, cow), `folk.js` (the Mr. Dog Fan Club characters: Little Sausage, his holes and tunnels, JLP (kind `jayel`), Geordie and his drinks, Sancho and the banner rules; only one about at a time), `club.js` (Geordie's nightclub, its music notes and Data's Left Ear), `pod.js` (Star Wars on VHS: the pod racer), `eagle.js`, `hook.js` (a verlet rope), `feed.js` (chicken feed), `flute.js` (the Poop Flute: charmed animals, their sludge, a slimed pilot's fits), `neck.js` (the Giraffe Neck: its swing, and things knocked away gliding off), `tea.js` (Cup of Earl Grey: spilt tea, mad animals, JLP's cup, the flying cup), `golf.js` (Golf in Cornflakes: golf balls, craters and Little Sausage's holes, the putting green and its dome), `poop.js` (near misses), `poke.js` (the mouse and touch in Auto Pilot mode), `weather.js` (weather spells, lightning, the singer, time of day), `rng.js`, `dmath.js` (sin, cos, atan2, asin, exp and hypot that agree to the last bit everywhere) |
+| `src/net/` | Online play: `sync.js` (shared with the server: the online config, inputs as arrays, world snapshots and hashes), `client.js` (the connection, the pilot's name and token, and playing the server's stream back) |
 | `src/ai/pilot.js` | Computer pilot |
 | `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `toys.js` for the Poop Flute and the Giraffe Neck, `golfers.js` for Mr. Dog and the spectators, `folk.js` for the Mr. Dog Fan Club characters, `club.js` for the nightclub, the notes, the ear and the pod racer), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
 | `src/input/` | Keyboard, gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), the visitor on the title menu, one per mode (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
+| `server/` | The online server: `index.js` (HTTP: `/api/scoreboard`, `/api/status`, the built game; WebSocket at `/ws`), `lobby.js` (Quick Match, private codes, running matches, rematches), `db.js` (the SQLite scoreboard); `server/test/` plays whole matches through it |
 | `scripts/` | Build, dev server, zip, icons, Barbara's SVG for the README, smoke test and screenshots |
 | `icons/` | Favicon (inlined by the build), home-screen and manifest icons, drawn from the plane art |
 | `test/` | `node:test` tests of the simulation and the computer pilot |
@@ -32,9 +38,14 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 1. **The simulation is deterministic.** It runs at a fixed 120 Hz (`TICK`) with a seeded RNG.
    Never use `Math.random()`, `Date.now()` or wall-clock time inside `src/sim/` or `src/ai/`;
    use the world's `rng`. Renderer effects and audio may use `Math.random()`.
+   Online, the browsers and the server must agree to the last bit, so `src/sim/` uses `M.sin`,
+   `M.cos`, `M.atan2`, `M.asin`, `M.exp` and `M.hypot` from `dmath.js`, never `Math.sin` and the
+   like, nor `**` (engines differ in the last digit; `+ - * /`, `Math.sqrt`, `abs`, `min`,
+   `max`, `floor`, `round` and `sign` are exact everywhere). A test checks. And nothing outside
+   `src/sim/` may change the world: the renderer keeps its own state (see `flaps` in render.js).
 2. **Every player and the computer drive the same input record**: `{ turn, throttle, fire, alt, cycle }`
    (`alt` uses the tool picked, button B; `cycle` is -1, 0 or 1 to pick the previous or
-   next one). The mouse in No Players mode reaches the simulation as pokes queued on `w.pokes`.
+   next one). The mouse in Auto Pilot mode reaches the simulation as pokes queued on `w.pokes`.
    The computer pilot never touches physics directly; it predicts by stepping a cloned plane.
 3. **Planes never mirror mid-flight.** Each plane is drawn one way round for the whole game
    (player 2 mirrored) and flies upside down after half a loop, so the turn controls never swap.
@@ -56,13 +67,18 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 7. **Keep the bundle self-contained**: no runtime dependencies, no asset files the game has to
    fetch. Art is drawn in code and sound is synthesised.
 8. **Test on narrow screens and touch** too (phones in landscape; portrait shows a rotate prompt).
+9. **Online, the world must snapshot.** World state is plain data (`snapshot()` in `src/net/sync.js`
+   keeps shared objects shared, and numbers JSON can't hold); no functions or class instances in
+   it. Online matches use `onlineConfig(mode, target)`: the mode's preset as it comes, never the
+   player's settings or Advanced settings. Change what the server and game say to each other and
+   bump `NET_PROTOCOL`. The game and the server must be the same `VERSION` to play.
 
 ## Repo conventions
 
 - Labels in the game are in Capital Case ("Computer Skill"), with small words like "to" and "and"
   kept small ("How to Play").
-- Bump the version (`package.json` and `src/version.js`) at the start of every new version, to the
-  one being worked towards.
+- Bump the version (`package.json`, `server/package.json` and `src/version.js`) at the start of every
+  new version, to the one being worked towards.
 - This repo is public. Keep claude.ai links (session or project links) out of files, commit
   messages and PR descriptions.
 - `README.md` is partly written by hand by the owner. Change only what's needed to keep it
@@ -79,6 +95,9 @@ npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run gallery      # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip          # dist/biplanes-2026-v<version>.zip
 npm run icons        # redraw icons/ from the plane art (needs playwright)
+npm install --prefix server && npm test --prefix server   # the server: lobby, matches, scoreboard
+npm run server       # the server on :8787 (serves dist/ if built); add ?server=http://localhost:8787 to npm run dev's URL
+docker compose up --build   # the whole stack, Caddy on https://localhost
 ```
 
 Playwright isn't a dependency: use a global install (`NODE_PATH=$(npm root -g) npm run smoke`)
@@ -87,11 +106,13 @@ or install it locally.
 ## Release checklist
 
 Every push to `main` runs the tests and publishes `dist/` to GitHub Pages
-(`.github/workflows/pages.yml`). A new `version` in `package.json` also creates a GitHub release
+(`.github/workflows/pages.yml`), built with the `BIPLANES_SERVER` repo variable so the game knows
+its server. `.github/workflows/server.yml` tests the server, pushes its image to GHCR and, when the
+`DEPLOY_*` settings are there, deploys it over SSH (see docs/server.md). A new `version` in `package.json` also creates a GitHub release
 `v<version>` with the zip attached. So, in the release PR:
 
-1. Check `version` in `package.json` and `VERSION` in `src/version.js` (bumped when the version's work began; a test checks they match).
-2. Run `npm test` and `npm run smoke`.
+1. Check `version` in `package.json` and `server/package.json` and `VERSION` in `src/version.js` (bumped when the version's work began; tests check they match).
+2. Run `npm test`, `npm test --prefix server` and `npm run smoke`.
 3. Refresh the screenshots: `npm run screenshots`, then check them and commit `docs/screenshots/`.
    Take the release's gallery too (`npm run gallery`) and commit `docs/gallery/v<version>/`, for the owner to pick README pictures from.
 4. Update `README.md`, `PLAN.md` (tick off what shipped) and these notes for anything that changed.

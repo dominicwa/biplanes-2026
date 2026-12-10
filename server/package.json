@@ -1,0 +1,17 @@
+{
+  "name": "biplanes-2026-server",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Online matches and the scoreboard for Biplanes 2026.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
+  }
+}

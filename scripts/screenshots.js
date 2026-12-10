@@ -29,7 +29,7 @@ async function page(opts) {
 {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForFunction(() => {
     const w = window.biplanes.world;
     const air = w.planes.filter((q) => q.state === 'air' && q.y > 30 && q.y < 150);
@@ -44,7 +44,7 @@ async function page(opts) {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForFunction(() => window.biplanes.world.animals.filter((g) => g.kind === 'goat' && g.state === 'graze').length >= 2, null, { timeout: 90000, polling: 50 });
   await p.waitForTimeout(600);
   await p.screenshot({ path: out + 'goats.png' });
@@ -57,7 +57,7 @@ async function page(opts) {
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const w = window.biplanes.world, G = 182;
@@ -83,7 +83,7 @@ async function page(opts) {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.addStyleTag({ content: '.bp-pause { display: none !important; }' });
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForTimeout(300);
   await p.evaluate(() => {
     const w = window.biplanes.world;
@@ -133,7 +133,7 @@ async function page(opts) {
   const [ctx, p] = await page({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
   await p.getByRole('button', { name: 'Next mode' }).click();
   await p.getByRole('button', { name: 'Next mode' }).click();
-  await p.getByText('No Players').click();
+  await p.getByText('Auto Pilot').click();
   await p.waitForTimeout(4000);
   await p.keyboard.press('Escape');
   await p.evaluate(() => {

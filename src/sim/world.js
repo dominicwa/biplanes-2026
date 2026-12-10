@@ -18,6 +18,7 @@ import { stepNeck, shovePlane } from './neck.js';
 import { applyPokes } from './poke.js';
 import { stepPoops } from './poop.js';
 import { stepWeather, makeWeather } from './weather.js';
+import * as M from './dmath.js';
 
 export const TICK = 1 / 120;
 
@@ -48,7 +49,7 @@ export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
     scoreLog: [[0, ...planes.map(() => 0)]],
     stats: planes.map(() => ({ kills: 0, eagleDist: 0, eagleT: 0, eagleMin: Infinity, cows: [], milk: 0, head: 0, fed: 0, balloons: 0, struck: 0, sliced: 0, holes: 0, teas: 0, sancho: 0, jayTea: 0, ears: 0, pods: 0, slimes: 0, swats: 0 })),
     dayShift: 0, dayRush: 0, pokes: [], pointer: null, mouseHook: null, spray: null,
-    // the pointer's tool in No Players mode
+    // the pointer's tool in Auto Pilot mode
     mouseTool: cfg.tools.includes('hook') ? 'hook' : cfg.tools[0] || 'hook', over: false, spawnT: {}, nextAnimalId: 0,
     weather: makeWeather(cfg.weather ? rng.range(20, 45) : 30), singer: null,
     events: [], winner: -1,
@@ -178,7 +179,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     if (inp.fire && p.cooldown === 0 && (p.state === 'air' || p.state === 'ground')) {
       const mine = w.bullets.reduce((n, b) => n + (b.owner === p.id), 0);
       if (mine < cfg.maxBullets) {
-        const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+        const hx = M.cos(p.a), hy = -M.sin(p.a);
         w.bullets.push({
           owner: p.id, life: cfg.bulletLife,
           x: p.x + hx * 8, y: p.y + hy * 8,
@@ -195,7 +196,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   const live = w.planes.filter((p) => p.state === 'air');
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
     const a = live[i], b = live[j];
-    if (Math.hypot(a.x - b.x, a.y - b.y) < PLANE_RADIUS * 1.6) {
+    if (M.hypot(a.x - b.x, a.y - b.y) < PLANE_RADIUS * 1.6) {
       for (const p of [a, b]) { crash(p, 'collision', w.events); p.respawnT = cfg.respawnDelay; }
     }
   }
@@ -224,7 +225,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     if (b.y >= WORLD.groundY || inHut(b.x, b.y)) { b.life = 0; w.events.push({ type: 'thud', x: b.x, y: Math.min(b.y, WORLD.groundY) }); continue; }
     for (const p of w.planes) {
       if (p.id === b.owner || (p.state !== 'air' && p.state !== 'ground')) continue;
-      if (Math.hypot(p.x - b.x, p.y - b.y) < PLANE_RADIUS) {
+      if (M.hypot(p.x - b.x, p.y - b.y) < PLANE_RADIUS) {
         b.life = 0;
         damagePlane(w, p, b.owner, cfg.bulletDamage);
         break;
@@ -232,7 +233,7 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
     if (b.life <= 0) continue;
     for (const bl of w.balloons) {
-      if (bl.hp > 0 && Math.hypot(bl.x - b.x, bl.y - 4 - b.y) < 8) {
+      if (bl.hp > 0 && M.hypot(bl.x - b.x, bl.y - 4 - b.y) < 8) {
         b.life = 0; bl.hp -= cfg.bulletDamage;
         if (bl.hp <= 1e-6) w.events.push({ type: 'pop', x: bl.x, y: bl.y, by: b.owner });
         break;
@@ -261,11 +262,11 @@ export function stepWorld(w, inputs, dt = TICK) {
     }
     bl.y -= cfg.balloonSpeed * dt;
     bl.phase += dt;
-    bl.x += (bl.vx + Math.sin(bl.phase * 0.8) * 3 + w.weather.wind * 0.4) * dt;
+    bl.x += (bl.vx + M.sin(bl.phase * 0.8) * 3 + w.weather.wind * 0.4) * dt;
     if (cfg.wrap) bl.x = ((bl.x % WORLD.w) + WORLD.w) % WORLD.w;
     if (bl.hp <= 0) continue;
     for (const p of w.planes) {
-      if ((p.state === 'air' || p.state === 'falling') && Math.hypot(p.x - bl.x, p.y - (bl.y - 4)) < 10) {
+      if ((p.state === 'air' || p.state === 'falling') && M.hypot(p.x - bl.x, p.y - (bl.y - 4)) < 10) {
         bl.hp = 0;
         w.events.push({ type: 'pop', x: bl.x, y: bl.y, by: -1 });
         const wasShot = p.state === 'falling';
@@ -335,7 +336,7 @@ export function stepWorld(w, inputs, dt = TICK) {
   for (const e of w.eagles) {
     if (!eagleAlive(e)) continue;
     for (const p of w.planes) {
-      if ((p.state === 'air' || p.state === 'falling') && Math.hypot(p.x - e.x, p.y - e.y) < PLANE_RADIUS + 7) { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; }
+      if ((p.state === 'air' || p.state === 'falling') && M.hypot(p.x - e.x, p.y - e.y) < PLANE_RADIUS + 7) { crash(p, 'eagle', w.events); p.respawnT = cfg.respawnDelay; }
     }
   }
 
@@ -382,7 +383,7 @@ function tally(w, dt) {
   for (const p of w.planes) {
     if (p.state !== 'air') continue;
     let dx = Math.abs(p.x - eagle.x); dx = Math.min(dx, WORLD.w - dx);
-    const d = Math.hypot(dx, p.y - eagle.y);
+    const d = M.hypot(dx, p.y - eagle.y);
     st[p.id].eagleDist += d * dt;
     st[p.id].eagleMin = Math.min(st[p.id].eagleMin, d);
     st[p.id].eagleT += dt;

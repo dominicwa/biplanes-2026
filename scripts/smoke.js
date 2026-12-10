@@ -51,7 +51,7 @@ await run('phone', { viewport: { width: 844, height: 390 }, hasTouch: true, isMo
 });
 
 await run('demo', { viewport: { width: 1920, height: 1080 } }, async (page) => {
-  await page.getByText('No Players').click();
+  await page.getByText('Auto Pilot').click();
   await page.waitForTimeout(9000);
   await page.screenshot({ path: root + 'shots/demo-1080p.png' });
 });

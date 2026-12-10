@@ -11,6 +11,7 @@ import { WORLD } from '../config.js';
 import { PLANE_RADIUS, crash } from './plane.js';
 import { KINDS, size, centre, splat, animalAt } from './animals.js';
 import { catchTea } from './folk.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -48,7 +49,7 @@ export function stepTea(w, dt, pressedAlt, { score }) {
     if (p.state === 'dead') { if (p.teaT > 0) { p.teaT = 0; p.thrustK = 1; } continue; }
     if (p.tool === 'tea' && pressedAlt[p.id] && p.state === 'air' && !(p.teaT > 0) && !(p.teaCool > 0)) {
       p.teaT = cfg.teaTime; p.sipT = 0.6; p.spillT = 0.3;
-      p.thrustK = (1 + cfg.teaBoost) ** 2; // thrust against drag: top speed goes up by teaBoost
+      p.thrustK = (1 + cfg.teaBoost) * (1 + cfg.teaBoost); // thrust against drag: top speed goes up by teaBoost
       w.events.push({ type: 'teaStart', id: p.id, x: p.x });
     }
     p.teaCool = Math.max(0, (p.teaCool || 0) - dt);
@@ -66,7 +67,7 @@ export function stepTea(w, dt, pressedAlt, { score }) {
       // tea's gone: over the side with the cup and saucer
       p.teaT = 0; p.thrustK = 1; p.teaCool = cfg.teaCooldown;
       const ang = rng.range(0, Math.PI * 2), sp = cfg.cupSpeed;
-      w.cups.push({ owner: p.id, x: p.x, y: p.y - 2, vx: p.vx + Math.cos(ang) * sp, vy: p.vy + Math.sin(ang) * sp, rot: 0, spin: rng.range(-14, 14), life: 6 });
+      w.cups.push({ owner: p.id, x: p.x, y: p.y - 2, vx: p.vx + M.cos(ang) * sp, vy: p.vy + M.sin(ang) * sp, rot: 0, spin: rng.range(-14, 14), life: 6 });
       w.events.push({ type: 'cupThrow', id: p.id, x: p.x, y: p.y });
     }
   }
@@ -76,7 +77,7 @@ export function stepTea(w, dt, pressedAlt, { score }) {
     d.vy += cfg.gravity * dt; d.life -= dt;
     d.x += d.vx * dt; d.y += d.vy * dt;
     if (cfg.wrap) d.x = ((d.x % WORLD.w) + WORLD.w) % WORLD.w;
-    const q = w.planes.find((o) => o.id !== d.owner && o.state === 'air' && Math.hypot(wrapDx(d.x, o.x), o.y - d.y) < PLANE_RADIUS);
+    const q = w.planes.find((o) => o.id !== d.owner && o.state === 'air' && M.hypot(wrapDx(d.x, o.x), o.y - d.y) < PLANE_RADIUS);
     if (q) {
       d.gone = true;
       if (!(q.scaldT > 0)) w.events.push({ type: 'scald', id: q.id, by: d.owner, x: q.x, y: q.y });
@@ -96,14 +97,14 @@ export function stepTea(w, dt, pressedAlt, { score }) {
   for (const c of w.cups) {
     c.vy += cfg.gravity * dt; c.life -= dt;
     c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.spin * dt;
-    // a cup dropped from the pointer (No Players) slops tea as it falls
+    // a cup dropped from the pointer (Auto Pilot) slops tea as it falls
     if (c.spill && rng() < dt * 14) w.teaDrops.push({ owner: c.owner, x: c.x, y: c.y + 1, vx: c.vx + rng.range(-10, 10), vy: c.vy * 0.8 + rng.range(-6, 6), life: 3 });
     if (cfg.wrap) c.x = ((c.x % WORLD.w) + WORLD.w) % WORLD.w;
-    const q = w.planes.find((o) => o.id !== c.owner && o.state === 'air' && Math.hypot(wrapDx(c.x, o.x), o.y - c.y) < PLANE_RADIUS + 1.5);
+    const q = w.planes.find((o) => o.id !== c.owner && o.state === 'air' && M.hypot(wrapDx(c.x, o.x), o.y - c.y) < PLANE_RADIUS + 1.5);
     if (q) {
       // sliced clean through, along the way the cup was going
       c.gone = true;
-      w.events.push({ type: 'slice', id: q.id, by: c.owner, x: q.x, y: q.y, a: q.a, facing: q.spawn.facing, cut: Math.atan2(c.vy, c.vx), vx: q.vx, vy: q.vy });
+      w.events.push({ type: 'slice', id: q.id, by: c.owner, x: q.x, y: q.y, a: q.a, facing: q.spawn.facing, cut: M.atan2(c.vy, c.vx), vx: q.vx, vy: q.vy });
       crash(q, 'sliced', w.events);
       q.respawnT = cfg.respawnDelay;
       score(w, c.owner);
@@ -138,13 +139,13 @@ export function stepMad(w, a, dt) {
     if (a.x < 8) a.dir = 1; else if (a.x > WORLD.w - 8) a.dir = -1;
     a.x = Math.max(6, Math.min(WORLD.w - 6, a.x));
     a.phase = (a.phase || 0) + dt * 18;
-    a.hop = Math.abs(Math.sin(a.phase * 0.5)) * 1.2;
+    a.hop = Math.abs(M.sin(a.phase * 0.5)) * 1.2;
     // it goes for the others, and now and then it gets one
     a.biteT -= dt;
     if (a.biteT <= 0) {
       a.biteT = 0.5;
       const [x, y] = centre(a);
-      const v = w.animals.find((b) => b !== a && LIVING(b) && !b.red && b.y >= G - 1 && b.state !== 'hooked' && Math.hypot(b.x - x, centre(b)[1] - y) < KINDS[a.kind].r * size(a) + KINDS[b.kind].r * size(b) + 2);
+      const v = w.animals.find((b) => b !== a && LIVING(b) && !b.red && b.y >= G - 1 && b.state !== 'hooked' && M.hypot(b.x - x, centre(b)[1] - y) < KINDS[a.kind].r * size(a) + KINDS[b.kind].r * size(b) + 2);
       if (v) {
         w.events.push({ type: 'attack', kind: a.kind, x: v.x, y: centre(v)[1], victim: v.kind });
         if (rng() < cfg.madKill) { splat(w, v, a.madBy ?? -1, a.dir * 20); w.events[w.events.length - 1].mad = true; }

@@ -68,6 +68,7 @@ const PORTRAITS = {
 };
 
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
+const ONLINE_TARGET = TARGET.filter(([n]) => n);
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
 
 /**
@@ -194,9 +195,12 @@ export function makeMenu(root, api) {
       h('span', { class: 'bp-version' }, 'v' + VERSION),
       h('h1', { class: 'bp-title' }, 'Biplanes', h('span', {}, '2026')),
       carousel(),
-      button('One Player', () => api.onStart('1p'), 'primary', 'Human vs Computer'),
-      button('Two Players', () => api.onStart('2p'), '', 'Human vs Human'),
-      button('No Players', () => api.onStart('demo'), '', 'Computer vs Computer'),
+      // one per row; two per row on small screens
+      h('div', { class: 'bp-play' },
+        button('One Player', () => api.onStart('1p'), 'primary', 'Human vs Computer'),
+        button('Two Players', () => api.onStart('2p'), '', 'Human vs Human'),
+        api.net?.available ? button('Online', () => { api.net.connect(); show('online'); }, '', 'Human vs Human, Anywhere') : null,
+        button('Auto Pilot', () => api.onStart('demo'), '', 'Computer vs Computer')),
       h('div', { class: 'bp-split' }, button('How to Play', () => show('howto')), button('Settings', () => show('settings'))),
     ],
     pause: () => [
@@ -208,7 +212,78 @@ export function makeMenu(root, api) {
       button('Quit to Title', () => api.onQuit()),
     ],
     over: () => [
-      h('div', { class: 'bp-split' }, button('Play Again', () => api.onPlayAgain(), 'primary'), button('Back to Title Screen', () => api.onQuit())),
+      api.online() ? h('p', { class: 'bp-status bp-over-status', 'aria-live': 'polite' }) : null,
+      h('div', { class: 'bp-split' },
+        api.online() ? button('Rematch', () => api.onOnline('again'), 'primary') : button('Play Again', () => api.onPlayAgain(), 'primary'),
+        button('Back to Title Screen', () => api.onQuit())),
+    ],
+    // online: the pilot's name, then Quick Match, a private match (host one, or join with a code)
+    online: () => {
+      const name = h('input', { type: 'text', class: 'bp-text', maxlength: 16, placeholder: 'Pilot', autocomplete: 'nickname', spellcheck: 'false', 'aria-label': 'Pilot Name', oninput: () => { api.net.name = name.value; } });
+      name.value = api.net.name;
+      const code = h('input', { type: 'text', class: 'bp-text bp-code', maxlength: 4, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Match Code', oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); } });
+      const join = () => { if (code.value.length === 4) api.onOnline('join', code.value); else { status('Type the 4-letter code your friend was given.'); code.focus(); } };
+      code.dataset.enter = 'join';
+      code.onenter = join;
+      return [
+        h('h2', {}, 'Play Online'),
+        h('label', { class: 'bp-row' }, h('span', {}, 'Pilot Name'), name),
+        button('Quick Match', () => api.onOnline('quick'), 'primary', `Anyone Playing ${md().name}`),
+        h('p', { class: 'bp-sub' }, 'Private Match'),
+        h('div', { class: 'bp-split' },
+          button('Host', () => api.onOnline('host'), '', 'Get a Code'),
+          h('div', { class: 'bp-join' }, code, button('Join', join))),
+        select('Game Length', 'onlineTarget', ONLINE_TARGET, 10),
+        h('p', { class: 'bp-status', 'aria-live': 'polite' }, api.netStatus()),
+        h('div', { class: 'bp-split' }, button('Scoreboard', () => show('scores', 'online')), button('Back', back)),
+      ];
+    },
+    // waiting for an opponent, or for a friend to type the code
+    lobby: () => {
+      const l = api.lobby();
+      const head = l.kind === 'host' ? [
+        h('h2', {}, 'Private Match'),
+        h('p', { class: 'bp-note' }, 'Give your friend this code. They choose Online, type it in and press Join.'),
+        h('div', { class: 'bp-bigcode' }, l.code),
+        h('p', { class: 'bp-note' }, `${modeById(l.mode).name}, first to ${l.target}.`),
+      ] : [
+        h('h2', {}, l.kind === 'quick' ? 'Finding an Opponent' : 'Connecting'),
+        h('p', { class: 'bp-note' }, l.kind === 'quick' ? `Waiting for someone else to choose Quick Match in ${modeById(l.mode).name}...` : 'Getting in touch with the server...'),
+      ];
+      return [...head, h('div', { class: 'bp-dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('p', { class: 'bp-status', 'aria-live': 'polite' }), button('Cancel', () => api.onOnline('cancel'), 'primary')];
+    },
+    scores: () => {
+      const body = h('div', { class: 'bp-scores' }, h('p', { class: 'bp-note' }, 'Loading...'));
+      const which = h('select', { onchange: () => load() }, [['', 'All Modes'], ...MODES.map((m) => [m.id, m.name])].map(([v, t]) => h('option', { value: v }, t)));
+      which.value = md().id;
+      const load = async () => {
+        const mode = which.value;
+        try {
+          const b = await api.net.scoreboard(mode);
+          if (which.value !== mode) return;
+          const pct = (r) => (r.played ? Math.round((100 * r.won) / r.played) + '%' : '');
+          body.replaceChildren(
+            b.top.length ? h('table', { class: 'bp-keys bp-board' },
+              h('tr', {}, ['', 'Pilot', 'Won', 'Lost', 'Played', ''].map((t) => h('th', {}, t))),
+              b.top.map((r, i) => h('tr', {}, [i + 1, r.name, r.won, r.lost, r.played, pct(r)].map((t) => h('td', {}, String(t)))))) : h('p', { class: 'bp-note' }, 'No matches yet. Be the first!'),
+            b.recent.length ? h('h3', { class: 'bp-h3' }, 'Latest Matches') : null,
+            b.recent.length ? h('ul', { class: 'bp-recent' }, b.recent.slice(0, 8).map((m) => h('li', {},
+              h('b', { class: m.winner === 0 ? 'won' : '' }, m.name1), ` ${m.score1} – ${m.score2} `, h('b', { class: m.winner === 1 ? 'won' : '' }, m.name2),
+              h('span', {}, [mode ? '' : modeById(m.mode).name, m.ending === 'left' ? 'Walkover' : '', ago(m.at)].filter(Boolean).join(' · '))))) : null);
+        } catch {
+          if (which.value === mode) body.replaceChildren(h('p', { class: 'bp-note' }, "Can't reach the scoreboard just now."));
+        }
+      };
+      load();
+      return [h('h2', {}, 'Scoreboard'), h('label', { class: 'bp-row' }, h('span', {}, 'Mode'), which), body, button('Back', back, 'primary')];
+    },
+    // online, the game can't stop for one player
+    netpause: () => [
+      h('h2', {}, 'Online Match'),
+      h('p', { class: 'bp-note' }, 'The game carries on while this is open.'),
+      button('Resume', () => api.onResume(), 'primary'),
+      button('How to Play', () => show('howto', 'netpause')),
+      button('Leave Match', () => api.onOnline('leave'), '', 'Counts as a Loss'),
     ],
     settings: () => {
       const general = h('div', { class: 'bp-col' },
@@ -251,11 +326,20 @@ export function makeMenu(root, api) {
     },
   };
 
+  /** "5 minutes ago", for the latest matches. */
+  function ago(t) {
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    const [n, u] = s < 90 ? [0, ''] : s < 5400 ? [Math.round(s / 60), 'minute'] : s < 129600 ? [Math.round(s / 3600), 'hour'] : [Math.round(s / 86400), 'day'];
+    return n ? `${n} ${u}${n === 1 ? '' : 's'} ago` : 'Just now';
+  }
+  /** A line of news under the buttons (online: who's about, what went wrong). */
+  function status(text) { const el = box.querySelector('.bp-status'); if (el) el.textContent = text || ''; }
+
   let backTo = 'main';
-  function back() { show(backTo === current ? 'main' : backTo); }
+  function back() { show(backTo === current || (current === 'online' && backTo === 'online') ? 'main' : backTo); }
 
   function show(name, from) {
-    if (from) backTo = from; else if (name === 'main' || name === 'pause') backTo = name;
+    if (from) backTo = from; else if (name === 'main' || name === 'pause' || name === 'netpause' || name === 'online') backTo = name;
     current = name;
     box.replaceChildren(...screens[name]());
     box.dataset.screen = name;
@@ -304,14 +388,21 @@ export function makeMenu(root, api) {
     else if (el?.tagName === 'SELECT') adjust(el.selectedIndex === el.options.length - 1 ? -(el.options.length - 1) : 1);
     else if (el?.tagName === 'BUTTON') el.click();
   }
-  function cancel() { if (current === 'pause') api.onResume(); else if (current !== 'main' && current !== 'over') back(); }
+  function cancel() {
+    if (current === 'pause' || current === 'netpause') api.onResume();
+    else if (current === 'lobby') api.onOnline('cancel');
+    else if (current !== 'main' && current !== 'over') back();
+  }
   const visible = () => !overlay.classList.contains('hidden');
 
   box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
   const onKey = (e) => {
     if (!visible() || e.target?.closest?.('.dev')) return;
     const k = e.code;
-    if (k === 'Escape' && current === 'pause') return; // the game resumes
+    if (k === 'Escape' && (current === 'pause' || current === 'netpause')) return; // the game resumes
+    // typing in a text box: only these keys move about; the rest type
+    if (e.target?.type === 'text' && !['ArrowUp', 'ArrowDown', 'Tab', 'Escape', 'Enter', 'NumpadEnter'].includes(k)) return;
+    if (e.target?.type === 'text' && (k === 'Enter' || k === 'NumpadEnter')) { e.preventDefault(); e.stopPropagation(); e.target.onenter?.(); return; }
     const act = {
       ArrowUp: () => move(-1), KeyW: () => move(-1),
       ArrowDown: () => move(1), KeyS: () => move(1), Tab: () => pick(sel + (e.shiftKey ? -1 : 1)),
@@ -353,7 +444,7 @@ export function makeMenu(root, api) {
   const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind), onSound: (type) => api.onMascotSound?.(type) });
 
   return {
-    show, hide, pollPad,
+    show, hide, pollPad, status,
     mascot: (kind, script) => mascot.show(kind, script),
     /** The end-of-game buttons wait under the smoke until it clears. */
     lock(on) { box.inert = on; box.classList.toggle('bp-locked', on); if (!on) pick(0); },

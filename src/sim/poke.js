@@ -1,4 +1,4 @@
-// The mouse in No Players mode. Clicks reach the simulation as "pokes" queued on the world
+// The mouse in Auto Pilot mode. Clicks reach the simulation as "pokes" queued on the world
 // (w.pokes), so whatever they do still happens inside the deterministic step:
 //   a plane: its engine cuts out
 //   a balloon: the burner roars and it shoots off up into the sky for good
@@ -22,11 +22,12 @@ import { eagleAlive } from './eagle.js';
 import { startMouseHook } from './hook.js';
 import { pokeFolk } from './folk.js';
 import { pokeNeck } from './neck.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const near = (ax, ay, bx, by, r) => {
   let dx = Math.abs(ax - bx); dx = Math.min(dx, WORLD.w - dx);
-  return Math.hypot(dx, ay - by) < r;
+  return M.hypot(dx, ay - by) < r;
 };
 const CALM = new Set(['in', 'graze', 'out', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'panic', 'dazed', 'snack']);
 
@@ -134,7 +135,7 @@ function click(w, x, y, k = 1) {
     let best = null, bd = Infinity;
     for (const p of w.planes) {
       if (p.state !== 'air' || p.podT > 0) continue;
-      const d = Math.hypot(p.x - x, p.y - y);
+      const d = M.hypot(p.x - x, p.y - y);
       if (d < bd) { bd = d; best = p; }
     }
     if (best) {
@@ -158,7 +159,7 @@ function cycleMouseTool(w, dir) {
 /** Cornflakes out of the pointer, the way it's moving (the renderer draws them from w.spray). */
 function spray(w, ptr, dt) {
   const { cfg, rng } = w;
-  const sp = Math.hypot(ptr.vx, ptr.vy), st = ptr.spray;
+  const sp = M.hypot(ptr.vx, ptr.vy), st = ptr.spray;
   if (sp < 25) { w.spray = null; st.on = false; return; }
   const dx = ptr.vx / sp, dy = ptr.vy / sp;
   if (!st.on) { st.on = true; w.events.push({ type: 'flakes', id: -1, x: ptr.x }); }

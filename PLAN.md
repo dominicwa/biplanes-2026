@@ -5,7 +5,29 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.4.0: the Toy Box**
+**v0.5.0: Online**
+
+- [x] A server of our own, all in this repo and portable: one Docker container (Node, WebSockets, SQLite in WAL mode) with Caddy in front for HTTPS; `docker compose up --build` anywhere
+- [x] Online play, Human vs Human: the server runs every match; players send their controls and play the server's stream back
+  - [x] Quick Match: the next pilot waiting in the same mode
+  - [x] Private match: host one and give a friend a four-letter code (Game Length 5, 10 or 15)
+  - [x] Pilot names; the names on the scoreboard, the mode tag and the end of the game
+  - [x] Rematch after the game; leaving early is a walkover
+  - [x] The simulation's maths is the same in every browser (dmath.js); a hash every second, and the server's world if a player drifts
+- [x] Scoreboard: wins, losses and the latest matches, per mode or all, by pilot name
+- [x] GitHub Actions (optional): test the server, build the image to GHCR, deploy over SSH
+- [x] The game on GitHub Pages connects to the server named in the `BIPLANES_SERVER` repo variable
+- [ ] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
+
+## Next
+
+- Computer pilot uses the toy box
+- Penguins in the snow
+- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
+
+## Done
+
+**v0.4.0: the Toy Box** (released)
 
 - [x] "Secondary Weapons" become the "Toy Box" everywhere (first the "Toolbox")
 - [x] Toy: Cup of Earl Grey
@@ -39,13 +61,6 @@ as plans change, and tick them off when they ship.
 - [x] Cornflakes do things: sprayed into the front of the other plane they clog its engine for a while; they stick to the characters, who shake them off; they push balloons (and a golf ball pops one)
 - [x] Fix: Sancho (and JLP and Geordie) can be shot anywhere on them, not just in the middle
 
-## Next
-
-- Computer pilot uses the toy box
-- Penguins in the snow
-
-## Done
-
 **v0.3.0: 2026 Special Edition** (released)
 
 - [x] Mode carousel under the title (Classic, 2026 Special Edition); the whole game switches with it
@@ -62,13 +77,13 @@ as plans change, and tick them off when they ship.
   - [x] Snags the other plane and drags it about; scoops up animals and flings them screaming; fast landings splat; hook the eagle and it whirls you round
   - [x] Chicken feed: chickens gobble it and grow up to 10x, fight over it, and the biggest eats the rest; on the other plane, chickens grab on and drag it down
 - [x] Menus: left and right move between buttons, and the mode arrows can be selected
-- [x] Title screen: a random animal wanders on top of the menu, thinking out loud (and sometimes falls off and splats); One Player, Two Players and No Players, with small subtitles; How to Play (controls and rules) and Settings
+- [x] Title screen: a random animal wanders on top of the menu, thinking out loud (and sometimes falls off and splats); One Player, Two Players and Auto Pilot, with small subtitles; How to Play (controls and rules) and Settings
 - [x] 2026 SE title screen starts in the middle of things: animals about and rain or snow
 - [x] The mode's name at the top of the screen while playing
 - [x] Settings: Capital Case labels; equal columns; secondary weapons switched on and off like the animals
 - [x] Secondary weapons: B uses the one picked, Q/R, [ and ], LB/RB or the touch arrows change it; its picture is by the score
 - [x] Touch buttons bigger; the weapon button shows the weapon, with arrows either side
-- [x] No Players: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
+- [x] Auto Pilot: the mouse pokes things. Planes cut out, balloons roar off for good, cows drop their milk and run, goats dance, chickens become nuggets, the eagle drops an egg, the sun or moon hurries the day on, and the sky gives you a hook
 - [x] Balloon burners flare now and then (2026 SE)
 - [x] The end of the game: everything explodes in colour, a giant biplane fills the screen with smoke, a giant eagle blows it away to show the scoreboard (trophy, score, a graph of the score, up to four ribbon-badge special achievements); End Game in the pause menu
 - [x] Near misses scare the poop out of animals (sized by the animal and how close the miss was; snow-capped and steaming in winter)
@@ -116,4 +131,3 @@ as plans change, and tick them off when they ship.
   - Environmental challenges
   - Different planes with different attributes
   - New art and sounds
-  - Online lobby and simple matchmaking

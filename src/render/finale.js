@@ -23,7 +23,10 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
   const ctx = canvas.getContext('2d');
   let st = null;
 
-  /** Start the show for a finished world. `info.awards` decides whether there are awards. */
+  /**
+   * Start the show for a finished world. `info.awards` decides whether there are awards;
+   * `info.names` names the pilots (online), or they're PLAYER 1 and PLAYER 2.
+   */
   function start(w, info = {}) {
     const winner = w.winner;
     const booms = [];
@@ -33,11 +36,12 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     for (let i = 0; i < 8; i++) booms.push({ o: null, t: rnd(0.1, T.boom + 0.4), x: rnd(30, 290), y: rnd(25, 120) });
     booms.sort((a, b) => a.t - b.t);
     const flyers = winner >= 0 ? [winner] : w.planes.map((p) => p.id);
+    const names = w.planes.map((p) => (info.names?.[p.id] || `Player ${p.id + 1}`).toUpperCase());
     st = {
       w, t: 0, winner, booms, parts: [], puffs: [], flash: 0, shake: 0, flyers, unlocked: false, sounds: {},
-      awards: info.awards ? awards(w) : null, floor: info.floor,
+      awards: info.awards ? awards(w, Math.random, names) : null, floor: info.floor,
       engraving: ['goat', 'chicken', 'cow', 'eagle', 'barbara'][Math.floor(Math.random() * 5)],
-      final: w.planes.map((p) => p.score), log: w.scoreLog || [], names: w.planes.map((p) => `PLAYER ${p.id + 1}`),
+      final: w.planes.map((p) => p.score), log: w.scoreLog || [], names,
     };
     canvas.classList.remove('hidden');
   }
@@ -198,7 +202,8 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
     const titleBlock = (top) => {
       const title = s.winner >= 0 ? `${s.names[s.winner]} WON!` : "IT'S A DRAW!";
       trophy(s, 100, top + 26);
-      text(title, 190, top + 22, 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
+      // a long name online: smaller, to fit
+      text(title, 190, top + 22, title.length > 13 ? (15 * 13) / title.length : 15, s.winner >= 0 ? col(s.winner) : '#f6efdc');
       ctx.font = '900 13px system-ui, sans-serif';
       const parts = s.final.map(String);
       const wid = parts.map((p) => ctx.measureText(p).width);
@@ -394,9 +399,9 @@ export function makeFinale(root, { onSound = () => {} } = {}) {
 }
 
 /** The funny awards, from what the world counted (w.stats): up to four, picked at random. */
-export function awards(w, rand = Math.random) {
+export function awards(w, rand = Math.random, names = []) {
   const st = w.stats || [];
-  const name = (i) => `PLAYER ${i + 1}`;
+  const name = (i) => names[i] || `PLAYER ${i + 1}`;
   const colOf = (i) => (i >= 0 ? PLAYER_COLORS[i % PLAYER_COLORS.length].wing : '#f6efdc');
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const best = (score) => {

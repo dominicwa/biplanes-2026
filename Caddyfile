@@ -1,0 +1,5 @@
+# HTTPS (and secure WebSockets) for the game server. DOMAIN comes from .env.
+{$DOMAIN:localhost} {
+	encode gzip
+	reverse_proxy biplanes:8787
+}

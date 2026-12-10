@@ -2,7 +2,7 @@
 // the front of the plane, and every so often a golf ball flies out with them. A ball does a
 // little damage to a plane, knocks an animal dizzy for a while and pops a balloon.
 // The renderer draws each flake; here the spray is a cone in front of the plane (or the
-// pointer, in No Players mode). Flakes sprayed into the front of the other plane get into its
+// pointer, in Auto Pilot mode). Flakes sprayed into the front of the other plane get into its
 // engine and cut it out for a while; they stick to animals, which shake to get them off; and
 // they push balloons along the way they're sprayed.
 //
@@ -17,6 +17,7 @@ import { WORLD } from '../config.js';
 import { PLANE_RADIUS } from './plane.js';
 import { KINDS, centre, animalAt } from './animals.js';
 import { FOLK_BONKABLE } from './folk.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -58,7 +59,7 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
     if (p.ballT <= 0) {
       // every so often, a golf ball comes out with the cornflakes
       p.ballT = rng.range(cfg.golfEvery[0], cfg.golfEvery[1]);
-      const hx = Math.cos(p.a), hy = -Math.sin(p.a), sp = cfg.golfSpeed;
+      const hx = M.cos(p.a), hy = -M.sin(p.a), sp = cfg.golfSpeed;
       w.balls.push({ id: w.nextAnimalId++, owner: p.id, x: p.x + hx * 7, y: p.y + hy * 7, vx: p.vx + hx * sp + rng.range(-8, 8), vy: p.vy + hy * sp + rng.range(-8, 8), life: 7, rolling: false });
       w.events.push({ type: 'golfBall', id: p.id, x: p.x });
     }
@@ -75,14 +76,14 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
     else if (b.x < -10 || b.x > WORLD.w + 10) { b.gone = true; continue; }
     if (w.green && inDome(w, b.x, b.y)) { b.gone = true; w.events.push({ type: 'domeBump', x: b.x, y: b.y }); continue; }
     if (!b.rolling) {
-      const q = w.planes.find((o) => o.id !== b.owner && (o.state === 'air' || o.state === 'ground') && Math.hypot(wrapDx(b.x, o.x), o.y - b.y) < PLANE_RADIUS);
+      const q = w.planes.find((o) => o.id !== b.owner && (o.state === 'air' || o.state === 'ground') && M.hypot(wrapDx(b.x, o.x), o.y - b.y) < PLANE_RADIUS);
       if (q) {
         b.gone = true;
         w.events.push({ type: 'golfHit', id: q.id, by: b.owner, x: b.x, y: b.y });
         damage(q, b.owner, cfg.golfDamage);
         continue;
       }
-      const bl = w.balloons.find((o) => o.hp > 0 && Math.hypot(wrapDx(b.x, o.x), o.y - 4 - b.y) < 8);
+      const bl = w.balloons.find((o) => o.hp > 0 && M.hypot(wrapDx(b.x, o.x), o.y - 4 - b.y) < 8);
       if (bl) {
         // a golf ball through a balloon: pop
         b.gone = true; bl.hp = 0;
@@ -120,12 +121,12 @@ export function stepGolf(w, dt, pressedAlt, { damage, score }) {
 // animals (and characters) that can have cornflakes stuck on them, and stop to shake them off
 const FLAKEABLE = new Set(['in', 'out', 'graze', 'eat', 'chew', 'walk', 'peck', 'follow', 'feed', 'home', 'snack', 'inch', 'pause', 'look', 'scan', 'dance', 'stagger', 'strut']);
 
-/** Where a spray of cornflakes reaches: planes spraying, and the pointer in No Players mode. */
+/** Where a spray of cornflakes reaches: planes spraying, and the pointer in Auto Pilot mode. */
 function sprays(w) {
   const out = [];
   for (const p of w.planes) {
     if (!(p.flakeT > 0) || p.state !== 'air') continue;
-    const hx = Math.cos(p.a), hy = -Math.sin(p.a);
+    const hx = M.cos(p.a), hy = -M.sin(p.a);
     out.push({ x: p.x + hx * 6, y: p.y + hy * 6, dx: hx, dy: hy, owner: p.id });
   }
   if (w.spray) out.push({ ...w.spray, owner: -1 });
@@ -134,9 +135,9 @@ function sprays(w) {
 
 /** Is (x, y) in a spray's cone? Returns how far along it is (0 to 1), or -1. */
 function inSpray(w, s, x, y) {
-  const dx = wrapDx(s.x, x), dy = y - s.y, d = Math.hypot(dx, dy);
+  const dx = wrapDx(s.x, x), dy = y - s.y, d = M.hypot(dx, dy);
   if (d > w.cfg.flakeReach) return -1;
-  if (d > 3 && (dx * s.dx + dy * s.dy) / d < Math.cos(w.cfg.flakeCone)) return -1;
+  if (d > 3 && (dx * s.dx + dy * s.dy) / d < M.cos(w.cfg.flakeCone)) return -1;
   return d / w.cfg.flakeReach;
 }
 
@@ -148,8 +149,8 @@ function stepSprays(w, dt) {
     p.clogT = Math.max(0, (p.clogT || 0) - dt);
     if (p.state !== 'air' || !list.length) { p.flakesIn = 0; continue; }
     // flakes into the propeller: the spray has to come at the front of the plane (within flakeFront either side of the nose)
-    const hx = Math.cos(p.a), hy = -Math.sin(p.a);
-    const s = list.find((q) => q.owner !== p.id && inSpray(w, q, p.x, p.y) >= 0 && -(q.dx * hx + q.dy * hy) > Math.cos(cfg.flakeFront));
+    const hx = M.cos(p.a), hy = -M.sin(p.a);
+    const s = list.find((q) => q.owner !== p.id && inSpray(w, q, p.x, p.y) >= 0 && -(q.dx * hx + q.dy * hy) > M.cos(cfg.flakeFront));
     if (!s) { p.flakesIn = Math.max(0, (p.flakesIn || 0) - dt); continue; }
     p.flakesIn = (p.flakesIn || 0) + dt;
     if (p.flakesIn >= cfg.flakeClog && p.engine) {
@@ -207,7 +208,7 @@ export function bonk(w, a, by = -1) {
 /** Is (x, y) under the dome over the putting green? */
 export function inDome(w, x, y) {
   const g = w.green;
-  return !!g && g.t < GREEN.fade + 1 && Math.hypot(wrapDx(g.x, x), (y - G) * 0.9) < w.cfg.domeR;
+  return !!g && g.t < GREEN.fade + 1 && M.hypot(wrapDx(g.x, x), (y - G) * 0.9) < w.cfg.domeR;
 }
 
 function startGreen(w, crater, ball) {
@@ -270,7 +271,7 @@ function stepGreen(w, dt, score) {
     const [fx, fy] = dog.from, [tx, ty] = dog.to;
     const px = dog.x, py = dog.y;
     dog.x = fx + (tx - fx) * e;
-    dog.y = fy + (ty - fy) * e - Math.sin(k * Math.PI) * 10;
+    dog.y = fy + (ty - fy) * e - M.sin(k * Math.PI) * 10;
     dog.vx = (dog.x - px) / dt; dog.vy = (dog.y - py) / dt;
     shove(w, dog);
   }
@@ -300,23 +301,23 @@ function shove(w, dog) {
   const R = 14;
   for (const p of w.planes) {
     if (p.state !== 'air' && p.state !== 'falling') continue;
-    const dx = wrapDx(dog.x, p.x), dy = p.y - (dog.y - 6), d = Math.hypot(dx, dy);
+    const dx = wrapDx(dog.x, p.x), dy = p.y - (dog.y - 6), d = M.hypot(dx, dy);
     if (d > R || d < 1e-6) continue;
     p.vx += (dx / d) * 90; p.vy += (dy / d) * 90;
-    p.a = Math.atan2(-p.vy, p.vx);
+    p.a = M.atan2(-p.vy, p.vx);
     p.x = dog.x + (dx / d) * R; p.y = dog.y - 6 + (dy / d) * R;
     w.events.push({ type: 'shove', id: p.id, x: p.x, y: p.y });
   }
   for (const a of w.animals) {
     if (a.state === 'dead' || a.state === 'hooked' || a.state === 'flung' || a.state === 'burnt') continue;
     const [ax, ay] = centre(a);
-    const dx = wrapDx(dog.x, ax), d = Math.hypot(dx, ay - (dog.y - 6));
+    const dx = wrapDx(dog.x, ax), d = M.hypot(dx, ay - (dog.y - 6));
     if (d > R + KINDS[a.kind].r) continue;
     const s = dx >= 0 ? 1 : -1;
     Object.assign(a, { state: 'flung', vx: s * 28, vy: -26, flungBy: -1, spin: s * 4, y: Math.min(a.y, G - 0.5) });
     w.events.push({ type: 'shove', kind: a.kind, x: ax, y: ay });
   }
-  for (const b of w.balloons) if (b.hp > 0 && Math.hypot(wrapDx(dog.x, b.x), b.y - dog.y) < R + 6) b.x += wrapDx(dog.x, b.x) >= 0 ? 2 : -2;
+  for (const b of w.balloons) if (b.hp > 0 && M.hypot(wrapDx(dog.x, b.x), b.y - dog.y) < R + 6) b.x += wrapDx(dog.x, b.x) >= 0 ? 2 : -2;
 }
 
 /** The dome: planes, animals, bullets, sacks and balls bounce off or stop at it. */
@@ -324,7 +325,7 @@ function dome(w, g) {
   const R = w.cfg.domeR;
   for (const p of w.planes) {
     if (p.state === 'dead') continue;
-    const dx = wrapDx(g.x, p.x), dy = (p.y - G) * 0.9, d = Math.hypot(dx, dy);
+    const dx = wrapDx(g.x, p.x), dy = (p.y - G) * 0.9, d = M.hypot(dx, dy);
     if (d >= R + PLANE_RADIUS * 0.5 || d < 1e-6) continue;
     const nx = dx / d, ny = dy / d;
     const vn = p.vx * nx + p.vy * ny;
@@ -336,7 +337,7 @@ function dome(w, g) {
     if (vn >= 0) continue;
     // bounce off, nose and all
     p.vx -= 1.8 * vn * nx; p.vy -= 1.8 * vn * ny;
-    if (p.state === 'air') p.a = Math.atan2(-p.vy, p.vx);
+    if (p.state === 'air') p.a = M.atan2(-p.vy, p.vx);
     w.events.push({ type: 'domeBump', x: g.x + nx * R, y: G + (ny * R) / 0.9 });
   }
   for (const a of w.animals) {

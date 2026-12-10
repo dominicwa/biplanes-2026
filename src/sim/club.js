@@ -10,6 +10,7 @@
 
 import { WORLD } from '../config.js';
 import { CLUBBING } from './folk.js';
+import * as M from './dmath.js';
 
 const G = WORLD.groundY;
 const wrapDx = (a, b) => {
@@ -21,7 +22,7 @@ const wrapDx = (a, b) => {
 
 /** Where on a plane the ear is strapped (just below the wings, behind the pilot). */
 export function earAt(p) {
-  const c = Math.cos(p.a), s = -Math.sin(p.a), f = p.spawn ? p.spawn.facing : 1;
+  const c = M.cos(p.a), s = -M.sin(p.a), f = p.spawn ? p.spawn.facing : 1;
   // where render/club.js draws it, in the plane's own frame
   const bx = -3.2, by = 0.9 * (f < 0 ? -1 : 1);
   return { x: p.x + bx * c - by * s, y: p.y + bx * s + by * c };
@@ -58,11 +59,11 @@ export function stepClub(w, dt, { score }) {
   for (const n of w.notes) {
     n.life -= dt; n.sway += dt * 2.4;
     n.y += n.vy * dt;
-    n.x += (Math.cos(n.sway) * 7 + w.weather.wind * 0.35) * dt;
+    n.x += (M.cos(n.sway) * 7 + w.weather.wind * 0.35) * dt;
     if (cfg.wrap) n.x = ((n.x % WORLD.w) + WORLD.w) % WORLD.w;
     for (const p of ears) {
       const e = earAt(p);
-      if (Math.hypot(wrapDx(e.x, n.x), n.y - e.y) > cfg.earReach) continue;
+      if (M.hypot(wrapDx(e.x, n.x), n.y - e.y) > cfg.earReach) continue;
       n.gone = true;
       p.ear = (p.ear || 0) + 1;
       w.events.push({ type: 'earNote', id: p.id, x: n.x, y: n.y, n: p.ear, of: cfg.earNotes, kind: n.kind });

@@ -52,6 +52,9 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], banners: [], beams: [], plucks: {}, bonks: {}, vhs: null, dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
   const sky = makeSky();
   const grazing = new Map(); // goat id → how far its head is down (eased, for looks only)
+  // extra flapping for a chicken or cow in a panic, kept here: drawing never changes the world
+  const flaps = new Map();
+  const flap = (a, step) => { const v = (flaps.get(a.id) || 0) + step; flaps.set(a.id, v); return v; };
   const props = [];
   let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };
   let hills = null;
@@ -375,7 +378,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       else if (p.state === 'air' && p.engine && p.strain > w.cfg.climbLimit * 0.55 && Math.random() < 0.25) puff(p.x - Math.cos(p.a) * 6, p.y + Math.sin(p.a) * 6, 'rgba(70,70,70,0.45)', 1.1);
     }
     if (w.spray) {
-      // cornflakes out of the pointer (No Players), the way it's moving
+      // cornflakes out of the pointer (Auto Pilot), the way it's moving
       const sp = w.spray;
       for (let i = 0; i < 6; i++) {
         const v = 60 + Math.random() * 50, sx = (Math.random() - 0.5) * 18;
@@ -594,6 +597,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     drawBeams();
     for (const a of w.animals || []) drawAnimal(a);
     if (grazing.size > 16) for (const id of grazing.keys()) if (!(w.animals || []).some((g) => g.id === id)) grazing.delete(id);
+    if (flaps.size > 16) for (const id of flaps.keys()) if (!(w.animals || []).some((g) => g.id === id)) flaps.delete(id);
 
     // the singer
     if (w.singer) drawTheSinger(w.singer);
@@ -639,7 +643,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const q of sludge) drawSludgeBlob(ctx, q.x, q.y, q.r * 1.25, 0);
     ctx.globalAlpha = 1;
     sludge.forEach((q, i) => drawSludgeBlob(ctx, q.x, q.y, q.r, 1 + (i % 3)));
-    // the pointer's flute and neck, in No Players mode
+    // the pointer's flute and neck, in Auto Pilot mode
     if (w.pointerFlute) { const f = w.pointerFlute; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(-0.5 + Math.sin(frameT * 5) * 0.08); ctx.scale(1.3, 1.3); drawFlute(ctx); ctx.restore(); }
     if (w.mouseNeck) { const m = w.mouseNeck, hd = neckHead(m, m.x, m.y, w.cfg.neckLen); if (hd.l > 1) drawNeck(ctx, m.x, m.y, hd.x, hd.y, hd.ang + m.dir * Math.PI / 2, { bend: -m.dir * 0.5 * Math.sin(Math.PI * hd.k) }); }
     ctx.globalAlpha = 1;
@@ -659,7 +663,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     for (const c of w.cups || []) {
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(0.55, 0.55); ctx.translate(0, 1.8); drawTeacup(ctx); ctx.restore();
     }
-    // the hook on the mouse pointer (No Players)
+    // the hook on the mouse pointer (Auto Pilot)
     if (w.mouseHook && w.pointer) {
       const k = w.mouseHook, pts = k.pts, end = pts[pts.length - 1], prev = pts[pts.length - 2];
       ctx.strokeStyle = '#6b5233'; ctx.lineWidth = 0.45;
@@ -857,14 +861,14 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       drawGoat(ctx, { phase: still ? 0 : a.phase, run: a.hop > 0 || flying ? 1 : 0, graze: head, soot, red });
     } else if (a.kind === 'chicken') {
       const mode = flying || a.state === 'panic' || a.state === 'blast' || mad ? 'panic' : a.state === 'peck' ? 'peck' : a.state === 'dazed' || soot || still ? 'idle' : 'walk';
-      drawChicken(ctx, { phase: flying && a.state !== 'cling' ? a.phase += 0.4 : a.phase * (a.state === 'cling' ? 3 : 1), mode: a.state === 'eat' ? 'peck' : mode, soot, red });
+      drawChicken(ctx, { phase: flying && a.state !== 'cling' ? a.phase + flap(a, 0.4) : a.phase * (a.state === 'cling' ? 3 : 1), mode: a.state === 'eat' ? 'peck' : mode, soot, red });
     } else if (a.kind === 'chick') drawChick(ctx, { phase: still ? 0 : a.phase, soot, red });
     else if (a.kind === 'cow') {
       const shocked = a.state === 'shock' || a.state === 'drain';
       // the cow turns to look straight out at you for her finale
       const front = a.state === 'chew' || a.state === 'stare' || a.state === 'flag' || a.state === 'salute';
       const mode = a.state === 'eat' ? 'eat' : front ? 'chew' : shocked || lying || a.state === 'blast' || a.state === 'aim' ? 'wide' : 'walk';
-      drawCow(ctx, { phase: flying || a.state === 'flee' || mad ? a.phase += 0.5 : a.phase, mode, soot, red, wide: a.state === 'flee' || mad });
+      drawCow(ctx, { phase: flying || a.state === 'flee' || mad ? a.phase + flap(a, 0.5) : a.phase, mode, soot, red, wide: a.state === 'flee' || mad });
     }
     ctx.restore();
     drawFlakesOn(a, r, cy);
@@ -1181,7 +1185,7 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
       ctx.fillStyle = p.state === 'dead' ? '#555' : p.engine ? '#7bd389' : (Math.floor(performance.now() / 200) % 2 ? '#ff4d4d' : '#552222');
       ctx.beginPath(); ctx.arc(gx + 11, y - 3.8, 1.5, 0, Math.PI * 2); ctx.fill();
       // the tool picked
-      // the tool picked (in No Players, the pointer's tool, on both)
+      // the tool picked (in Auto Pilot, the pointer's tool, on both)
       const tool = w.noPlayers && w.cfg.tools.length ? w.mouseTool : p.tool;
       if (tool) {
         const ix = right ? gx - 9 : gx + 15, iy = y - 9.5;
