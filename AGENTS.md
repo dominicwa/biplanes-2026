@@ -29,7 +29,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/ai/pilot.js` | Computer pilot |
 | `src/render/` | Canvas renderer (`render.js`), the vector art (`shapes.js`, `critters.js`, `toys.js` for the Poop Flute and the Giraffe Neck, `golfers.js` for Mr. Dog and the spectators, `folk.js` for the Mr. Dog Fan Club characters, `club.js` for the nightclub, the notes, the ear and the pod racer), the sky and weather (`sky.js`) and the end of the game (`finale.js`) |
 | `src/audio/synth.js` | Synthesised engines, effects, animal voices, weather beds and the generated storm music |
-| `src/input/` | Keyboard, gamepad, touch |
+| `src/audio/voice.js` | Recording Mid-Air Taunt sounds (8 kHz mu-law, 2 seconds at most) and playing them back |
+| `src/input/` | Keyboard (its keys can be changed: `settings.controls` holds what differs from `KEY_SETS`), gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), the visitor on the title menu, one per mode (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
 | `pilot-server/` | The Pilot Server (Go): `main.go`; `internal/sim` (the embedded simulation in goja, one runtime per match), `internal/store` (SQLite: pilots, sessions, pilot data, lockouts, ports, the match log, ratings and scoreboards), `internal/pilots` (Pilot Codes, sessions, lockouts), `internal/biplanes` (a Biplanes 2026 port: WebSocket `/ws`, `/api/scoreboard`, `/api/status`, the built game; matchmaking and matches), `internal/admin` (ports, the admin page `admin.html`, `/metrics`), `internal/metrics`; tests beside each |
 | `scripts/` | Build, dev server, zip, icons, Barbara's SVG for the README, smoke test and screenshots |

@@ -7,7 +7,7 @@ import { drawToolIcon } from '../render/render.js';
 import { TOOLS } from '../config.js';
 
 export function makeTouch(root) {
-  const state = { turn: 0, throttle: 0, fire: false, alt: false, cycle: 0, used: false };
+  const state = { turn: 0, throttle: 0, fire: false, alt: false, cycle: 0, used: false, taunts: [] };
   const held = { l: new Set(), r: new Set() };
 
   const btn = (cls, label, onDown, onUp) => {
@@ -47,7 +47,18 @@ export function makeTouch(root) {
   slider.addEventListener('pointerup', end);
   slider.addEventListener('pointercancel', end);
 
-  const el = h('div', { class: 'touch hidden' },
+  // Mid-Air Taunts (online, for a reserved name with some): small buttons along the top
+  const tauntBtns = [0, 1, 2].map((n) => {
+    const b = h('div', { class: 'tc-btn tc-taunt hidden', role: 'button' });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); state.taunts.push(n); });
+    const up = () => b.classList.remove('on');
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up);
+    return b;
+  });
+  const tauntRow = h('div', { class: 'tc-taunts' }, tauntBtns);
+
+  const el = h('div', { class: 'touch hidden' }, tauntRow,
     h('div', { class: 'tc-pad tc-l' }, left, right),
     h('div', { class: 'tc-pad tc-r' }, slider, h('div', { class: 'tc-fires' }, tool, fire)));
   root.appendChild(el);
@@ -59,6 +70,16 @@ export function makeTouch(root) {
     state,
     el,
     setThrottle(v) { state.throttle = v; paint(); },
+    /** The taunts to offer (their words; "" or none hides a button). */
+    taunts(list) {
+      tauntBtns.forEach((b, n) => {
+        const t = (list && list[n]) || '';
+        b.classList.toggle('hidden', !t);
+        if (b.textContent !== t) { b.textContent = t; b.setAttribute('aria-label', 'Taunt: ' + t); }
+      });
+    },
+    /** Taunt buttons pressed since last asked. */
+    takeTaunts() { const t = state.taunts; state.taunts = []; return t; },
     show(on) { el.classList.toggle('hidden', !on || !state.used); },
     /** The tool picked (or none), and how many there are to cycle through. */
     tool(kind, count) {
