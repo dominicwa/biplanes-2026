@@ -181,6 +181,24 @@ location /pilot-admin/ {
 }
 ```
 
+**nginx in a container of its own** (on the same machine): `127.0.0.1` there is the nginx
+container, so put the Pilot Server on nginx's Docker network and proxy to it by name. Next to
+`.env`, a `docker-compose.override.yml` (Compose reads it by itself, and the deploy leaves it
+alone):
+
+```yaml
+services:
+  pilot:
+    networks: [default, proxy]
+networks:
+  proxy:
+    external: true
+    name: <nginx's network>   # docker inspect <nginx container> shows it
+```
+
+Then `docker compose up -d`, and `proxy_pass http://pilot-server-pilot-1:8787/;` (and `:8700/`
+for the admin page) in nginx.
+
 A new port then works at once at `https://biplanes.example.com/play/<id>/`, with no change to
 nginx. To give one a domain of its own, add the domain to that `server_name` (and its
 certificate) and to the port's **Domains** setting. `X-Forwarded-For` matters: the lockouts
