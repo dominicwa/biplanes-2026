@@ -1,5 +1,11 @@
-# HTTPS (and secure WebSockets) for the game server. DOMAIN comes from .env.
+# HTTPS (and secure WebSockets) for the Pilot Server. DOMAIN comes from .env.
 {$DOMAIN:localhost} {
 	encode gzip
-	reverse_proxy biplanes:8787
+	# the admin page (password protected); remove these lines to reach it only by SSH tunnel
+	redir /admin /admin/
+	handle_path /admin/* {
+		reverse_proxy pilot:8700
+	}
+	# Biplanes 2026: the game, its WebSocket and its scoreboards
+	reverse_proxy pilot:8787
 }

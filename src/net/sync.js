@@ -8,7 +8,7 @@ import { modeById } from '../config.js';
 import { makeRng } from '../sim/rng.js';
 
 /** The protocol version: the game and the server must agree on it (and on VERSION). */
-export const NET_PROTOCOL = 1;
+export const NET_PROTOCOL = 2;
 /** Game lengths an online match can have (no Endless online: a match has to end to score). */
 export const ONLINE_TARGETS = [5, 10, 15];
 export const ONLINE_TARGET = 10;

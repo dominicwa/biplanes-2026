@@ -1,6 +1,6 @@
-name: Server
+name: Pilot Server
 
-# Tests the online server. On main it also builds the Docker image, pushes it to the GitHub
+# Tests the Pilot Server (pilot-server/, in Go, with the game's simulation inside). On main it also builds the Docker image, pushes it to the GitHub
 # container registry and, once the deploy settings below are there, puts it on the server.
 # None of this is needed to run the server yourself: `docker compose up --build` builds the same
 # image anywhere (see docs/server.md).
@@ -8,7 +8,7 @@ name: Server
 # To deploy, add these in the repo's Settings > Secrets and variables > Actions:
 #   variable DEPLOY_HOST          the server's address (deploying is skipped without it)
 #   variable DEPLOY_USER          who to log in as (default: deploy)
-#   variable DEPLOY_PATH          the folder on the server with .env in it (default: biplanes-2026)
+#   variable DEPLOY_PATH          the folder on the server with .env in it (default: pilot-server)
 #   variable DEPLOY_PORT          SSH port (default: 22)
 #   secret   DEPLOY_SSH_KEY       a private key that user accepts
 #   secret   DEPLOY_KNOWN_HOSTS   the server's line(s) from known_hosts (`ssh-keyscan <host>`)
@@ -34,8 +34,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci --prefix server
-      - run: npm test --prefix server
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pilot-server/go.mod
+          cache-dependency-path: pilot-server/go.sum
+      - run: npm ci
+      # the simulation (and the game) the server embeds
+      - run: npm run build && node scripts/build-sim.js
+      - run: go vet ./...
+        working-directory: pilot-server
+      - run: go test -race ./...
+        working-directory: pilot-server
 
   image:
     if: github.ref == 'refs/heads/main'
@@ -50,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - id: tag
         run: |
-          REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/biplanes-2026-server"
+          REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pilot-server"
           VERSION=$(node -p "require('./package.json').version")
           echo "repo=$REPO" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -79,7 +88,7 @@ jobs:
     env:
       HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'biplanes-2026' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'pilot-server' }}
       PORT: ${{ vars.DEPLOY_PORT || '22' }}
       IMAGE: ${{ needs.image.outputs.image }}
     steps:
@@ -103,12 +112,12 @@ jobs:
         run: |
           printf '%s' "$GH_TOKEN" | ssh target "cd '$DEPLOY_PATH' || exit 1
             [ -f .env ] || cp .env.example .env
-            sed -i '/^BIPLANES_IMAGE=/d' .env && echo 'BIPLANES_IMAGE=$IMAGE' >> .env
+            sed -i '/^PILOT_IMAGE=/d' .env && echo 'PILOT_IMAGE=$IMAGE' >> .env
             docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null
-            docker compose pull biplanes; status=\$?
+            docker compose pull pilot; status=\$?
             docker logout ghcr.io >/dev/null
             [ \$status -eq 0 ] && docker compose up -d && docker image prune -f >/dev/null"
       - name: Check it's up
         run: |
-          ssh target "sleep 5; port=\$(grep -s '^BIPLANES_PORT=' '$DEPLOY_PATH/.env' | cut -d= -f2 | grep . || echo 8787)
+          ssh target "sleep 5; port=\$(grep -s '^PILOT_GAME_PORT=' '$DEPLOY_PATH/.env' | cut -d= -f2 | grep . || echo 8787)
             curl -fsS http://127.0.0.1:\$port/api/status || wget -qO- http://127.0.0.1:\$port/api/status"

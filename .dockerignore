@@ -2,9 +2,11 @@
 .github
 .env
 node_modules
-server/node_modules
-server/data
 dist
 shots
 docs
 old
+pilot-server/pilot-server
+pilot-server/data
+pilot-server/web/game
+pilot-server/internal/sim/sim.js
