@@ -5,7 +5,25 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.6.0: the Pilot Server**
+**v0.7.0: Pilot Settings**
+
+- [x] Pilot Settings, for a reserved name: up to 3 Mid-Air Taunts (20 characters, and a recorded sound of up to 2 seconds) said over your plane in online matches, with the admin's switch for the sounds
+- [x] Controls: every key can be changed (Settings > Controls), kept on the device and, for a reserved name, with the pilot
+
+**Then**
+
+- Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
+- An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
+
+## Next
+
+- Computer pilot uses the toy box
+- Penguins in the snow
+- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
+
+## Done
+
+**v0.6.0: the Pilot Server** (released)
 
 - [x] The Pilot Server: one Go program (`pilot-server/`) in place of the Node server, with the game's own simulation inside it (goja) and the built game; one small Docker image
   - [x] Game ports: copies of a game on addresses of their own, each with its own settings, scoreboards and match log; Biplanes 2026 is the first kind
@@ -18,22 +36,7 @@ as plans change, and tick them off when they ship.
 - [x] Scoreboards per port, only for matches with a reserved name: This Week (shown first) and This Month by wins (3 matches to appear), All Time by an Elo rating (5 matches); every match logged with both pilots' stats
 - [x] A message from the admin over the game, and a message on the Online screen
 - [x] A games page at the front of the server: the running games in a grid
-- [x] Pilot Settings, for a reserved name: up to 3 Mid-Air Taunts (20 characters, and a recorded sound of up to 2 seconds) said over your plane in online matches, with the admin's switch for the sounds
-- [x] Controls: every key can be changed (Settings > Controls), kept on the device and, for a reserved name, with the pilot
-- [ ] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
-
-**Then, towards v0.7.0**
-
-- Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
-- An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
-
-## Next
-
-- Computer pilot uses the toy box
-- Penguins in the snow
-- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
-
-## Done
+- [x] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
 
 **v0.5.0: Online** (released)
 
