@@ -2,6 +2,7 @@
 // the server's stream of inputs into a world of our own (see sync.js for how it fits together).
 
 import { createWorld, stepWorld, TICK } from '../sim/world.js';
+import { WORLD } from '../config.js';
 import { VERSION } from '../version.js';
 import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, snapshot, restore, hashWorld, cleanName } from './sync.js';
 
@@ -160,6 +161,14 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
 
 /** How far ahead of the server's last word our game may play (ticks): two seconds. */
 const MAX_AHEAD = 240;
+/**
+ * How a plane put right is shown: it glides from where it was drawn to where it is, the gap
+ * shrinking by this time constant (seconds); a gap wider than `SMOOTH_MAX` (world units) is a
+ * jump (a crash, a respawn) and is shown at once. `INPUT_DELAY` (ticks) holds our own controls
+ * back a little, so that both sides guess less far ahead.
+ */
+export const NET_SMOOTH = { tau: 0.12, max: 40 };
+export const INPUT_DELAY = 6;
 
 /**
  * Online play with prediction. We keep two worlds:
@@ -175,7 +184,7 @@ const MAX_AHEAD = 240;
  * `start` is the server's start message; `net` sends inputs and asks for the server's world
  * when ours drifts.
  */
-export function makePlayback(start, net) {
+export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = INPUT_DELAY } = {}) {
   const cfg = onlineConfig(start.mode, start.target);
   const me = start.me, them = 1 - me;
   const idle = encodeInput({});
@@ -193,6 +202,9 @@ export function makePlayback(start, net) {
   const evKey = (e) => `${e.type}|${e.id ?? ''}|${e.by ?? ''}|${e.kind ?? ''}`;
   let serverTick = 0, playT = 0, asked = 0, drifts = 0, rollbacks = 0, sent = null, lead = 0, early = null;
   const changes = [], hashes = [], offs = [];
+  // where each plane is drawn, off from where it is, while a correction is smoothed away
+  const gap = [{ x: 0, y: 0, a: 0 }, { x: 0, y: 0, a: 0 }];
+  const wrapD = (d, w) => (d > w / 2 ? d - w : d < -w / 2 ? d + w : d);
   const nowT = () => performance.now() / 1000 / TICK;
   const same = (a, b) => a === b || (a.length === b.length && a.every((v, i) => v === b[i]));
 
@@ -218,7 +230,7 @@ export function makePlayback(start, net) {
   /** Play the predicted world one tick on. Events go to `each` the first time a tick is seen. */
   function predict(each) {
     const k = pred.tick + 1;
-    const t = [mine.get(k) ?? sent ?? inputs[me], inputs[them]];
+    const t = [mine.get(k) ?? took.get(k - 1)?.[0] ?? inputs[me], inputs[them]];
     took.set(k, t);
     const pair = [];
     pair[me] = decodeInput(t[0]); pair[them] = decodeInput(t[1]);
@@ -237,6 +249,18 @@ export function makePlayback(start, net) {
     cfg,
     /** The world to show: the prediction, or the confirmed one once the match is over. */
     get world() { return conf.over ? conf : pred; },
+    /** The world to draw: the shown one, with planes just put right still gliding into place. */
+    get view() {
+      if (conf.over || gap.every((g) => Math.abs(g.x) + Math.abs(g.y) < 0.05 && Math.abs(g.a) < 0.005)) return this.world;
+      const planes = pred.planes.map((p, i) => {
+        const g = gap[i];
+        if (!g.x && !g.y && !g.a) return p;
+        let x = p.x + g.x;
+        if (cfg.wrap) x = ((x % WORLD.w) + WORLD.w) % WORLD.w;
+        return { ...p, x, y: p.y + g.y, a: ((p.a + g.a) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) };
+      });
+      return { ...pred, planes };
+    },
     get over() { return conf.over; },
     get drifts() { return drifts; },
     /** How often the prediction was put right. */
@@ -291,17 +315,27 @@ export function makePlayback(start, net) {
       // the server put something differently: start again from what it said
       if (dirty) {
         dirty = false; rollbacks++;
-        const to = pred.tick;
+        const to = pred.tick, was = pred.planes.map((p) => ({ x: p.x, y: p.y, a: p.a, state: p.state }));
         pred = clone(conf);
         while (pred.tick < to && pred.tick < conf.tick + MAX_AHEAD) predict(each);
+        if (tau > 0) {
+          pred.planes.forEach((p, i) => {
+            const o = was[i], g = gap[i];
+            g.x += cfg.wrap ? wrapD(o.x - p.x, WORLD.w) : o.x - p.x;
+            g.y += o.y - p.y;
+            g.a += Math.atan2(Math.sin(o.a - p.a), Math.cos(o.a - p.a));
+            if (o.state !== p.state || p.state === 'dead' || Math.hypot(g.x, g.y) > NET_SMOOTH.max) { g.x = 0; g.y = 0; g.a = 0; }
+          });
+        }
       }
+      const fade = tau > 0 ? Math.exp(-dt / tau) : 0;
+      for (const g of gap) { g.x *= fade; g.y *= fade; g.a *= fade; }
       let n = 0;
       while (pred.tick < Math.floor(playT) && n++ < 900) {
         const k = pred.tick + 1;
         if (input) {
           const e = encodeInput(input);
-          mine.set(k, e);
-          if (!sent || !same(e, sent)) { sent = e; net.input(e, k); }
+          if (!sent || !same(e, sent)) { sent = e; mine.set(k + inputDelay, e); net.input(e, k + inputDelay); }
         }
         predict(each);
       }

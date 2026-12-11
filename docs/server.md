@@ -45,6 +45,9 @@ flowchart LR
   plane is guessed to go on doing what it last did. When the server's word for a tick differs
   from the guess, the game starts again from the server's world and plays the ticks since then
   once more (it's cheap: about 0.02 ms a tick on a laptop). This is "prediction with rollback".
+  A plane put right glides into place over about a tenth of a second instead of jumping, and
+  each player's own controls wait 6 ticks (50 ms) before they take effect, so both games guess
+  less far ahead (`NET_SMOOTH` and `INPUT_DELAY` in `src/net/client.js`).
 - **Staying in step.** Both copies must match the server exactly, so the simulation does its
   maths with `src/sim/dmath.js` (JavaScript engines disagree in the last digit of `Math.sin` and
   friends). Every second the server sends a hash of its world. If a player's world ever drifts,

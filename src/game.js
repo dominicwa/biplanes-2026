@@ -492,7 +492,7 @@ export function start(container, opts = {}) {
       if (finale.step(dt)) menu.lock(false);
     }
     if (screen === 'play' || live) audio.update(world, dt);
-    renderer.draw(world, frameT);
+    renderer.draw(mode === 'online' && online ? online.pb.view : world, frameT);
     finale.draw();
     dev.update();
   }
