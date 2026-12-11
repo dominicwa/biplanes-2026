@@ -1,5 +1,5 @@
-// The simulation as the Pilot Server runs it. scripts/build-sim.js bundles this file (and the
-// simulation it imports) into one script for goja, the JavaScript engine inside the Go server,
+// The simulation as the Pilot Server runs it. scripts/package.js bundles this file (and the
+// simulation it imports) into the package's sim.js, for goja, the JavaScript engine inside the Go server,
 // which calls `PilotSim.*`. The server runs every online match with exactly the code the game
 // plays back, so both agree to the last bit (see sync.js).
 

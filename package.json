@@ -1,6 +1,6 @@
 {
   "name": "biplanes-2026",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "A two-player biplane dogfight for the browser.",
@@ -14,8 +14,7 @@
     "zip": "npm run build && node scripts/zip.js",
     "icons": "node scripts/icons.js",
     "barbara": "node scripts/barbara.js",
-    "server": "npm run build && node scripts/build-sim.js && cd pilot-server && go run .",
-    "server:test": "node scripts/build-sim.js && cd pilot-server && go test ./..."
+    "package": "npm run build && node scripts/package.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

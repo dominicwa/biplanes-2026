@@ -133,14 +133,12 @@ npm run smoke      # build, play it headless in Chromium, screenshots in shots/ 
 npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run gallery    # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip        # dist/biplanes-2026-v<version>.zip, the release download
-npm run server     # the Pilot Server: the game on http://localhost:8787, its admin page on :8700 (needs Go)
-npm run server:test  # the Pilot Server's tests
-docker compose up --build   # the whole online stack: the Pilot Server and HTTPS
+npm run package    # dist/biplanes-2026-<version>.pilot.zip, the game for a Pilot Server to install
 ```
 
 ### The Server
 
-Online play, reserved pilot names and the scoreboards run on the Pilot Server, which is all in this repo: one small Go program with the game's own simulation inside it, a SQLite file, and an admin page to change its settings, watch how it's doing and message everyone playing. It comes in one Docker container with Caddy in front for HTTPS. The server runs every match itself and the players' browsers play along. Run it anywhere with Docker; GitHub Actions can build and deploy it, but doesn't have to. All the details are in [docs/server.md](docs/server.md).
+Online play, reserved pilot names and the scoreboards run on the Pilot Server, a separate project: one small Go program with a SQLite file, and an admin page to change its settings, watch how it's doing and message everyone playing. The game comes to it as a package (`npm run package`, and attached to every release) holding the game's own simulation, so the server runs every match itself and the players' browsers play along. How online play works on the game's side is in [docs/online.md](docs/online.md).
 
 ### Files
 
@@ -154,10 +152,7 @@ src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music
 src/input/          keyboard, gamepad, touch
 src/ui/             menus, the visitor on the title menu and the tuning panel
 src/game.js         loop and wiring; start(container) returns { stop }
-pilot-server/       the Pilot Server, in Go: pilots and their codes, game ports, matches, scoreboards, monitoring and the admin page
-Dockerfile          the Pilot Server image, with the game built in
-docker-compose.yml  the Pilot Server and Caddy (Caddyfile), set up from .env (see .env.example)
-docs/server.md      how the Pilot Server works, and how to run and deploy it
+docs/online.md      how online play works, and the package the Pilot Server runs
 docs/screenshots/   screenshots used in this README
 docs/gallery/       ten staged shots of each release, to pick README pictures from
 docs/barbara.svg    Barbara, drawn by scripts/barbara.js
