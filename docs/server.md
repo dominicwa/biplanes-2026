@@ -275,7 +275,12 @@ pilot (`reserved`) or by someone else (`taken`: they can't play under it until t
 - Names: `checkName` → `name` (`free`, `reserved` or `yours`); `login` (name and code) → `login`
   (`new`, `ok`, `wrong`, `locked` with `until`, `short`, `noname`; with a `token` to keep);
   `logout`.
-- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 16 KB) → `saved`.
+- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 24 KB) → `saved`.
+  Biplanes 2026 keeps `taunts` (up to 3, 20 characters each), `sound1`..`sound3` (base64, 8 kHz
+  mono mu-law, 2 seconds at most) and `controls` (the keys).
+- Mid-Air Taunts: `taunt` (n, 0 to 2) in a match → `taunt` to both pilots (slot, n, text, and the
+  sound unless the port's **Taunt sounds** setting is off); one every 2 seconds at most. `start`
+  carries both pilots' taunt words.
 - Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
   which are reserved), then `f` frames from the server (the tick it has reached, input changes
   `[tick, plane, [turn, throttle, fire, alt, cycle]]` and now and then a hash), and `over` at the

@@ -1069,5 +1069,18 @@ export function makeAudio() {
 
   function destroy() { if (ac) ac.close(); ac = null; house = null; voices.length = 0; beds = null; music.gain = null; music.on = false; }
 
-  return { unlock, update, onEvents, setVolume, silence, blip, destroy, vol, get ready() { return !!ac; } };
+  /** A recorded voice (a Mid-Air Taunt): samples at `rate`, from where `x` is. */
+  function voice(samples, rate, x = WORLD.w / 2) {
+    if (!ac || !samples || !samples.length) return;
+    let buf;
+    try { buf = ac.createBuffer(1, samples.length, rate); } catch { return; }
+    buf.getChannelData(0).set(samples);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const g = ac.createGain(); g.gain.value = 1.1;
+    const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    if (p) { p.pan.value = pan(x) * 0.6; src.connect(g).connect(p).connect(sfx); } else src.connect(g).connect(sfx);
+    src.start();
+  }
+
+  return { unlock, update, onEvents, setVolume, silence, blip, voice, destroy, vol, get ready() { return !!ac; } };
 }

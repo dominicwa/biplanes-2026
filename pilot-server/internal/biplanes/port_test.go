@@ -2,6 +2,7 @@ package biplanes
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http/httptest"
 	"path/filepath"
@@ -314,5 +315,47 @@ func TestWrongVersion(t *testing.T) {
 	c.say(map[string]any{"t": "hello", "v": "0.0.1", "p": p.Info().Protocol})
 	if e := c.wait("error", 0); e["code"] != "version" || e["server"] != p.Info().Version {
 		t.Fatalf("version: %v", e)
+	}
+}
+
+func TestTaunts(t *testing.T) {
+	p, _, url := setup(t)
+	a := hello(t, p, url, "Ace", "")
+	a.say(map[string]any{"t": "login", "name": "Ace", "code": "1234"})
+	a.wait("login", 0)
+	sound := base64.StdEncoding.EncodeToString(make([]byte, 4000))
+	a.say(map[string]any{"t": "setData", "scope": Game, "key": "taunts", "value": []string{"Tally\nho, you   rotter!!!!!!!!!!", "", "Chocks away"}})
+	a.say(map[string]any{"t": "setData", "scope": Game, "key": "sound1", "value": sound})
+	a.say(map[string]any{"t": "setData", "scope": Game, "key": "sound2", "value": base64.StdEncoding.EncodeToString(make([]byte, SoundMaxBytes+1))})
+	a.wait("saved", 1)
+	if e := a.wait("error", 0); e["code"] != "data" {
+		t.Fatalf("a sound too long: %v", e)
+	}
+	b := hello(t, p, url, "Biggles", "")
+	a.say(map[string]any{"t": "quick", "mode": "classic"})
+	a.wait("wait", 0)
+	b.say(map[string]any{"t": "quick", "mode": "classic"})
+	s := b.wait("start", 0)
+	if ts := s["taunts"].([]any); ts[0].([]any)[0] != "Tally ho, you rotter" || ts[1] != nil {
+		t.Fatalf("taunts at the start: %v", ts)
+	}
+	a.say(map[string]any{"t": "taunt", "n": 0})
+	a.say(map[string]any{"t": "taunt", "n": 2}) // too soon: dropped
+	got := b.wait("taunt", 0)
+	if got["text"] != "Tally ho, you rotter" || got["sound"] != sound || got["slot"].(float64) != 0 {
+		t.Fatalf("taunt: %v", got)
+	}
+	a.wait("taunt", 0)
+	// Biggles has no reserved name, so no taunts
+	b.say(map[string]any{"t": "taunt", "n": 0})
+	p.SetSettings(Settings{TauntSounds: false, Listed: true})
+	time.Sleep(tauntEvery + 100*time.Millisecond)
+	a.say(map[string]any{"t": "taunt", "n": 0})
+	got = b.wait("taunt", 1)
+	if got["sound"] != nil || got["slot"].(float64) != 0 {
+		t.Fatalf("sounds switched off: %v", got)
+	}
+	if n := b.count("taunt"); n != 2 {
+		t.Fatalf("%d taunts", n)
 	}
 }

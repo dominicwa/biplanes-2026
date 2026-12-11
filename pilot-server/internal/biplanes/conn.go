@@ -29,15 +29,16 @@ type conn struct {
 	rtt       atomic.Int64
 
 	// guarded by p.mu
-	helloed  bool
-	name     string       // "" until they pick one nobody has reserved
-	pilot    *store.Pilot // logged in to a reserved name
-	token    string
-	room     *room
-	slot     int
-	queued   bool
-	mode     string
-	lastSnap time.Time
+	helloed   bool
+	name      string       // "" until they pick one nobody has reserved
+	pilot     *store.Pilot // logged in to a reserved name
+	token     string
+	room      *room
+	slot      int
+	queued    bool
+	mode      string
+	lastSnap  time.Time
+	lastTaunt time.Time
 
 	// the reader goroutine's own: a few name checks and logins a second at most
 	bucket float64
@@ -167,7 +168,7 @@ func num(msg map[string]json.RawMessage, k string) int {
 
 var keyRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,40}$`)
 
-const dataMax = 16 << 10
+const dataMax = 24 << 10 // room for a two-second taunt sound
 
 // handle one message from a pilot.
 func (p *Port) handle(c *conn, t string, msg map[string]json.RawMessage) {
@@ -272,6 +273,8 @@ func (p *Port) handle(c *conn, t string, msg map[string]json.RawMessage) {
 			p.drifts.Add(1)
 			r.match.snapshotFor(c)
 		}
+	case "taunt":
+		p.taunt(c, num(msg, "n"))
 	case "again":
 		p.again(c)
 	case "leave":
@@ -348,7 +351,11 @@ func (p *Port) data(c *conn, t string, msg map[string]json.RawMessage) {
 		return
 	}
 	key, value := str(msg, "key"), msg["value"]
-	if !keyRe.MatchString(key) || len(value) > dataMax || (len(value) > 0 && !json.Valid(value)) {
+	ok := keyRe.MatchString(key) && len(value) <= dataMax && (len(value) == 0 || json.Valid(value))
+	if ok && scope == Game {
+		value, ok = checkGameData(key, value)
+	}
+	if !ok {
 		c.send(map[string]any{"t": "error", "code": "data"})
 		return
 	}

@@ -131,6 +131,11 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     /** Reserve the name with a code, or prove it's ours. The answer comes back as `{ t: 'login' }`. */
     login: (code) => send({ t: 'login', name: pilot.name, code }),
     logout() { if (welcomed) raw({ t: 'logout' }); pilot.session = ''; pilot.reserved = ''; savePilot(pilot); },
+    /** The pilot's data kept on the server (a reserved name only): comes back as `{ t: 'data' }`. */
+    getData: (scope) => send({ t: 'getData', scope }),
+    setData: (scope, key, value) => send({ t: 'setData', scope, key, value }),
+    /** Say Mid-Air Taunt `n` (0..2) in the match. */
+    taunt: (n) => raw({ t: 'taunt', n }),
     quick: (mode) => send({ t: 'quick', mode }),
     host: (mode, target) => send({ t: 'host', mode, target }),
     join: (code) => send({ t: 'join', code }),

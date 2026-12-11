@@ -1,6 +1,7 @@
 // Gamepad API, standard mapping. Left stick or d-pad left/right pulls the nose
 // up/down (following the plane, like the keys), the right trigger is analog throttle,
-// A / X fire, B uses the tool, LB / RB cycle through them and Start pauses.
+// A / X fire, B uses the tool, LB / RB cycle through them and Start pauses. Online, d-pad up,
+// d-pad down and Y say Mid-Air Taunts 1, 2 and 3.
 
 const DEAD = 0.35;
 
@@ -24,6 +25,7 @@ export function readPad(pad) {
     alt: b(1) > 0.5,
     cycle: (b(5) > 0.5 ? 1 : 0) - (b(4) > 0.5 ? 1 : 0),
     start: b(9) > 0.5,
+    taunt: b(12) > 0.5 ? 0 : b(13) > 0.5 ? 1 : b(3) > 0.5 ? 2 : -1,
     any: mag > DEAD || pad.buttons.some((x) => x.pressed),
   };
 }

@@ -9,6 +9,7 @@ import { makeRenderer } from './render/render.js';
 import { makeFinale } from './render/finale.js';
 import { makeAudio } from './audio/synth.js';
 import { makeKeyboard } from './input/keyboard.js';
+import { decodeVoice, VOICE_RATE } from './audio/voice.js';
 import { listPads, readPad, rumble } from './input/gamepad.js';
 import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
@@ -62,7 +63,7 @@ export function start(container, opts = {}) {
 
   const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3 });
   const audio = makeAudio();
-  const keyboard = makeKeyboard(window);
+  const keyboard = makeKeyboard(window, settings.controls);
   const touch = makeTouch(root);
   applySettings();
 
@@ -138,6 +139,44 @@ export function start(container, opts = {}) {
 
   // Online: the connection, what we're waiting for, and the match being played back
   let lobby = { kind: 'connect' }, netStatus = '', netMessage = '', online = null, afterLogin = null, noticeTimer = 0;
+  // Mid-Air Taunts: speech bubbles over the planes (and the pilot's own data, with their words)
+  const GAME = 'biplanes-2026';
+  let bubbles = [], pilotData = null, lastTaunt = 0, padTaunt = -1;
+  function showTaunt(m) {
+    if (!online || !world.planes[m.slot]) return;
+    for (const b of bubbles) if (b.slot === m.slot) b.el.remove();
+    bubbles = bubbles.filter((b) => b.slot !== m.slot);
+    const el = h('div', { class: 'bp-taunt' + (m.sound ? ' sound' : '') }, m.text || '');
+    root.append(el);
+    bubbles.push({ el, slot: m.slot, until: performance.now() + 3200 });
+    const voice = m.sound && decodeVoice(m.sound);
+    if (voice) audio.voice(voice, VOICE_RATE, world.planes[m.slot].x);
+  }
+  function placeBubbles() {
+    const now = performance.now();
+    bubbles = bubbles.filter((b) => {
+      const p = online && world.planes[b.slot];
+      if (!p || now > b.until + 400) { b.el.remove(); return false; }
+      const [x, y] = renderer.toScreen(p.x, p.y);
+      b.el.style.left = x + 'px'; b.el.style.top = y + 'px';
+      b.el.classList.toggle('out', now > b.until);
+      return true;
+    });
+  }
+  function sayTaunt(n) {
+    const now = performance.now();
+    if (now - lastTaunt < 2000) return;
+    lastTaunt = now;
+    net.taunt(n);
+  }
+  const useData = (d) => {
+    pilotData = d || {};
+    // controls kept with the pilot follow them to this device
+    if (pilotData.controls && JSON.stringify(pilotData.controls) !== JSON.stringify(settings.controls)) {
+      settings.controls = pilotData.controls; keyboard.setControls(settings.controls); saveSettings(settings);
+    }
+    menu.pilotData?.(pilotData);
+  };
   // a message from the server's admin, over whatever is on screen
   function showNotice(text) {
     notice.textContent = text;
@@ -152,14 +191,19 @@ export function start(container, opts = {}) {
       netStatus = m.online > 1 ? `${m.online - 1} other pilot${m.online === 2 ? '' : 's'} online` : 'Connected';
       netMessage = m.message || '';
       if (menu.screen === 'online') { menu.status(netStatus); menu.netMessage(netMessage); menu.nameState(m.reserved ? 'yours' : m.taken ? 'reserved' : net.name.trim() ? 'free' : null); }
+      if (m.reserved) net.getData(GAME); else pilotData = null;
     } else if (m.t === 'name') { if (menu.screen === 'online') menu.nameState(m.state, m.name); }
     else if (m.t === 'login') {
       const ok = m.state === 'new' || m.state === 'ok';
       if (menu.screen === 'online') { menu.status(loginText(m)); if (ok) menu.nameState('yours'); }
+      if (ok) net.getData(GAME); else if (m.state === 'out') pilotData = null;
       const next = afterLogin;
       afterLogin = null;
       if (ok && next) onlineAction(next.what, next.arg);
     } else if (m.t === 'notice') { showNotice(m.text); }
+    else if (m.t === 'data') { if (m.scope === GAME) useData(m.data); }
+    else if (m.t === 'saved') { if (menu.screen === 'pilot' || menu.screen === 'controls') menu.status('Saved.'); }
+    else if (m.t === 'taunt') showTaunt(m);
     else if (m.t === 'wait') { lobby = m; if (screen === 'menu') menu.show('lobby'); }
     else if (m.t === 'idle') { if (screen === 'menu' && menu.screen === 'lobby') menu.show('online'); }
     else if (m.t === 'start') startOnline(m);
@@ -189,6 +233,8 @@ export function start(container, opts = {}) {
     mode = 'online';
     const pb = makePlayback(m, net);
     online = { pb, result: null, gone: false };
+    bubbles.forEach((b) => b.el.remove()); bubbles = [];
+    touch.taunts(m.taunts && m.taunts[m.me]);
     world = pb.world;
     slots = pb.me === 0 ? ['h0', 'net'] : ['net', 'h0'];
     pilots = [null, null];
@@ -214,7 +260,7 @@ export function start(container, opts = {}) {
     else if (what === 'leave') { net.leave(); quitToTitle(); }
   }
   function quitToTitle() {
-    if (mode === 'online') { net.leave(); online = null; }
+    if (mode === 'online') { net.leave(); online = null; touch.taunts(null); }
     screen = 'menu'; titleMatch(); menu.show('main');
   }
 
@@ -225,6 +271,22 @@ export function start(container, opts = {}) {
     lobby: () => lobby,
     netStatus: () => netStatus,
     netMessage: () => netMessage,
+    pilotData: () => pilotData,
+    keys: () => keyboard.keys,
+    /** The player changed their keys (`controls`, null for the defaults). */
+    onControls(c) {
+      if (c) settings.controls = c; else delete settings.controls;
+      keyboard.setControls(settings.controls); saveSettings(settings);
+      if (net.mine) net.setData(GAME, 'controls', settings.controls || null);
+    },
+    /** Pilot Settings saved: the taunts' words, and any sounds changed (base64, or null to drop one). */
+    onPilotSave(taunts, sounds) {
+      net.setData(GAME, 'taunts', taunts);
+      for (const [n, v] of Object.entries(sounds)) net.setData(GAME, 'sound' + n, v);
+      pilotData = { ...(pilotData || {}), taunts };
+      for (const [n, v] of Object.entries(sounds)) { if (v) pilotData['sound' + n] = v; else delete pilotData['sound' + n]; }
+    },
+    playVoice(b64) { audio.unlock(); const v = decodeVoice(b64); if (v) audio.voice(v, VOICE_RATE); },
     onOnline: onlineAction,
     onStart(m) {
       audio.unlock();
@@ -377,10 +439,20 @@ export function start(container, opts = {}) {
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
 
     if (screen === 'play' && mode === 'demo') demoTools(dt);
+    if (!live) { keyboard.takeTaunts(); touch.takeTaunts(); }
+    placeBubbles();
     if (live) {
       // online: send our controls (none while the menu's open), then play the server's stream
       const p = world.planes[mine];
       const inp = humanInput(0, p, dt);
+      // Mid-Air Taunts: keys (either set: online is one player), touch buttons, d-pad up and down and Y
+      if (screen === 'play') {
+        for (const [, n] of keyboard.takeTaunts()) sayTaunt(n);
+        for (const n of touch.takeTaunts()) sayTaunt(n);
+        const pt = readPad(padFor(0))?.taunt ?? -1;
+        if (pt >= 0 && pt !== padTaunt) sayTaunt(pt);
+        padTaunt = pt;
+      }
       net.input(screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 });
       online.pb.step(dt, (w) => {
         world = w;

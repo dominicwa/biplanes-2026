@@ -89,6 +89,7 @@ type Port struct {
 	dropped  atomic.Int64 // players too slow to keep up
 	finished atomic.Int64
 	errs     atomic.Int64
+	taunts   atomic.Int64
 	rtt      *metrics.Window
 }
 
@@ -348,7 +349,7 @@ func (p *Port) serveWS(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	ws.SetReadLimit(4096)
+	ws.SetReadLimit(dataMax + 1024) // the biggest message: a taunt sound being saved
 	c := newConn(p, ws, clientAddr(r))
 	p.mu.Lock()
 	p.conns[c] = true
@@ -444,7 +445,7 @@ func (p *Port) Status() Status {
 	st.Behind = p.behind.Load()
 	st.Counters = map[string]int64{
 		"messagesIn": p.msgsIn.Load(), "messagesOut": p.msgsOut.Load(), "snapshots": p.snaps.Load(), "drifts": p.drifts.Load(),
-		"dropped": p.dropped.Load(), "finished": p.finished.Load(), "errors": p.errs.Load(), "logged": p.st.MatchCount(p.ID),
+		"dropped": p.dropped.Load(), "finished": p.finished.Load(), "errors": p.errs.Load(), "taunts": p.taunts.Load(), "logged": p.st.MatchCount(p.ID),
 	}
 	if st.StepMS.Avg > 0 {
 		// a match takes 120 ticks a second: how many fit in one core's second

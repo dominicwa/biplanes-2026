@@ -5,6 +5,8 @@ import { h } from './dom.js';
 import { VERSION } from '../version.js';
 import { cleanName } from '../net/sync.js';
 import { listPads } from '../input/gamepad.js';
+import { ACTIONS, bindKey, keyName } from '../input/keyboard.js';
+import { recordVoice } from '../audio/voice.js';
 import { MODES, modeById, TOOLS } from '../config.js';
 import { makeMascot } from './mascot.js';
 import { drawGoat, drawPlane, PLAYER_COLORS } from '../render/shapes.js';
@@ -242,12 +244,13 @@ export function makeMenu(root, api) {
       code.dataset.enter = 'join';
       code.onenter = join;
       const out = button('Log Out', () => api.onOnline('logout'), 'bp-small');
+      const mySettings = button('Pilot Settings', () => show('pilot', 'online'), 'bp-small');
       const screen = [
         h('h2', {}, 'Play Online'),
         api.netMessage() ? h('p', { class: 'bp-note bp-netmsg' }, api.netMessage()) : h('p', { class: 'bp-note bp-netmsg hidden' }),
         h('label', { class: 'bp-row' }, h('span', {}, 'Pilot Name'), name),
         h('label', { class: 'bp-row bp-pin' }, h('span', {}, 'Pilot Code'), pin),
-        h('div', { class: 'bp-row bp-mine hidden' }, h('span', { class: 'bp-hint' }, 'This name is yours.'), out),
+        h('div', { class: 'bp-row bp-mine hidden' }, h('span', { class: 'bp-hint' }, 'This name is yours.'), h('span', { class: 'bp-mine-btns' }, mySettings, out)),
         h('p', { class: 'bp-hint bp-namehint' }),
         button('Quick Match', () => go('quick'), 'primary', `Anyone Playing ${md().name}`),
         h('p', { class: 'bp-sub' }, 'Private Match'),
@@ -335,19 +338,21 @@ export function makeMenu(root, api) {
       return [
         h('h2', {}, 'Settings'),
         md().cast ? h('div', { class: 'bp-cols' }, general, h('div', { class: 'bp-divider' }), modeColumn(md())) : general,
-        h('div', { class: 'bp-split' }, button('Advanced...', () => api.onTuning()), button('Back', back)),
+        h('div', { class: 'bp-split' }, button('Controls', () => show('controls', current)), button('Advanced...', () => api.onTuning())),
+        button('Back', back),
       ];
     },
     howto: () => {
       // keys always; gamepad and touch columns only when they're there
-      const cols = [['Keys (P1)', 'A / D', 'W / S', 'Space', 'Esc'], ['Keys (P2)', '← / →', '↑ / ↓', 'Enter', 'Esc']];
+      const k = api.keys(), one = (set, a) => keyName(set[a][0] || '') || '–', two = (set, a, b) => `${one(set, a)} / ${one(set, b)}`;
+      const cols = k.map((set, i) => [`Keys (P${i + 1})`, two(set, 'left', 'right'), two(set, 'up', 'down'), one(set, 'fire'), 'Esc']);
       if (listPads().length) cols.push(['Gamepad', 'Left Stick or D-Pad', 'Right Trigger', 'A', 'Start']);
       if (isTouch()) cols.push(['Touch', '← / → Buttons', 'Slider', 'Fire Button', '❚❚ Button']);
       const rows = ['', 'Turn', 'Throttle', 'Fire', 'Pause'];
       if (md().cast) {
         // the toy box (Animal Mayhem and Mr. Dog Fan Club)
-        const use = { 'Keys (P1)': 'E', 'Keys (P2)': 'Right Ctrl', Gamepad: 'B', Touch: 'Toy Box Button' };
-        const pick = { 'Keys (P1)': 'Q / R', 'Keys (P2)': '[ / ]', Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
+        const use = { 'Keys (P1)': one(k[0], 'alt'), 'Keys (P2)': one(k[1], 'alt'), Gamepad: 'B', Touch: 'Toy Box Button' };
+        const pick = { 'Keys (P1)': two(k[0], 'prev', 'next'), 'Keys (P2)': two(k[1], 'prev', 'next'), Gamepad: 'LB / RB', Touch: '‹ / › Buttons' };
         rows.splice(4, 0, 'Toy Box', 'Change Toy');
         cols.forEach((c) => c.splice(4, 0, use[c[0]], pick[c[0]]));
       }
@@ -359,6 +364,79 @@ export function makeMenu(root, api) {
         h('h3', { class: 'bp-h3' }, 'Rules'),
         h('ul', { class: 'bp-rules' }, rules(md().id).map((r) => (r.h ? h('li', { class: 'bp-rules-h' }, r.h) : h('li', {}, r[0], r[1] ? h('ul', {}, r[1].map((x) => h('li', {}, x))) : null)))),
         button('Back', back, 'primary'),
+      ];
+    },
+    // the keys: click one, then press the key to use instead
+    controls: () => {
+      const keys = api.keys();
+      const cell = (p, a) => {
+        const b = h('button', { class: 'bp-btn bp-key', 'data-p': p, 'data-a': a }, keys[p][a].map(keyName).join(' · ') || '–');
+        b.onclick = () => {
+          api.onBlip();
+          capture = (code) => { capture = null; api.onControls(bindKey(settings.controls, p, a, code)); show('controls'); };
+          b.textContent = 'Press a Key...';
+          b.classList.add('wait');
+        };
+        return b;
+      };
+      return [
+        h('h2', {}, 'Controls'),
+        h('p', { class: 'bp-note' }, 'Click a key, then press the one to use instead (Esc to keep it). The taunts are for online matches.' + (api.net?.mine ? ' Saved with your pilot too.' : '')),
+        h('div', { class: 'bp-keys-wrap' }, h('table', { class: 'bp-keys bp-controls' },
+          h('tr', {}, h('th', {}, ''), h('th', {}, 'Player 1'), h('th', {}, 'Player 2')),
+          ACTIONS.map(([a, label]) => h('tr', {}, h('td', {}, label), h('td', {}, cell(0, a)), h('td', {}, cell(1, a)))))),
+        h('p', { class: 'bp-status', 'aria-live': 'polite' }),
+        h('div', { class: 'bp-split' }, button('Reset to Defaults', () => { api.onControls(null); show('controls'); }), button('Back', () => show(controlsFrom), 'primary')),
+      ];
+    },
+    // a reserved pilot's own settings: their Mid-Air Taunts (and a way to their controls)
+    pilot: () => {
+      const d = api.pilotData() || {};
+      const words = Array.isArray(d.taunts) ? d.taunts : [];
+      const sounds = { 1: d.sound1 || null, 2: d.sound2 || null, 3: d.sound3 || null };
+      const changed = {};
+      let recording = null;
+      const rows = [1, 2, 3].map((n) => {
+        const text = h('input', { type: 'text', class: 'bp-text bp-taunt-text', maxlength: 20, placeholder: `Taunt ${n}`, spellcheck: 'false', 'aria-label': `Taunt ${n}` });
+        text.value = words[n - 1] || '';
+        const rec = h('button', { class: 'bp-btn bp-small bp-rec', title: 'Record a sound (up to 2 seconds)' }, '● Rec');
+        const play = h('button', { class: 'bp-btn bp-small', title: 'Play the sound' }, '▶');
+        const drop = h('button', { class: 'bp-btn bp-small', title: 'Remove the sound' }, '✕');
+        const paint = () => { play.classList.toggle('hidden', !sounds[n]); drop.classList.toggle('hidden', !sounds[n]); };
+        play.onclick = () => { if (sounds[n]) api.playVoice(sounds[n]); };
+        drop.onclick = () => { sounds[n] = null; changed[n] = null; paint(); status('Sound removed. Save to keep it that way.'); };
+        rec.onclick = async () => {
+          if (recording) { recording.abort(); return; }
+          const ctl = new AbortController();
+          recording = ctl;
+          rec.textContent = '■ Stop'; rec.classList.add('on');
+          status('Recording... (2 seconds at most)');
+          try {
+            const b64 = await recordVoice({ signal: ctl.signal });
+            sounds[n] = b64; changed[n] = b64;
+            status('Got it. Press ▶ to hear it, and Save to keep it.');
+          } catch {
+            status("Couldn't use the microphone. Allow it for this page and try again.");
+          }
+          recording = null;
+          rec.textContent = '● Rec'; rec.classList.remove('on');
+          paint();
+        };
+        paint();
+        return { n, text, el: h('div', { class: 'bp-taunt-row' }, h('span', { class: 'bp-taunt-n' }, String(n)), text, rec, play, drop) };
+      });
+      const save = () => {
+        api.onPilotSave(rows.map((r) => r.text.value.trim().slice(0, 20)), { ...changed });
+        for (const k in changed) delete changed[k];
+        status('Saving...');
+      };
+      return [
+        h('h2', {}, 'Pilot Settings'),
+        h('p', { class: 'bp-note' }, `${api.net.name}: your Mid-Air Taunts. In online matches, say one over your plane with ${keyName(api.keys()[0].taunt1[0] || '')}, ${keyName(api.keys()[0].taunt2[0] || '')} and ${keyName(api.keys()[0].taunt3[0] || '')}, the buttons at the top on a touch screen, or d-pad up, d-pad down and Y on a gamepad. Up to 20 characters each, and a sound of up to 2 seconds if you like.`),
+        h('div', { class: 'bp-taunts' }, rows.map((r) => r.el)),
+        h('p', { class: 'bp-status', 'aria-live': 'polite' }),
+        button('Save', save, 'primary'),
+        h('div', { class: 'bp-split' }, button('Controls', () => show('controls', 'pilot')), button('Back', back)),
       ];
     },
   };
@@ -394,11 +472,13 @@ export function makeMenu(root, api) {
     hint.dataset.state = state || '';
   }
 
-  let backTo = 'main';
+  let backTo = 'main', capture = null, controlsFrom = 'settings';
   function back() { show(backTo === current || (current === 'online' && backTo === 'online') ? 'main' : backTo); }
 
   function show(name, from) {
-    if (from) backTo = from; else if (name === 'main' || name === 'pause' || name === 'netpause' || name === 'online') backTo = name;
+    capture = null;
+    // Controls is reached from Settings or Pilot Settings, and goes back there
+    if (name === 'controls') { if (from) controlsFrom = from; } else if (from) backTo = from; else if (name === 'main' || name === 'pause' || name === 'netpause' || name === 'online') backTo = name;
     current = name;
     box.replaceChildren(...screens[name]());
     box.dataset.screen = name;
@@ -450,12 +530,20 @@ export function makeMenu(root, api) {
   function cancel() {
     if (current === 'pause' || current === 'netpause') api.onResume();
     else if (current === 'lobby') api.onOnline('cancel');
+    else if (current === 'controls') show(controlsFrom);
     else if (current !== 'main' && current !== 'over') back();
   }
   const visible = () => !overlay.classList.contains('hidden');
 
   box.addEventListener('pointerover', (e) => { const k = items().indexOf(e.target.closest('button, select, input')); if (k >= 0) pick(k); });
   const onKey = (e) => {
+    if (capture && visible()) {
+      // the Controls screen is waiting for a key
+      e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return;
+      if (e.code === 'Escape') { capture = null; show('controls'); } else capture(e.code);
+      return;
+    }
     if (!visible() || e.target?.closest?.('.dev')) return;
     const k = e.code;
     if (k === 'Escape' && (current === 'pause' || current === 'netpause')) return; // the game resumes
@@ -505,6 +593,8 @@ export function makeMenu(root, api) {
 
   return {
     show, hide, pollPad, status, netMessage, nameState,
+    /** The pilot's data arrived: Pilot Settings shows it. */
+    pilotData() { if (current === 'pilot' && !box.querySelector('.bp-rec.on')) show('pilot'); },
     mascot: (kind, script) => mascot.show(kind, script),
     /** The end-of-game buttons wait under the smoke until it clears. */
     lock(on) { box.inert = on; box.classList.toggle('bp-locked', on); if (!on) pick(0); },
