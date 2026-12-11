@@ -359,3 +359,88 @@ func TestTaunts(t *testing.T) {
 		t.Fatalf("%d taunts", n)
 	}
 }
+
+func TestInputsLandOnTheirTick(t *testing.T) {
+	m := &match{pending: [2]sim.Input{idle, idle}}
+	m.tick = 100
+	in := func(v int64) sim.Input { return sim.Input{v, int64(1), int64(0), int64(0), int64(0)} }
+	m.input(0, 105, in(1)) // 4 ticks early
+	if m.early[0] != 4 || !m.heard[0] {
+		t.Fatalf("early: %d", m.early[0])
+	}
+	m.input(0, 90, in(-1)) // late: after the one waiting, never before it
+	if m.early[0] != -11 || m.queue[0][1].k != 105 {
+		t.Fatalf("late: %d %+v", m.early[0], m.queue[0])
+	}
+	m.input(1, 0, in(1)) // no tick: the next one
+	m.input(1, 99999, in(0))
+	if m.queue[1][0].k != 101 || m.queue[1][1].k != 100+MaxAhead {
+		t.Fatalf("slot 1: %+v", m.queue[1])
+	}
+	m.due(0, 104)
+	if !sameInput(m.pending[0], idle) {
+		t.Fatalf("too soon: %v", m.pending[0])
+	}
+	m.due(0, 105)
+	if !sameInput(m.pending[0], in(-1)) || len(m.queue[0]) != 0 {
+		t.Fatalf("on 105: %v %+v", m.pending[0], m.queue[0])
+	}
+	for i := 0; i < MaxQueued+10; i++ {
+		m.input(0, 200, in(0))
+	}
+	if len(m.queue[0]) != MaxQueued {
+		t.Fatalf("queue: %d", len(m.queue[0]))
+	}
+}
+
+func TestPeerToPeerHandshake(t *testing.T) {
+	p, _, url := setup(t)
+	a := hello(t, p, url, "Ace", "")
+	b := hello(t, p, url, "Biggles", "")
+	a.say(map[string]any{"t": "rtc", "d": map[string]any{"sdp": "early"}}) // no match yet: dropped
+	a.say(map[string]any{"t": "quick", "mode": "classic"})
+	a.wait("wait", 0)
+	b.say(map[string]any{"t": "quick", "mode": "classic"})
+	s := a.wait("start", 0)
+	if ice, ok := s["p2p"].([]any); !ok || len(ice) != 1 || ice[0] != DefaultICE[0] || s["confirm"] != true {
+		t.Fatalf("p2p: %v, confirm: %v", s["p2p"], s["confirm"])
+	}
+	b.wait("start", 0)
+	a.say(map[string]any{"t": "rtc", "d": map[string]any{"sdp": map[string]any{"type": "offer", "sdp": "v=0"}}})
+	if d := b.wait("rtc", 0)["d"].(map[string]any); d["sdp"].(map[string]any)["type"] != "offer" {
+		t.Fatalf("rtc: %v", d)
+	}
+	b.say(map[string]any{"t": "rtc", "d": map[string]any{"ice": map[string]any{"candidate": "x"}}})
+	if d := a.wait("rtc", 0)["d"].(map[string]any); d["ice"] == nil {
+		t.Fatalf("rtc back: %v", d)
+	}
+	if n := a.count("rtc"); n != 1 {
+		t.Fatalf("a heard %d rtc messages", n)
+	}
+	// switched off: no ICE servers in the start message, and nothing passed on
+	s2 := p.Settings()
+	s2.PeerToPeer, s2.ConfirmPops = false, false
+	p.SetSettings(s2)
+	b.say(map[string]any{"t": "leave"})
+	a.wait("over", 0)
+	c := hello(t, p, url, "Cobber", "")
+	d := hello(t, p, url, "Dodger", "")
+	c.say(map[string]any{"t": "quick", "mode": "classic"})
+	c.wait("wait", 0)
+	d.say(map[string]any{"t": "quick", "mode": "classic"})
+	if s := c.wait("start", 0); s["p2p"] != nil || s["confirm"] != false {
+		t.Fatalf("p2p off: %v, confirm: %v", s["p2p"], s["confirm"])
+	}
+	// peer to peer with no STUN at all: an empty list, still on
+	s2.PeerToPeer, s2.ICEServers = true, []string{}
+	p.SetSettings(s2)
+	d.say(map[string]any{"t": "leave"})
+	c.wait("over", 0)
+	e := hello(t, p, url, "Emu", "")
+	e.say(map[string]any{"t": "quick", "mode": "classic"})
+	f := hello(t, p, url, "Fox", "")
+	f.say(map[string]any{"t": "quick", "mode": "classic"})
+	if s := e.wait("start", 0); s["p2p"] == nil || len(s["p2p"].([]any)) != 0 {
+		t.Fatalf("p2p without STUN: %v", s["p2p"])
+	}
+}

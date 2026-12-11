@@ -39,6 +39,7 @@ type conn struct {
 	mode      string
 	lastSnap  time.Time
 	lastTaunt time.Time
+	rtcSent   int // peer-to-peer handshake messages passed on this match
 
 	// the reader goroutine's own: a few name checks and logins a second at most
 	bucket float64
@@ -259,7 +260,7 @@ func (p *Port) handle(c *conn, t string, msg map[string]json.RawMessage) {
 		if r != nil && r.match != nil {
 			var raw any
 			_ = json.Unmarshal(msg["i"], &raw)
-			r.match.input(slot, p.eng.NormaliseInput(raw))
+			r.match.input(slot, int64(num(msg, "k")), p.eng.NormaliseInput(raw))
 		}
 	case "desync":
 		p.mu.Lock()
@@ -275,6 +276,8 @@ func (p *Port) handle(c *conn, t string, msg map[string]json.RawMessage) {
 		}
 	case "taunt":
 		p.taunt(c, num(msg, "n"))
+	case "rtc":
+		p.rtc(c, msg["d"])
 	case "again":
 		p.again(c)
 	case "leave":

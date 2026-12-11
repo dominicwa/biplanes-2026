@@ -13,6 +13,20 @@ import (
 // HashEvery is how often (in ticks) the server sends a hash of its world.
 const HashEvery = 120
 
+// Inputs come stamped with the tick the player meant them for, since the player's game plays a
+// little ahead of the server (so its own plane answers at once). One meant for a tick already
+// played lands on the next one. These bound how far ahead one may be, and how many may wait.
+const (
+	MaxAhead  = 600 // ticks: 5 seconds
+	MaxQueued = 256
+)
+
+// queued is an input waiting for its tick.
+type queued struct {
+	k  int64
+	in sim.Input
+}
+
 // room is two pilots playing (or one waiting with a code), across rematches.
 type room struct {
 	code   string
@@ -36,8 +50,11 @@ type match struct {
 	t0      time.Time
 
 	mu      sync.Mutex
+	queue   [2][]queued
 	pending [2]sim.Input
 	inputs  [2]sim.Input
+	early   [2]int64 // how many ticks early each pilot's last input came (below 0: late)
+	heard   [2]bool  // an input came since the last frame
 	done    bool
 	tick    int64
 	scores  []int
@@ -80,20 +97,52 @@ func (p *Port) startMatch(r *room) {
 	target := sm.State().Target
 	// each pilot's taunt words, for their buttons (the sounds come when a taunt is said)
 	taunts := [][]string{p.tauntsOf(m.pilots[0]), p.tauntsOf(m.pilots[1])}
+	// peer to peer: the ICE servers to find each other with (the first player makes the offer)
+	var p2p any
+	s := p.Settings()
+	if s.PeerToPeer {
+		p2p = append([]string{}, s.ICEServers...)
+	}
 	for i, c := range r.conns {
 		c.slot = i
-		c.send(map[string]any{"t": "start", "mode": r.mode, "target": target, "seed": seed, "me": i, "names": m.names, "reserved": []bool{m.pilots[0] != 0, m.pilots[1] != 0}, "code": r.code, "taunts": taunts})
+		c.rtcSent = 0
+		c.send(map[string]any{"t": "start", "mode": r.mode, "target": target, "seed": seed, "me": i, "names": m.names, "reserved": []bool{m.pilots[0] != 0, m.pilots[1] != 0}, "code": r.code, "taunts": taunts, "p2p": p2p, "confirm": s.ConfirmPops})
 	}
 	go m.run()
 }
 
-func (m *match) input(slot int, in sim.Input) {
+// input: a pilot's controls, meant for tick k (0: as soon as it can).
+func (m *match) input(slot int, k int64, in sim.Input) {
 	if slot < 0 || slot > 1 {
 		return
 	}
 	m.mu.Lock()
-	m.pending[slot] = in
-	m.mu.Unlock()
+	defer m.mu.Unlock()
+	next := m.tick + 1
+	if k <= 0 {
+		k = next
+	}
+	m.early[slot], m.heard[slot] = k-next, true
+	q := m.queue[slot]
+	// never before the tick played next, nor before one already waiting (they stay in order)
+	k = max(k, next)
+	if n := len(q); n > 0 {
+		k = max(k, q[n-1].k)
+	}
+	k = min(k, m.tick+MaxAhead)
+	if len(q) >= MaxQueued {
+		q = q[1:]
+	}
+	m.queue[slot] = append(q, queued{k, in})
+}
+
+// due: the inputs a pilot meant for tick k (or before) take effect. Holds m.mu.
+func (m *match) due(s int, k int64) {
+	q := m.queue[s]
+	for len(q) > 0 && q[0].k <= k {
+		m.pending[s], q = q[0].in, q[1:]
+	}
+	m.queue[s] = q
 }
 
 func (m *match) isDone() bool {
@@ -206,6 +255,7 @@ func (m *match) run() {
 				k := t + 1
 				m.mu.Lock()
 				for s := 0; s < 2; s++ {
+					m.due(s, k)
 					if !sameInput(m.pending[s], m.inputs[s]) {
 						m.inputs[s] = m.pending[s]
 						changes = append(changes, []any{k, s, m.inputs[s]})
@@ -242,11 +292,25 @@ func (m *match) run() {
 			st := m.sim.State()
 			m.mu.Lock()
 			m.tick, m.scores, m.behind = t, st.Scores, behind
+			// how early each pilot's inputs came, for those we heard from: their game plays
+			// further ahead when they come late, and nearer when they come very early
+			var early []any
+			if m.heard[0] || m.heard[1] {
+				early = []any{nil, nil}
+				for s := 0; s < 2; s++ {
+					if m.heard[s] {
+						early[s], m.heard[s] = m.early[s], false
+					}
+				}
+			}
 			m.mu.Unlock()
 			if changes == nil {
 				changes = [][]any{}
 			}
 			frame := map[string]any{"t": "f", "k": t, "c": changes}
+			if early != nil {
+				frame["e"] = early
+			}
 			if hash != nil {
 				frame["h"] = hash
 			}

@@ -49,11 +49,19 @@ type Settings struct {
 	Message        string   `json:"message"`        // shown to everyone on the Online screen
 	Hosts          []string `json:"hosts"`          // domains that reach this port on the shared address
 	Listed         bool     `json:"listed"`         // on the games page at the shared address's front door
+	PeerToPeer     bool     `json:"peerToPeer"`     // players also send each other their controls directly (WebRTC)
+	ICEServers     []string `json:"iceServers"`     // STUN (or TURN) servers that help them find each other (optional)
+	ConfirmPops    bool     `json:"confirmPops"`    // balloon pops and scores shown only once the server confirms them
 }
+
+// DefaultICE is a public STUN server, so that players behind home routers can find each other.
+// It's optional: with none, players on the same network still link directly, and the rest play
+// through the server as before.
+var DefaultICE = []string{"stun:stun.l.google.com:19302"}
 
 // DefaultSettings for a new port.
 func DefaultSettings() Settings {
-	return Settings{QuickTarget: 10, MaxMatches: 200, MaxPilots: 1000, BoardTop: 10, BoardMinPeriod: 3, BoardMinAll: 5, ServeGame: true, TauntSounds: true, Listed: true}
+	return Settings{QuickTarget: 10, MaxMatches: 200, MaxPilots: 1000, BoardTop: 10, BoardMinPeriod: 3, BoardMinAll: 5, ServeGame: true, TauntSounds: true, Listed: true, PeerToPeer: true, ICEServers: DefaultICE, ConfirmPops: true}
 }
 
 // Port is one running copy of the game.

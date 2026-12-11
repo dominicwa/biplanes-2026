@@ -5,13 +5,17 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.7.0: Pilot Settings**
+**v0.8.0: Online without the wait**
 
-- [x] Pilot Settings, for a reserved name: up to 3 Mid-Air Taunts (20 characters, and a recorded sound of up to 2 seconds) said over your plane in online matches, with the admin's switch for the sounds
-- [x] Controls: every key can be changed (Settings > Controls), kept on the device and, for a reserved name, with the pilot
+- [x] Prediction with rollback: your own plane answers the controls at once instead of after the trip to the server; the other plane is guessed and put right when its controls arrive
+- [x] The server takes each input on the tick the player meant, and tells them how early it came, so the game knows how far ahead to play
+- [x] Smoothing: a plane put right glides into place; our own controls wait a little (more on a slow line); balloon pops and scores wait for the server (an admin setting)
+- [x] Peer to peer: the players also send each other their controls over WebRTC, the server still referees (admin switch; STUN or TURN servers optional, a public STUN server by default)
+- [x] A connection meter in online play and on the Online screen: bars, the ping to the server and to the other pilot
 
 **Then**
 
+- The Pilot Server in a repo of its own (private for now), loading each game as a package (its simulation, its web build and a manifest), so ports can run different versions and new games don't need a server release
 - Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
 - An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
 
@@ -19,9 +23,14 @@ as plans change, and tick them off when they ship.
 
 - Computer pilot uses the toy box
 - Penguins in the snow
-- Online: your own plane answers the controls at once instead of after the trip to the server (prediction); spectators
+- Online: spectators
 
 ## Done
+
+**v0.7.0: Pilot Settings** (released)
+
+- [x] Pilot Settings, for a reserved name: up to 3 Mid-Air Taunts (20 characters, and a recorded sound of up to 2 seconds) said over your plane in online matches, with the admin's switch for the sounds
+- [x] Controls: every key can be changed (Settings > Controls), kept on the device and, for a reserved name, with the pilot
 
 **v0.6.0: the Pilot Server** (released)
 

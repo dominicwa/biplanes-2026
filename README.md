@@ -48,7 +48,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - Auto Pilot: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
-- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time. A reserved name gets Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match.
+- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time. A reserved name gets Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match. Your plane answers the controls at once, the two browsers link up directly when they can, and a meter shows how good the connection is.
 
 ### Rules
 
@@ -147,7 +147,7 @@ Online play, reserved pilot names and the scoreboards run on the Pilot Server, w
 ```
 src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
 src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js, dmath.js (maths that's the same in every browser)
-src/net/            online play: sync.js (shared with the server: snapshots, hashes, inputs), client.js (the connection, and playing the match back)
+src/net/            online play: sync.js (shared with the server: snapshots, hashes, inputs), client.js (the connection, and the match, predicted ahead of the server), peer.js (controls straight to the other player)
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
 src/render/         canvas renderer, the vector art (shapes.js, critters.js, toys.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music

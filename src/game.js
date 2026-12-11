@@ -16,6 +16,7 @@ import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
 import { makeNet, makePlayback, errorText, loginText } from './net/client.js';
+import { makePeer } from './net/peer.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -35,7 +36,8 @@ export function start(container, opts = {}) {
   const rotate = h('div', { class: 'bp-rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
   const modeTag = h('div', { class: 'bp-modetag hidden' });
   const notice = h('div', { class: 'bp-notice hidden', role: 'status' });
-  root.append(canvas, modeTag, notice, pauseBtn, rotate);
+  const meter = h('div', { class: 'bp-meter hidden', role: 'status' });
+  root.append(canvas, modeTag, notice, meter, pauseBtn, rotate);
   container.appendChild(root);
 
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, volMusic: 0.6, ...loadSettings() };
@@ -208,12 +210,13 @@ export function start(container, opts = {}) {
     else if (m.t === 'idle') { if (screen === 'menu' && menu.screen === 'lobby') menu.show('online'); }
     else if (m.t === 'start') startOnline(m);
     else if (m.t === 'f') online?.pb.feed(m);
+    else if (m.t === 'rtc') online?.peer?.handle(m.d);
     else if (m.t === 'snap') online?.pb.snap(m);
     else if (m.t === 'over') { if (online) online.result = m; }
     else if (m.t === 'again') menu.status(`${other()} wants a rematch!`);
     else if (m.t === 'gone') {
       // the other pilot left: a walkover
-      if (online && !online.pb.world.over) { const w = online.pb.world; w.over = true; w.winner = online.pb.me; w.events = [{ type: 'win', id: w.winner }]; }
+      if (online) online.pb.walkover();
       if (online) { online.gone = true; online.note = `${other()} left the match.`; }
       menu.status(`${other()} left the match.`);
     } else if (m.t === 'error' || m.t === 'closed') {
@@ -228,11 +231,39 @@ export function start(container, opts = {}) {
       }
     }
   }
+  /**
+   * How good the line to the other player is: how late their controls reach us (the more, the
+   * more their plane gets guessed and put right), with the ping to the server and, when we're
+   * linked straight to them, between us.
+   */
+  let meterKey = '', meterT = 0;
+  function showMeter(live) {
+    const lobby = screen === 'menu' && (menu.screen === 'online' || menu.screen === 'lobby') && net.connected;
+    meter.classList.toggle('hidden', !(live || lobby) || !net.rtt);
+    if (meter.classList.contains('hidden') || performance.now() - meterT < 500) return;
+    meterT = performance.now();
+    const server = Math.round(net.rtt), peer = live && online.peer?.open ? Math.round(online.peer.rtt) : 0;
+    // live: how late the other player's controls come, before our wait; else the trip to the server and back again
+    const late = live ? (online.pb.late + online.pb.delay) * TICK * 1000 : server * 1.5;
+    const bars = late < 60 ? 4 : late < 120 ? 3 : late < 200 ? 2 : 1;
+    const word = ['', 'Poor', 'Fair', 'Good', 'Great'][bars];
+    const text = `Ping ${server} ms` + (peer ? ` · Direct ${peer} ms` : '');
+    const key = bars + text;
+    if (key === meterKey) return;
+    meterKey = key;
+    meter.dataset.bars = bars;
+    meter.title = `Connection: ${word}. Ping to the server ${server} ms` + (peer ? `, straight to the other pilot ${peer} ms.` : '.') + (bars < 3 ? ' The other plane may jump a little as its moves catch up.' : '');
+    meter.replaceChildren(h('span', { class: 'bp-bars', 'aria-hidden': 'true' }, ...[1, 2, 3, 4].map((b) => h('i', { class: b <= bars ? 'on' : '' }))), h('span', { class: 'bp-meter-word' }, `${word}\u00a0·\u00a0`), h('span', {}, text));
+  }
   function startOnline(m) {
     audio.unlock();
     mode = 'online';
-    const pb = makePlayback(m, net);
-    online = { pb, result: null, gone: false };
+    online?.peer?.close();
+    let peer = null;
+    // our controls go to the server, and straight to the other player too when we can reach them
+    const pb = makePlayback(m, { input: (i, k) => { net.input(i, k); peer?.input(k, i); }, desync: () => net.desync(), get rtt() { return net.rtt; } });
+    peer = m.p2p ? makePeer({ me: m.me, ice: m.p2p, send: (d) => net.rtc(d), onInput: (k, i) => pb.direct(k, i) }) : null;
+    online = { pb, peer, result: null, gone: false };
     bubbles.forEach((b) => b.el.remove()); bubbles = [];
     touch.taunts(m.taunts && m.taunts[m.me]);
     world = pb.world;
@@ -240,7 +271,6 @@ export function start(container, opts = {}) {
     pilots = [null, null];
     humans.forEach((hu) => { hu.throttle = 0; hu.held = true; });
     touch.setThrottle(0);
-    net.resetInput();
     audio.silence();
     finale.stop();
     menu.lock(false);
@@ -260,7 +290,7 @@ export function start(container, opts = {}) {
     else if (what === 'leave') { net.leave(); quitToTitle(); }
   }
   function quitToTitle() {
-    if (mode === 'online') { net.leave(); online = null; touch.taunts(null); }
+    if (mode === 'online') { net.leave(); online?.peer?.close(); online = null; touch.taunts(null); }
     screen = 'menu'; titleMatch(); menu.show('main');
   }
 
@@ -434,6 +464,7 @@ export function start(container, opts = {}) {
         root.style.setProperty('--game-w', Math.max(0, gx2 - gx - 16) + 'px');
       }
     }
+    showMeter(live);
     // no singer behind the title screen
     cfg.singer = screen !== 'menu';
     if (screen !== 'play') menuPadPrev = menu.pollPad(listPads(), menuPadPrev);
@@ -442,7 +473,6 @@ export function start(container, opts = {}) {
     if (!live) { keyboard.takeTaunts(); touch.takeTaunts(); }
     placeBubbles();
     if (live) {
-      // online: send our controls (none while the menu's open), then play the server's stream
       const p = world.planes[mine];
       const inp = humanInput(0, p, dt);
       // Mid-Air Taunts: keys (either set: online is one player), touch buttons, d-pad up and down and Y
@@ -453,17 +483,16 @@ export function start(container, opts = {}) {
         if (pt >= 0 && pt !== padTaunt) sayTaunt(pt);
         padTaunt = pt;
       }
-      net.input(screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 });
-      online.pb.step(dt, (w) => {
-        world = w;
-        if (!w.events.length) return;
+      // online: our controls go into the prediction at once (just the throttle while the menu's open)
+      const sent = screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 };
+      online.pb.step(dt, sent, (w) => {
         renderer.onEvents(w.events);
         audio.onEvents(w.events);
         for (const e of w.events) if ((e.type === 'hit' || e.type === 'crash') && e.id === mine) rumble(padFor(0), e.type === 'crash' ? 1 : 0.5, e.type === 'crash' ? 350 : 150);
       });
       world = online.pb.world;
       renderer.stepFx(world, dt);
-      if (world.over) gameOver();
+      if (online.pb.over) gameOver();
     }
     if (running) {
       acc += dt;
@@ -495,7 +524,7 @@ export function start(container, opts = {}) {
       if (finale.step(dt)) menu.lock(false);
     }
     if (screen === 'play' || live) audio.update(world, dt);
-    renderer.draw(world, frameT);
+    renderer.draw(mode === 'online' && online ? online.pb.view : world, frameT);
     finale.draw();
     dev.update();
   }
@@ -515,8 +544,8 @@ export function start(container, opts = {}) {
       root.remove();
     },
     get world() { return world; },
-    /** Online: which plane is ours, how far behind the server we play (ticks) and how often we drifted. */
-    get online() { return online && { me: online.pb.me, lag: online.pb.lag, drifts: online.pb.drifts, rtt: net.rtt }; },
+    /** Online: which plane is ours, how far ahead of the server's last word we play and aim to (ticks), how often we drifted and the prediction was put right, and the ping. */
+    get online() { return online && { me: online.pb.me, ahead: online.pb.lag, lead: online.pb.lead, drifts: online.pb.drifts, rollbacks: online.pb.rollbacks, fixes: online.pb.fixes, delay: online.pb.delay, direct: online.peer?.open ? online.peer.rtt : null, rtt: net.rtt }; },
     cfg,
     audio,
     renderer,
