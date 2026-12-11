@@ -402,8 +402,8 @@ func TestPeerToPeerHandshake(t *testing.T) {
 	a.wait("wait", 0)
 	b.say(map[string]any{"t": "quick", "mode": "classic"})
 	s := a.wait("start", 0)
-	if ice, ok := s["p2p"].([]any); !ok || len(ice) != 1 || ice[0] != DefaultICE[0] {
-		t.Fatalf("p2p: %v", s["p2p"])
+	if ice, ok := s["p2p"].([]any); !ok || len(ice) != 1 || ice[0] != DefaultICE[0] || s["confirm"] != true {
+		t.Fatalf("p2p: %v, confirm: %v", s["p2p"], s["confirm"])
 	}
 	b.wait("start", 0)
 	a.say(map[string]any{"t": "rtc", "d": map[string]any{"sdp": map[string]any{"type": "offer", "sdp": "v=0"}}})
@@ -419,7 +419,7 @@ func TestPeerToPeerHandshake(t *testing.T) {
 	}
 	// switched off: no ICE servers in the start message, and nothing passed on
 	s2 := p.Settings()
-	s2.PeerToPeer = false
+	s2.PeerToPeer, s2.ConfirmPops = false, false
 	p.SetSettings(s2)
 	b.say(map[string]any{"t": "leave"})
 	a.wait("over", 0)
@@ -428,7 +428,19 @@ func TestPeerToPeerHandshake(t *testing.T) {
 	c.say(map[string]any{"t": "quick", "mode": "classic"})
 	c.wait("wait", 0)
 	d.say(map[string]any{"t": "quick", "mode": "classic"})
-	if s := c.wait("start", 0); s["p2p"] != nil {
-		t.Fatalf("p2p off: %v", s["p2p"])
+	if s := c.wait("start", 0); s["p2p"] != nil || s["confirm"] != false {
+		t.Fatalf("p2p off: %v, confirm: %v", s["p2p"], s["confirm"])
+	}
+	// peer to peer with no STUN at all: an empty list, still on
+	s2.PeerToPeer, s2.ICEServers = true, []string{}
+	p.SetSettings(s2)
+	d.say(map[string]any{"t": "leave"})
+	c.wait("over", 0)
+	e := hello(t, p, url, "Emu", "")
+	e.say(map[string]any{"t": "quick", "mode": "classic"})
+	f := hello(t, p, url, "Fox", "")
+	f.say(map[string]any{"t": "quick", "mode": "classic"})
+	if s := e.wait("start", 0); s["p2p"] == nil || len(s["p2p"].([]any)) != 0 {
+		t.Fatalf("p2p without STUN: %v", s["p2p"])
 	}
 }

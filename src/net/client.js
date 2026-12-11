@@ -175,7 +175,10 @@ export const NET_SMOOTH = { tau: 0.12, max: 40 };
  * `min` and `max` ticks (67 ms), looked at again every `every` seconds.
  */
 export const INPUT_DELAY = { min: 1, max: 8, share: 1 / 3, every: 2 };
-/** Shown only once the server has confirmed them, so that nothing pops and comes back. */
+/**
+ * Shown only once the server has confirmed them, so that nothing pops and comes back (the port's
+ * setting; with it off they show as soon as they're guessed, and a wrong guess comes back).
+ */
 const CONFIRMED_EVENTS = new Set(['pop', 'score', 'win']);
 
 /**
@@ -192,7 +195,8 @@ const CONFIRMED_EVENTS = new Set(['pop', 'score', 'win']);
  * `start` is the server's start message; `net` sends inputs and asks for the server's world
  * when ours drifts.
  */
-export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'auto' } = {}) {
+export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'auto', confirmed = start.confirm !== false } = {}) {
+  const sure = (e) => confirmed && CONFIRMED_EVENTS.has(e.type);
   const cfg = onlineConfig(start.mode, start.target);
   const me = start.me, them = 1 - me;
   const idle = encodeInput({});
@@ -249,8 +253,8 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'a
       while (direct.length && direct[0][0] <= k) direct.shift();
       stepWorld(conf, inputs.map(decodeInput), TICK);
       if (conf.events.length) {
-        const sure = conf.events.filter((e) => CONFIRMED_EVENTS.has(e.type));
-        if (sure.length) each({ ...conf, events: sure });
+        const ok = conf.events.filter(sure);
+        if (ok.length) each({ ...conf, events: ok });
       }
       while (hashes.length && hashes[0][0] < conf.tick) hashes.shift();
       if (hashes.length && hashes[0][0] === conf.tick) {
@@ -272,7 +276,7 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'a
     if (!pred.events.length) return;
     let seen = shown.get(k);
     if (!seen) shown.set(k, seen = new Set());
-    const fresh = pred.events.filter((e) => { const key = evKey(e); if (CONFIRMED_EVENTS.has(e.type) || seen.has(key)) return false; seen.add(key); return true; });
+    const fresh = pred.events.filter((e) => { const key = evKey(e); if (sure(e) || seen.has(key)) return false; seen.add(key); return true; });
     if (fresh.length) each({ ...pred, events: fresh });
   }
 
@@ -288,13 +292,13 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'a
       if (conf.over) return conf;
       // balloons and scores as the server has them (a balloon popped by a guess comes back)
       const planes = pred.planes.map((p, i) => {
-        const g = gap[i], score = conf.planes[i].score;
+        const g = gap[i], score = confirmed ? conf.planes[i].score : p.score;
         if (Math.abs(g.x) + Math.abs(g.y) < 0.05 && Math.abs(g.a) < 0.005) return p.score === score ? p : { ...p, score };
         let x = p.x + g.x;
         if (cfg.wrap) x = ((x % WORLD.w) + WORLD.w) % WORLD.w;
         return { ...p, score, x, y: p.y + g.y, a: ((p.a + g.a) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) };
       });
-      return { ...pred, planes, balloons: conf.balloons };
+      return { ...pred, planes, balloons: confirmed ? conf.balloons : pred.balloons };
     },
     get over() { return conf.over; },
     get drifts() { return drifts; },

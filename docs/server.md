@@ -47,17 +47,22 @@ flowchart LR
   once more (it's cheap: about 0.02 ms a tick on a laptop). This is "prediction with rollback".
   A plane put right glides into place over about a tenth of a second instead of jumping. Each
   player's own controls wait a little before they take effect (a third of how late the other
-  player's would come, 1 to 8 ticks), so both games guess less far ahead. Balloon pops and
-  scores are shown only once the server has confirmed them, so nothing pops and comes back
-  (`NET_SMOOTH` and `INPUT_DELAY` in `src/net/client.js`).
+  player's would come, 1 to 8 ticks), so both games guess less far ahead (`NET_SMOOTH` and
+  `INPUT_DELAY` in `src/net/client.js`). Balloon pops and scores are shown only once the server
+  has confirmed them, so nothing pops and comes back; the port's **Show balloon pops and scores
+  only once the server confirms them** setting turns that off, to show them as soon as they're
+  guessed.
 - **Peer to peer, for speed only.** The two players also send each other their controls
   directly, over a WebRTC data channel (`src/net/peer.js`), so the other plane's controls arrive
   after the trip between them rather than through the server. Two players near each other and
   far from the server gain the most. The server still runs the match and has the last word:
   what comes directly is only an early copy, put right like any other guess if it differs.
-  The handshake goes through the server (`rtc` messages), with a public STUN server by default
-  to help players behind home routers find each other (the port's **STUN or TURN servers**
-  setting). Where they can't connect directly, play just goes through the server. The game
+  The handshake goes through the server (`rtc` messages). A STUN server helps players behind
+  home routers find each other: by default a public one (`stun:stun.l.google.com:19302`), in
+  the port's **STUN or TURN servers** setting. It's optional. Empty, nothing outside the Pilot
+  Server is ever contacted: players on the same network still link directly, and everyone
+  else plays through the server, as before. Where players can't connect directly, for any
+  reason, play just goes through the server. The game
   shows a connection meter (bars, the ping to the server and, when linked, to the other pilot).
 - **Staying in step.** Both copies must match the server exactly, so the simulation does its
   maths with `src/sim/dmath.js` (JavaScript engines disagree in the last digit of `Math.sin` and
@@ -93,8 +98,9 @@ once and without a restart:
   errors;
 - each port's settings: Quick Match length, most matches and pilots at once, the scoreboard's
   size and minimums, the pages allowed to connect, its domains, whether to serve the game, taunt sounds,
-  peer to peer and its STUN or TURN servers (a TURN one as `turn:host:port user password`), and a
-  message on the Online screen;
+  peer to peer and its STUN or TURN servers (optional; a TURN one as `turn:host:port user
+  password`), whether balloon pops and scores wait for the server, and a message on the Online
+  screen;
 - a message to everyone connected, shown over the game;
 - identity: reserved names, logins and wrong codes, and the lockouts (with a Clear button);
 - new ports, and turning ports off and on;
@@ -303,7 +309,8 @@ pilot (`reserved`) or by someone else (`taken`: they can't play under it until t
   sound unless the port's **Taunt sounds** setting is off); one every 2 seconds at most. `start`
   carries both pilots' taunt words.
 - Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
-  which are reserved, and `p2p`: the ICE servers when peer to peer is on, else null), then `f` frames from the server (the tick it has reached, input changes
+  which are reserved, `p2p`: the ICE servers when peer to peer is on (maybe none), else null,
+  and `confirm`: whether pops and scores wait for the server), then `f` frames from the server (the tick it has reached, input changes
   `[tick, plane, [turn, throttle, fire, alt, cycle]]`, now and then a hash, and `e`: how many
   ticks early each pilot's last input came, below 0 if late), and `over` at the end. Players
   send `in` (controls `i`, and `k`, the tick they're meant for) when their controls change, `desync` to get the server's world

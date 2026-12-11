@@ -9,8 +9,8 @@ as plans change, and tick them off when they ship.
 
 - [x] Prediction with rollback: your own plane answers the controls at once instead of after the trip to the server; the other plane is guessed and put right when its controls arrive
 - [x] The server takes each input on the tick the player meant, and tells them how early it came, so the game knows how far ahead to play
-- [x] Smoothing: a plane put right glides into place; our own controls wait a little (more on a slow line); balloon pops and scores wait for the server
-- [x] Peer to peer: the players also send each other their controls over WebRTC, the server still referees (admin switch, STUN or TURN servers)
+- [x] Smoothing: a plane put right glides into place; our own controls wait a little (more on a slow line); balloon pops and scores wait for the server (an admin setting)
+- [x] Peer to peer: the players also send each other their controls over WebRTC, the server still referees (admin switch; STUN or TURN servers optional, a public STUN server by default)
 - [x] A connection meter in online play and on the Online screen: bars, the ping to the server and to the other pilot
 
 **Then**

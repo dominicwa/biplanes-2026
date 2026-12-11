@@ -114,7 +114,7 @@ const editing = new Set();
 const SETTING_LABELS = {
   quickTarget: 'Quick Match game length', maxMatches: 'Most matches at once', maxPilots: 'Most pilots connected',
   boardTop: 'Pilots on a scoreboard', boardMinPeriod: 'Matches to appear on This Week / Month', boardMinAll: 'Matches to appear on All Time',
-  allowedOrigins: 'Pages allowed to connect (comma-separated; empty: any)', serveGame: 'Serve the game here', tauntSounds: 'Taunt sounds', message: 'Message on the Online screen', hosts: 'Domains that reach this port on the shared address (comma-separated)', listed: 'On the games page', peerToPeer: 'Peer to peer (players also send each other their controls directly)', iceServers: 'STUN or TURN servers for peer to peer (comma-separated; a TURN one as "turn:host:port user password")',
+  allowedOrigins: 'Pages allowed to connect (comma-separated; empty: any)', serveGame: 'Serve the game here', tauntSounds: 'Taunt sounds', message: 'Message on the Online screen', hosts: 'Domains that reach this port on the shared address (comma-separated)', listed: 'On the games page', peerToPeer: 'Peer to peer (players also send each other their controls directly)', iceServers: 'STUN or TURN servers for peer to peer, optional (comma-separated; a TURN one as "turn:host:port user password"; empty: none, so direct links only on the same network)', confirmPops: 'Show balloon pops and scores only once the server confirms them',
 };
 
 function portPanel(v) {
