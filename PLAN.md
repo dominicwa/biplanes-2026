@@ -5,17 +5,15 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.8.0: Online without the wait**
+**v0.9.0: the Pilot Server on its own**
 
-- [x] Prediction with rollback: your own plane answers the controls at once instead of after the trip to the server; the other plane is guessed and put right when its controls arrive
-- [x] The server takes each input on the tick the player meant, and tells them how early it came, so the game knows how far ahead to play
-- [x] Smoothing: a plane put right glides into place; our own controls wait a little (more on a slow line); balloon pops and scores wait for the server (an admin setting)
-- [x] Peer to peer: the players also send each other their controls over WebRTC, the server still referees (admin switch; STUN or TURN servers optional, a public STUN server by default)
-- [x] A connection meter in online play and on the Online screen: bars, the ping to the server and to the other pilot
+- [x] The Pilot Server moved to a repo of its own (private for now), loading each game as a package (its simulation, its web build and a manifest), so ports can run different versions and new games don't need a server release
+- [x] `npm run package` builds this game's package; every release has it attached
+- [ ] Pilot Server UI improvements
+- [ ] A few other test games
 
 **Then**
 
-- The Pilot Server in a repo of its own (private for now), loading each game as a package (its simulation, its web build and a manifest), so ports can run different versions and new games don't need a server release
 - Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
 - An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
 
@@ -26,6 +24,14 @@ as plans change, and tick them off when they ship.
 - Online: spectators
 
 ## Done
+
+**v0.8.0: Online without the wait** (released)
+
+- [x] Prediction with rollback: your own plane answers the controls at once instead of after the trip to the server; the other plane is guessed and put right when its controls arrive
+- [x] The server takes each input on the tick the player meant, and tells them how early it came, so the game knows how far ahead to play
+- [x] Smoothing: a plane put right glides into place; our own controls wait a little (more on a slow line); balloon pops and scores wait for the server (an admin setting)
+- [x] Peer to peer: the players also send each other their controls over WebRTC, the server still referees (admin switch; STUN or TURN servers optional, a public STUN server by default)
+- [x] A connection meter in online play and on the Online screen: bars, the ping to the server and to the other pilot
 
 **v0.7.0: Pilot Settings** (released)
 
@@ -45,7 +51,7 @@ as plans change, and tick them off when they ship.
 - [x] Scoreboards per port, only for matches with a reserved name: This Week (shown first) and This Month by wins (3 matches to appear), All Time by an Elo rating (5 matches); every match logged with both pilots' stats
 - [x] A message from the admin over the game, and a message on the Online screen
 - [x] A games page at the front of the server: the running games in a grid
-- [x] Set up the server on the VPS and the repo variables and secrets (see docs/server.md)
+- [x] Set up the server on the VPS and the repo variables and secrets (see the Pilot Server's README)
 
 **v0.5.0: Online** (released)
 

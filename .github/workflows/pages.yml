@@ -45,7 +45,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # A GitHub release with a .zip of the game, once per version in package.json.
+  # A GitHub release with a .zip of the game, and the game's Pilot Server package, once per
+  # version in package.json.
   # Bump "version" in package.json to publish a new release.
   release:
     if: github.ref == 'refs/heads/main'
@@ -62,6 +63,9 @@ jobs:
       - run: npm run zip
         env:
           PILOT_SERVER: ${{ vars.PILOT_SERVER }}
+      # the package a Pilot Server installs (built without PILOT_SERVER: a server points the game
+      # at itself)
+      - run: npm run package
       - name: Create the release if this version is new
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,7 +74,7 @@ jobs:
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "v$VERSION is already released"
           else
-            gh release create "v$VERSION" "dist/biplanes-2026-v$VERSION.zip" \
+            gh release create "v$VERSION" "dist/biplanes-2026-v$VERSION.zip" "dist/biplanes-2026-$VERSION.pilot.zip" \
               --title "Biplanes 2026 v$VERSION" --target "$GITHUB_SHA" \
-              --notes "Play it at https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ or download the zip and open index.html." --generate-notes
+              --notes "Play it at https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/ or download the zip and open index.html. biplanes-2026-$VERSION.pilot.zip is the package for a Pilot Server to install." --generate-notes
           fi

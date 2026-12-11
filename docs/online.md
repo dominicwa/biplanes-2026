@@ -1,0 +1,115 @@
+# Online Play
+
+Online play (Human vs Human, anywhere), reserved pilot names and the scoreboards run on the
+**Pilot Server**, a separate project: one Go program that runs games given to it as packages.
+This page is the game's side: how a match works, the package, and pointing a copy of the game
+at a server. How to run and deploy the server is in its own repo.
+
+## How a match works
+
+- **The server runs every match.** It runs the game's own simulation (`src/sim/`, bundled by
+  `scripts/package.js` into the package's `sim.js`) in [goja](https://github.com/dop251/goja),
+  a JavaScript engine written in Go, one engine per match, at 120 ticks a second. Players only
+  send their controls, and the server sends the stream of everyone's controls, each on the tick
+  it landed, to both players. Nobody can cheat their score, and it costs very little bandwidth.
+- **No waiting for the server.** Each player's game plays a little ahead of the server, by about
+  the trip there and back, so their own plane answers the controls at once. It sends each change
+  stamped with the tick it went in on; the server takes it on that tick (or the next one, if it
+  came late) and says how early it came, so the game knows how far ahead to play. The other
+  plane is guessed to go on doing what it last did. When the server's word for a tick differs
+  from the guess, the game starts again from the server's world and plays the ticks since then
+  once more (it's cheap: about 0.02 ms a tick on a laptop). This is "prediction with rollback".
+  A plane put right glides into place over about a tenth of a second instead of jumping. Each
+  player's own controls wait a little before they take effect (a third of how late the other
+  player's would come, 1 to 8 ticks), so both games guess less far ahead (`NET_SMOOTH` and
+  `INPUT_DELAY` in `src/net/client.js`). Balloon pops and scores are shown only once the server
+  has confirmed them, so nothing pops and comes back; the port's **Show balloon pops and scores
+  only once the server confirms them** setting turns that off, to show them as soon as they're
+  guessed.
+- **Peer to peer, for speed only.** The two players also send each other their controls
+  directly, over a WebRTC data channel (`src/net/peer.js`), so the other plane's controls arrive
+  after the trip between them rather than through the server. Two players near each other and
+  far from the server gain the most. The server still runs the match and has the last word:
+  what comes directly is only an early copy, put right like any other guess if it differs.
+  The handshake goes through the server (`rtc` messages). A STUN server helps players behind
+  home routers find each other: by default a public one (`stun:stun.l.google.com:19302`), in
+  the port's **STUN or TURN servers** setting. It's optional. Empty, nothing outside the Pilot
+  Server is ever contacted: players on the same network still link directly, and everyone
+  else plays through the server, as before. Where players can't connect directly, for any
+  reason, play just goes through the server. The game
+  shows a connection meter (bars, the ping to the server and, when linked, to the other pilot).
+- **Staying in step.** Both copies must match the server exactly, so the simulation does its
+  maths with `src/sim/dmath.js` (JavaScript engines disagree in the last digit of `Math.sin` and
+  friends). Every second the server sends a hash of its world. If a player's world ever drifts,
+  it asks for the server's whole world and carries on from that. The Pilot Server's tests play
+  matches of this game through it and check every hash.
+- **Pilots.** A name is free to use until someone reserves it with a **Pilot Code** (4 or more
+  characters). The code is stored only as an argon2id hash. Get it right and the browser keeps a
+  session, so it's remembered next time. There's no email and no recovery: a forgotten code
+  means a lost name. Guessing is slowed right down: 5 wrong codes for a name lock it for 15
+  minutes, doubling each time (up to a day); 20 wrong codes from one address lock that address
+  for an hour. Pilots can keep data on the server, for every game (`pilot`) or for one
+  (`biplanes-2026`): settings, taunts, and later achievements and friends.
+- **Scoreboards.** Only matches with at least one reserved name count. **This Week** (from Monday,
+  UTC, and the one shown first) and **This Month** start afresh each period, so newer pilots
+  get a look in. They rank by wins, then win rate, then points, among pilots with at least 3
+  matches in the period. **All Time** ranks by an Elo rating (everyone starts at 1000; beating a
+  stronger pilot gains more) among pilots with at least 5 matches. Every match is logged with
+  both pilots' stats (kills, balloons, cows, eagle time and the rest the end of the game awards come from), for detailed stats later. Those minimums
+  and the board size are settings.
+
+## The package
+
+`npm run package` builds the game for a Pilot Server: unpacked in `dist/games/biplanes-2026/<version>/`
+(point a server's `PILOT_GAMES` at `dist/games` to try it) and zipped as
+`dist/biplanes-2026-<version>.pilot.zip`, which every release has attached. A server installs it
+from that address on its admin page, or with `PILOT_INSTALL`.
+
+```
+manifest.json   kind biplanes-2026, title, version, NET_PROTOCOL, and the <meta> it gets (biplanes-server)
+sim.js          src/net/engine.js and the simulation, bundled for goja (ES2015): globalThis.PilotSim
+web/            the built game (index.html, the web manifest and icons), which a server can serve
+```
+
+A player's game and the port it reaches must be the same version, so a new release needs its
+package installed on the server; a player with an older copy is told to reload.
+
+## Connect the game on GitHub Pages
+
+The game finds its server from a `<meta name="biplanes-server">` tag that the build adds when
+`PILOT_SERVER` is set. Add a repository **variable** `PILOT_SERVER` (Settings > Secrets
+and variables > Actions > Variables) with the server's address, such as
+`https://biplanes.example.com`. The next deploy to Pages (and the release zip) gets an **Online**
+button. Without it there's no button, and the game is just as it was.
+
+`?server=https://biplanes.example.com` on the end of any copy of the game's address points it
+at a server too.
+
+## The protocol
+
+JSON over the WebSocket at `/ws` (`NET_PROTOCOL` 3). The game says `hello` (version, protocol,
+its session if it has one, and a name). `welcome` says whether the name is reserved by this
+pilot (`reserved`) or by someone else (`taken`: they can't play under it until they log in).
+
+- Names: `checkName` → `name` (`free`, `reserved` or `yours`); `login` (name and code) → `login`
+  (`new`, `ok`, `wrong`, `locked` with `until`, `short`, `noname`; with a `token` to keep);
+  `logout`.
+- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 24 KB) → `saved`.
+  Biplanes 2026 keeps `taunts` (up to 3, 20 characters each), `sound1`..`sound3` (base64, 8 kHz
+  mono mu-law, 2 seconds at most) and `controls` (the keys).
+- Mid-Air Taunts: `taunt` (n, 0 to 2) in a match → `taunt` to both pilots (slot, n, text, and the
+  sound unless the port's **Taunt sounds** setting is off); one every 2 seconds at most. `start`
+  carries both pilots' taunt words.
+- Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
+  which are reserved, `p2p`: the ICE servers when peer to peer is on (maybe none), else null,
+  and `confirm`: whether pops and scores wait for the server), then `f` frames from the server (the tick it has reached, input changes
+  `[tick, plane, [turn, throttle, fire, alt, cycle]]`, now and then a hash, and `e`: how many
+  ticks early each pilot's last input came, below 0 if late), and `over` at the end. Players
+  send `in` (controls `i`, and `k`, the tick they're meant for) when their controls change, `desync` to get the server's world
+  (`snap`), `rtc` (a WebRTC offer, answer or candidate, passed on to the other player of the
+  match: 64 at most, 8 KB each), `again` for a rematch and `leave`.
+- `ping` (with the last round trip, for the admin page) → `pong`; `notice` is a message from
+  the admin.
+
+`GET /api/scoreboard?period=week|month|all&mode=<mode>&me=<name>` gives a board, and
+`/api/status` who's about. The game's side is in `src/net/`.
