@@ -97,9 +97,15 @@ func (p *Port) startMatch(r *room) {
 	target := sm.State().Target
 	// each pilot's taunt words, for their buttons (the sounds come when a taunt is said)
 	taunts := [][]string{p.tauntsOf(m.pilots[0]), p.tauntsOf(m.pilots[1])}
+	// peer to peer: the ICE servers to find each other with (the first player makes the offer)
+	var p2p any
+	if s := p.Settings(); s.PeerToPeer {
+		p2p = append([]string{}, s.ICEServers...)
+	}
 	for i, c := range r.conns {
 		c.slot = i
-		c.send(map[string]any{"t": "start", "mode": r.mode, "target": target, "seed": seed, "me": i, "names": m.names, "reserved": []bool{m.pilots[0] != 0, m.pilots[1] != 0}, "code": r.code, "taunts": taunts})
+		c.rtcSent = 0
+		c.send(map[string]any{"t": "start", "mode": r.mode, "target": target, "seed": seed, "me": i, "names": m.names, "reserved": []bool{m.pilots[0] != 0, m.pilots[1] != 0}, "code": r.code, "taunts": taunts, "p2p": p2p})
 	}
 	go m.run()
 }

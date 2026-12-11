@@ -392,3 +392,43 @@ func TestInputsLandOnTheirTick(t *testing.T) {
 		t.Fatalf("queue: %d", len(m.queue[0]))
 	}
 }
+
+func TestPeerToPeerHandshake(t *testing.T) {
+	p, _, url := setup(t)
+	a := hello(t, p, url, "Ace", "")
+	b := hello(t, p, url, "Biggles", "")
+	a.say(map[string]any{"t": "rtc", "d": map[string]any{"sdp": "early"}}) // no match yet: dropped
+	a.say(map[string]any{"t": "quick", "mode": "classic"})
+	a.wait("wait", 0)
+	b.say(map[string]any{"t": "quick", "mode": "classic"})
+	s := a.wait("start", 0)
+	if ice, ok := s["p2p"].([]any); !ok || len(ice) != 1 || ice[0] != DefaultICE[0] {
+		t.Fatalf("p2p: %v", s["p2p"])
+	}
+	b.wait("start", 0)
+	a.say(map[string]any{"t": "rtc", "d": map[string]any{"sdp": map[string]any{"type": "offer", "sdp": "v=0"}}})
+	if d := b.wait("rtc", 0)["d"].(map[string]any); d["sdp"].(map[string]any)["type"] != "offer" {
+		t.Fatalf("rtc: %v", d)
+	}
+	b.say(map[string]any{"t": "rtc", "d": map[string]any{"ice": map[string]any{"candidate": "x"}}})
+	if d := a.wait("rtc", 0)["d"].(map[string]any); d["ice"] == nil {
+		t.Fatalf("rtc back: %v", d)
+	}
+	if n := a.count("rtc"); n != 1 {
+		t.Fatalf("a heard %d rtc messages", n)
+	}
+	// switched off: no ICE servers in the start message, and nothing passed on
+	s2 := p.Settings()
+	s2.PeerToPeer = false
+	p.SetSettings(s2)
+	b.say(map[string]any{"t": "leave"})
+	a.wait("over", 0)
+	c := hello(t, p, url, "Cobber", "")
+	d := hello(t, p, url, "Dodger", "")
+	c.say(map[string]any{"t": "quick", "mode": "classic"})
+	c.wait("wait", 0)
+	d.say(map[string]any{"t": "quick", "mode": "classic"})
+	if s := c.wait("start", 0); s["p2p"] != nil {
+		t.Fatalf("p2p off: %v", s["p2p"])
+	}
+}

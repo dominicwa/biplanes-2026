@@ -147,7 +147,7 @@ Online play, reserved pilot names and the scoreboards run on the Pilot Server, w
 ```
 src/config.js       every gameplay number; the Classic, Animal Mayhem and Mr. Dog Fan Club presets
 src/sim/            deterministic simulation: plane.js (flight model), world.js (rules), animals.js, folk.js (the Mr. Dog Fan Club characters), club.js (Geordie's nightclub and Data's Left Ear), pod.js (Star Wars on VHS), eagle.js, hook.js, feed.js, flute.js (the Poop Flute), neck.js (the Giraffe Neck), tea.js, golf.js, poop.js, poke.js, weather.js, rng.js, dmath.js (maths that's the same in every browser)
-src/net/            online play: sync.js (shared with the server: snapshots, hashes, inputs), client.js (the connection, and the match, predicted ahead of the server)
+src/net/            online play: sync.js (shared with the server: snapshots, hashes, inputs), client.js (the connection, and the match, predicted ahead of the server), peer.js (controls straight to the other player)
 src/ai/pilot.js     computer pilot (same controls as a person, looks ahead to avoid crashing)
 src/render/         canvas renderer, the vector art (shapes.js, critters.js, toys.js, golfers.js, folk.js, club.js), the sky (sky.js) and the end of the game (finale.js)
 src/audio/synth.js  Web Audio engines, effects, animals, weather and storm music

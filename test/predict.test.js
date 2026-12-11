@@ -9,8 +9,8 @@ import { onlineConfig, encodeInput, decodeInput, snapshot, restore, hashWorld } 
 // A server like the Pilot Server (inputs land on the tick they were meant for, or the next one),
 // a line that takes `delay` frames each way, and a player whose game predicts: the shown world
 // must come out the same as the server's, played on with what each pilot last did.
-for (const [mode, delay] of [['classic', 8], ['se', 14], ['club', 3]]) {
-  test(`prediction: ${mode}, ${delay} frames each way, ends up where the server is`, () => {
+for (const [mode, delay, direct] of [['classic', 8, false], ['se', 14, false], ['club', 3, false], ['se', 8, true]]) {
+  test(`prediction: ${mode}, ${delay} frames each way${direct ? ', their controls also straight to us' : ''}, ends up where the server is`, () => {
     const start = { mode, target: 10, seed: 77, me: 1, names: ['A', 'B'] };
     const cfg = onlineConfig(mode, 10);
     const server = createWorld(cfg, { players: 2, seed: 77 });
@@ -25,7 +25,11 @@ for (const [mode, delay] of [['classic', 8], ['se', 14], ['club', 3]]) {
       const live = frame < 1300; // then both let go, so the end can be checked
       // their pilot, at the server (sent only on change, landing at once)
       const theirs = live ? encodeInput(think(pilots[0], server)) : encodeInput({});
-      queue[0].push([server.tick + 1, theirs]);
+      // like a player who plays ahead of the server too (by the trip there and back), and
+      // whose controls come straight to us at once as well
+      const at = direct ? server.tick + 1 + 4 * delay + 4 : server.tick + 1;
+      if (!queue[0].length || queue[0][queue[0].length - 1][1].some((v, j) => v !== theirs[j])) queue[0].push([at, theirs]);
+      if (direct) pb.direct(at, theirs);
       while (toServer.length && toServer[0].at <= frame) { const m = toServer.shift(); early = m.k - (server.tick + 1); queue[1].push([Math.max(m.k, server.tick + 1), m.i]); }
       // the server plays two ticks a frame (120 Hz at 60 frames a second)
       const changes = [];
@@ -54,6 +58,8 @@ for (const [mode, delay] of [['classic', 8], ['se', 14], ['club', 3]]) {
     pb.step(1 / 60, {}, () => {});
     assert.ok(pb.rollbacks > 0, 'the prediction was never put right');
     assert.equal(pb.drifts, 0);
+    // straight from them, their plane is hardly ever put right
+    if (direct) assert.ok(pb.fixes.max < 1, `put right by up to ${pb.fixes.max}`);
     // the server, played on to where we are with what each pilot last did, is what we show
     const w = pb.world, end = restore(snapshot(server), cfg);
     const last = [inputs[0], encodeInput({})];

@@ -144,6 +144,8 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     leave: () => { if (welcomed) raw({ t: 'leave' }); },
     again: () => send({ t: 'again' }),
     desync: () => raw({ t: 'desync' }),
+    /** A peer-to-peer handshake message, for the other player of the match. */
+    rtc: (d) => raw({ t: 'rtc', d }),
     /** Our controls (encoded), for tick `k`. Playback sends them only when they change. */
     input: (i, k) => raw({ t: 'in', i, k }),
     async scoreboard(period = 'week', mode = '') {
@@ -163,12 +165,18 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
 const MAX_AHEAD = 240;
 /**
  * How a plane put right is shown: it glides from where it was drawn to where it is, the gap
- * shrinking by this time constant (seconds); a gap wider than `SMOOTH_MAX` (world units) is a
- * jump (a crash, a respawn) and is shown at once. `INPUT_DELAY` (ticks) holds our own controls
- * back a little, so that both sides guess less far ahead.
+ * shrinking by this time constant (seconds); a gap wider than `max` (world units) is a jump (a
+ * crash, a respawn) and is shown at once.
  */
 export const NET_SMOOTH = { tau: 0.12, max: 40 };
-export const INPUT_DELAY = 6;
+/**
+ * Our own controls wait a little before they take effect, so that both sides guess less far
+ * ahead: a third of how late the other player's controls would reach us without it, between
+ * `min` and `max` ticks (67 ms), looked at again every `every` seconds.
+ */
+export const INPUT_DELAY = { min: 1, max: 8, share: 1 / 3, every: 2 };
+/** Shown only once the server has confirmed them, so that nothing pops and comes back. */
+const CONFIRMED_EVENTS = new Set(['pop', 'score', 'win']);
 
 /**
  * Online play with prediction. We keep two worlds:
@@ -184,7 +192,7 @@ export const INPUT_DELAY = 6;
  * `start` is the server's start message; `net` sends inputs and asks for the server's world
  * when ours drifts.
  */
-export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = INPUT_DELAY } = {}) {
+export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'auto' } = {}) {
   const cfg = onlineConfig(start.mode, start.target);
   const me = start.me, them = 1 - me;
   const idle = encodeInput({});
@@ -200,16 +208,37 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
   // events already shown, so that playing ticks again doesn't show them twice
   const shown = new Map(); // tick → Set of keys
   const evKey = (e) => `${e.type}|${e.id ?? ''}|${e.by ?? ''}|${e.kind ?? ''}`;
-  let serverTick = 0, playT = 0, asked = 0, drifts = 0, rollbacks = 0, sent = null, lead = 0, early = null;
+  let serverTick = 0, playT = 0, asked = 0, drifts = 0, rollbacks = 0, sent = null, stamp = 0, lead = 0, early = null;
   const changes = [], hashes = [], offs = [];
+  // the other player's controls that came straight from them (peer to peer), ahead of the server
+  const direct = []; // [tick, input], in tick order
+  // how late the other player's controls reach us (ticks after the one they were for), and so
+  // how long our own wait
+  const lates = [], heard = new Set();
+  let delay = inputDelay === 'auto' ? 4 : inputDelay, delayT = 0;
+  const hear = (k, i) => {
+    const key = k + ':' + i.join(',');
+    if (heard.has(key)) return;
+    heard.add(key);
+    if (heard.size > 64) heard.delete(heard.values().next().value);
+    lates.push(pred.tick - k);
+    if (lates.length > 16) lates.shift();
+  };
+  /** The other player's controls on tick k: what the server said, or later word straight from them. */
+  const theirs = (k) => {
+    let i = inputs[them];
+    for (const [dk, di] of direct) { if (dk > k) break; if (dk > conf.tick) i = di; }
+    return i;
+  };
   // where each plane is drawn, off from where it is, while a correction is smoothed away
   const gap = [{ x: 0, y: 0, a: 0 }, { x: 0, y: 0, a: 0 }];
+  const fixes = { n: 0, sum: 0, max: 0 }; // how far the other plane was put right, in world units
   const wrapD = (d, w) => (d > w / 2 ? d - w : d < -w / 2 ? d + w : d);
   const nowT = () => performance.now() / 1000 / TICK;
   const same = (a, b) => a === b || (a.length === b.length && a.every((v, i) => v === b[i]));
 
   /** Play the confirmed world on to what the server has said, noticing where the prediction erred. */
-  function confirm() {
+  function confirm(each) {
     let n = 0;
     while (conf.tick < serverTick && !conf.over && n++ < 900) {
       const k = conf.tick + 1;
@@ -217,7 +246,12 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
       const t = took.get(k);
       if (t && !(same(t[0], inputs[me]) && same(t[1], inputs[them]))) dirty = true;
       took.delete(k); mine.delete(k); shown.delete(k);
+      while (direct.length && direct[0][0] <= k) direct.shift();
       stepWorld(conf, inputs.map(decodeInput), TICK);
+      if (conf.events.length) {
+        const sure = conf.events.filter((e) => CONFIRMED_EVENTS.has(e.type));
+        if (sure.length) each({ ...conf, events: sure });
+      }
       while (hashes.length && hashes[0][0] < conf.tick) hashes.shift();
       if (hashes.length && hashes[0][0] === conf.tick) {
         const [, h] = hashes.shift();
@@ -230,7 +264,7 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
   /** Play the predicted world one tick on. Events go to `each` the first time a tick is seen. */
   function predict(each) {
     const k = pred.tick + 1;
-    const t = [mine.get(k) ?? took.get(k - 1)?.[0] ?? inputs[me], inputs[them]];
+    const t = [mine.get(k) ?? took.get(k - 1)?.[0] ?? inputs[me], theirs(k)];
     took.set(k, t);
     const pair = [];
     pair[me] = decodeInput(t[0]); pair[them] = decodeInput(t[1]);
@@ -238,7 +272,7 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
     if (!pred.events.length) return;
     let seen = shown.get(k);
     if (!seen) shown.set(k, seen = new Set());
-    const fresh = pred.events.filter((e) => { const key = evKey(e); if (seen.has(key)) return false; seen.add(key); return true; });
+    const fresh = pred.events.filter((e) => { const key = evKey(e); if (CONFIRMED_EVENTS.has(e.type) || seen.has(key)) return false; seen.add(key); return true; });
     if (fresh.length) each({ ...pred, events: fresh });
   }
 
@@ -251,27 +285,44 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
     get world() { return conf.over ? conf : pred; },
     /** The world to draw: the shown one, with planes just put right still gliding into place. */
     get view() {
-      if (conf.over || gap.every((g) => Math.abs(g.x) + Math.abs(g.y) < 0.05 && Math.abs(g.a) < 0.005)) return this.world;
+      if (conf.over) return conf;
+      // balloons and scores as the server has them (a balloon popped by a guess comes back)
       const planes = pred.planes.map((p, i) => {
-        const g = gap[i];
-        if (!g.x && !g.y && !g.a) return p;
+        const g = gap[i], score = conf.planes[i].score;
+        if (Math.abs(g.x) + Math.abs(g.y) < 0.05 && Math.abs(g.a) < 0.005) return p.score === score ? p : { ...p, score };
         let x = p.x + g.x;
         if (cfg.wrap) x = ((x % WORLD.w) + WORLD.w) % WORLD.w;
-        return { ...p, x, y: p.y + g.y, a: ((p.a + g.a) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) };
+        return { ...p, score, x, y: p.y + g.y, a: ((p.a + g.a) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) };
       });
-      return { ...pred, planes };
+      return { ...pred, planes, balloons: conf.balloons };
     },
     get over() { return conf.over; },
     get drifts() { return drifts; },
     /** How often the prediction was put right. */
     get rollbacks() { return rollbacks; },
+    /** How far the other plane was put right: times, average and most (world units). */
+    get fixes() { return { n: fixes.n, mean: fixes.n ? +(fixes.sum / fixes.n).toFixed(2) : 0, max: +fixes.max.toFixed(2) }; },
     /** How many ticks ahead of the server's last word we play. */
     get lag() { return pred.tick - conf.tick; },
     get lead() { return lead; },
+    /** How long our own controls wait (ticks). */
+    get delay() { return delay; },
+    /** How late the other player's controls reach us, typically (ticks). */
+    get late() { const s = [...lates].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length * 0.75)] : 0; },
+    /** The other player's controls for tick k, straight from them. */
+    direct(k, i) {
+      if (k <= conf.tick || !Array.isArray(i)) return;
+      hear(k, i);
+      let at = direct.length;
+      while (at > 0 && direct[at - 1][0] > k) at--;
+      if (at > 0 && direct[at - 1][0] === k) { if (same(direct[at - 1][1], i)) return; direct[at - 1][1] = i; } else direct.splice(at, 0, [k, i]);
+      const t = took.get(k);
+      if (k <= pred.tick && !(t && same(t[1], theirs(k)))) dirty = true;
+    },
     /** A frame from the server: the tick it has reached, input changes, maybe a hash. */
     feed(f) {
       serverTick = Math.max(serverTick, f.k);
-      for (const c of f.c) if (c[0] > conf.tick) changes.push(c);
+      for (const c of f.c) if (c[0] > conf.tick) { changes.push(c); if (c[1] === them) hear(c[0], c[2]); }
       if (f.h && f.h[0] > conf.tick) hashes.push(f.h);
       if (f.e && typeof f.e[me] === 'number') early = f.e[me];
       offs.push(f.k - nowT());
@@ -299,8 +350,15 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
     step(dt, input, each) {
       // far behind the server (the tab was hidden): ask for its world, and hurry meanwhile
       if (serverTick - conf.tick > 6 / TICK && performance.now() - asked > 3000) { asked = performance.now(); net.desync(); }
-      confirm();
+      confirm(each);
       if (conf.over) return;
+      // how long our own controls wait: a share of how late theirs would come without it (both
+      // sides do the same, so between them they wait part of the trip and guess the rest)
+      if (inputDelay === 'auto' && (delayT += dt) >= INPUT_DELAY.every && lates.length >= 4) {
+        delayT = 0;
+        const want = Math.round((this.late + delay) * INPUT_DELAY.share);
+        delay = Math.max(INPUT_DELAY.min, Math.min(INPUT_DELAY.max, delay + Math.max(-2, Math.min(2, want - delay))));
+      }
       // how far ahead to play: about the trip to the server and back, kept right by how early
       // the server says our inputs come (aim for a couple of ticks, more on a jittery line)
       let hi = -Infinity, lo = Infinity;
@@ -318,6 +376,8 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
         const to = pred.tick, was = pred.planes.map((p) => ({ x: p.x, y: p.y, a: p.a, state: p.state }));
         pred = clone(conf);
         while (pred.tick < to && pred.tick < conf.tick + MAX_AHEAD) predict(each);
+        { const o = was[them], p = pred.planes[them], d = Math.hypot(wrapD(o.x - p.x, WORLD.w), o.y - p.y);
+          if (o.state === p.state && d < NET_SMOOTH.max) { fixes.n++; fixes.sum += d; fixes.max = Math.max(fixes.max, d); } }
         if (tau > 0) {
           pred.planes.forEach((p, i) => {
             const o = was[i], g = gap[i];
@@ -335,7 +395,7 @@ export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = IN
         const k = pred.tick + 1;
         if (input) {
           const e = encodeInput(input);
-          if (!sent || !same(e, sent)) { sent = e; mine.set(k + inputDelay, e); net.input(e, k + inputDelay); }
+          if (!sent || !same(e, sent)) { sent = e; stamp = Math.max(stamp, k + delay); mine.set(stamp, e); net.input(e, stamp); }
         }
         predict(each);
       }
