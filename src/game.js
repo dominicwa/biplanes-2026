@@ -15,8 +15,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
-import { makeNet, makePlayback, errorText, loginText } from './net/client.js';
-import { makePeer } from './net/peer.js';
+import { makeNet, makePlayback, errorText, loginText, makePeer } from './net/online.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 

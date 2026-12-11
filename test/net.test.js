@@ -89,7 +89,7 @@ test('dmath agrees with Math to a unit or two in the last place', async () => {
   for (const [y, x] of [[0, 0], [-0, 0], [0, -0], [-0, -0], [1, 0], [-1, 0], [0, -1], [-0, -1]]) assert.ok(Object.is(M.atan2(y, x), Math.atan2(y, x)), `atan2(${y}, ${x})`);
 });
 
-test('findServer: an empty tag is the server that served the page, at its own folder (behind a proxy path too)', async () => {
+test('findServer: an empty tag is the server that served the page, at its own folder (behind a proxy path too); ?server= only on this machine', async () => {
   const { findServer } = await import('../src/net/client.js');
   const doc = (c) => ({ querySelector: () => (c == null ? null : { getAttribute: () => c }) });
   const at = (href, c) => findServer(new URL(href), doc(c));
@@ -98,4 +98,28 @@ test('findServer: an empty tag is the server that served the page, at its own fo
   assert.deepEqual(at('http://x.com/pilot/play/b2/', ''), { ws: 'ws://x.com/pilot/play/b2/ws', http: 'http://x.com/pilot/play/b2' });
   assert.deepEqual(at('https://me.github.io/biplanes-2026/', 'https://x.com/pilot/'), { ws: 'wss://x.com/pilot/ws', http: 'https://x.com/pilot' });
   assert.equal(at('https://me.github.io/', null), null);
+  // ?server= is for development, on this machine only: a copy elsewhere is local play only
+  assert.equal(at('https://me.github.io/biplanes-2026/?server=https://x.com', null), null);
+  assert.deepEqual(at('http://localhost:8080/?server=http://localhost:8787', null), { ws: 'ws://localhost:8787/ws', http: 'http://localhost:8787' });
+  assert.deepEqual(at('http://127.0.0.1:8080/?server=http://localhost:8787', null), { ws: 'ws://localhost:8787/ws', http: 'http://localhost:8787' });
+});
+
+test('offline.js offers everything online.js does, so a build without online play still runs', async () => {
+  const online = await import('../src/net/online.js');
+  const offline = await import('../src/net/offline.js');
+  assert.deepEqual(Object.keys(offline).sort(), Object.keys(online).sort());
+  const real = Object.keys(Object.getOwnPropertyDescriptors(online.makeNet({ server: null }))).sort();
+  const stub = offline.makeNet();
+  assert.deepEqual(Object.keys(stub).sort(), real);
+  for (const k of real) assert.equal(typeof stub[k], typeof online.makeNet({ server: null })[k], k);
+  assert.equal(stub.available, false);
+});
+
+test('the build for GitHub Pages has no online code; the Pilot Server package has it', async () => {
+  const { gameHtml } = await import('../scripts/build.js');
+  const [local, online] = await Promise.all([gameHtml(), gameHtml({ online: true })]);
+  for (const s of ['RTCPeerConnection', 'new WebSocket']) {
+    assert.ok(!local.includes(s), `local build has ${s}`);
+    assert.ok(online.includes(s), `online build lacks ${s}`);
+  }
 });

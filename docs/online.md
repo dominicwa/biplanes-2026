@@ -74,16 +74,17 @@ web/            the built game (index.html, the web manifest and icons), which a
 A player's game and the port it reaches must be the same version, so a new release needs its
 package installed on the server; a player with an older copy is told to reload.
 
-## Connect the game on GitHub Pages
+## Where online play is
 
-The game finds its server from a `<meta name="biplanes-server">` tag that the build adds when
-`PILOT_SERVER` is set. Add a repository **variable** `PILOT_SERVER` (Settings > Secrets
-and variables > Actions > Variables) with the server's address, such as
-`https://biplanes.example.com`. The next deploy to Pages (and the release zip) gets an **Online**
-button. Without it there's no button, and the game is just as it was.
+Only in the copy of the game a Pilot Server serves. The server puts a
+`<meta name="biplanes-server">` tag in the page it serves, and the game finds the server from
+it. Every other copy (GitHub Pages, the release zip, `npm run build`) has no tag, so it has no
+**Online** button and is local play only. `npm run build` also leaves the online code out: it
+swaps `src/net/online.js`, everything the game uses for online play, for `src/net/offline.js`,
+the same names doing nothing. `npm run package` builds the game with it.
 
-`?server=https://biplanes.example.com` on the end of any copy of the game's address points it
-at a server too.
+For development, `?server=http://localhost:8787` on the address of a page served from this
+machine (`localhost` or `127.0.0.1`, as with `npm run dev`) points it at a server.
 
 ## The protocol
 

@@ -5,16 +5,15 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
-**v0.9.0: the Pilot Server on its own**
+**v0.9.1: online play only where the server is**
 
-- [x] The Pilot Server moved to a repo of its own (private for now), loading each game as a package (its simulation, its web build and a manifest), so ports can run different versions and new games don't need a server release
-- [x] `npm run package` builds this game's package; every release has it attached
+- [x] The copy on GitHub Pages (and the release zip) is local play only, with the online code left out (12 KB smaller); online play is in the copy a Pilot Server serves, and `PILOT_SERVER` is gone
 - [ ] Pilot Server UI improvements
 - [ ] A few other test games
 
 **Then**
 
-- Two builds of the game: offline (no Online button, no server code) and online; a defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
+- A defaults file of rules and texts (the visitors' thought bubbles too) that the server can override
 - An admin console in the game (`?admin`), with the port's console password: the same settings as the admin page, apart from server-only ones
 
 ## Next
@@ -24,6 +23,11 @@ as plans change, and tick them off when they ship.
 - Online: spectators
 
 ## Done
+
+**v0.9.0: the Pilot Server on its own** (released)
+
+- [x] The Pilot Server moved to a repo of its own (private for now), loading each game as a package (its simulation, its web build and a manifest), so ports can run different versions and new games don't need a server release
+- [x] `npm run package` builds this game's package; every release has it attached
 
 **v0.8.0: Online without the wait** (released)
 

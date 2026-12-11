@@ -9,15 +9,16 @@ import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, snapshot, restore
 const STORE_KEY = 'biplanes2026.pilot';
 
 /**
- * Where the server is, if there is one: `?server=` on the page's address, else the
- * `<meta name="biplanes-server">` the build (or the server serving the game) put in the page.
+ * Where the server is, if there is one: the `<meta name="biplanes-server">` a Pilot Server puts
+ * in the copy of the game it serves (no other copy has one: those are local play only), or
+ * `?server=` on the address of a page served from this machine, for development.
  * An empty one means the server that served the page, at the page's own folder (so a server
  * behind a proxy path, like https://example.com/pilot/, still finds itself). Returns
  * `{ ws, http }` or null.
  */
 export function findServer(loc = location, doc = document) {
-  let s = new URLSearchParams(loc.search).get('server');
-  if (s == null) s = doc.querySelector('meta[name="biplanes-server"]')?.getAttribute('content');
+  let s = doc.querySelector('meta[name="biplanes-server"]')?.getAttribute('content');
+  if (s == null && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname)) s = new URLSearchParams(loc.search).get('server');
   if (s == null) return null;
   s = s.trim();
   let base;
