@@ -213,7 +213,7 @@ export function start(container, opts = {}) {
     else if (m.t === 'again') menu.status(`${other()} wants a rematch!`);
     else if (m.t === 'gone') {
       // the other pilot left: a walkover
-      if (online && !online.pb.world.over) { const w = online.pb.world; w.over = true; w.winner = online.pb.me; w.events = [{ type: 'win', id: w.winner }]; }
+      if (online) online.pb.walkover();
       if (online) { online.gone = true; online.note = `${other()} left the match.`; }
       menu.status(`${other()} left the match.`);
     } else if (m.t === 'error' || m.t === 'closed') {
@@ -240,7 +240,6 @@ export function start(container, opts = {}) {
     pilots = [null, null];
     humans.forEach((hu) => { hu.throttle = 0; hu.held = true; });
     touch.setThrottle(0);
-    net.resetInput();
     audio.silence();
     finale.stop();
     menu.lock(false);
@@ -442,7 +441,6 @@ export function start(container, opts = {}) {
     if (!live) { keyboard.takeTaunts(); touch.takeTaunts(); }
     placeBubbles();
     if (live) {
-      // online: send our controls (none while the menu's open), then play the server's stream
       const p = world.planes[mine];
       const inp = humanInput(0, p, dt);
       // Mid-Air Taunts: keys (either set: online is one player), touch buttons, d-pad up and down and Y
@@ -453,17 +451,16 @@ export function start(container, opts = {}) {
         if (pt >= 0 && pt !== padTaunt) sayTaunt(pt);
         padTaunt = pt;
       }
-      net.input(screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 });
-      online.pb.step(dt, (w) => {
-        world = w;
-        if (!w.events.length) return;
+      // online: our controls go into the prediction at once (just the throttle while the menu's open)
+      const sent = screen === 'play' ? inp : { turn: 0, throttle: humans[0].throttle, fire: false, alt: false, cycle: 0 };
+      online.pb.step(dt, sent, (w) => {
         renderer.onEvents(w.events);
         audio.onEvents(w.events);
         for (const e of w.events) if ((e.type === 'hit' || e.type === 'crash') && e.id === mine) rumble(padFor(0), e.type === 'crash' ? 1 : 0.5, e.type === 'crash' ? 350 : 150);
       });
       world = online.pb.world;
       renderer.stepFx(world, dt);
-      if (world.over) gameOver();
+      if (online.pb.over) gameOver();
     }
     if (running) {
       acc += dt;
@@ -515,8 +512,8 @@ export function start(container, opts = {}) {
       root.remove();
     },
     get world() { return world; },
-    /** Online: which plane is ours, how far behind the server we play (ticks) and how often we drifted. */
-    get online() { return online && { me: online.pb.me, lag: online.pb.lag, drifts: online.pb.drifts, rtt: net.rtt }; },
+    /** Online: which plane is ours, how far ahead of the server's last word we play and aim to (ticks), how often we drifted and the prediction was put right, and the ping. */
+    get online() { return online && { me: online.pb.me, ahead: online.pb.lag, lead: online.pb.lead, drifts: online.pb.drifts, rollbacks: online.pb.rollbacks, rtt: net.rtt }; },
     cfg,
     audio,
     renderer,

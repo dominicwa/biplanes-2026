@@ -359,3 +359,36 @@ func TestTaunts(t *testing.T) {
 		t.Fatalf("%d taunts", n)
 	}
 }
+
+func TestInputsLandOnTheirTick(t *testing.T) {
+	m := &match{pending: [2]sim.Input{idle, idle}}
+	m.tick = 100
+	in := func(v int64) sim.Input { return sim.Input{v, int64(1), int64(0), int64(0), int64(0)} }
+	m.input(0, 105, in(1)) // 4 ticks early
+	if m.early[0] != 4 || !m.heard[0] {
+		t.Fatalf("early: %d", m.early[0])
+	}
+	m.input(0, 90, in(-1)) // late: after the one waiting, never before it
+	if m.early[0] != -11 || m.queue[0][1].k != 105 {
+		t.Fatalf("late: %d %+v", m.early[0], m.queue[0])
+	}
+	m.input(1, 0, in(1)) // no tick: the next one
+	m.input(1, 99999, in(0))
+	if m.queue[1][0].k != 101 || m.queue[1][1].k != 100+MaxAhead {
+		t.Fatalf("slot 1: %+v", m.queue[1])
+	}
+	m.due(0, 104)
+	if !sameInput(m.pending[0], idle) {
+		t.Fatalf("too soon: %v", m.pending[0])
+	}
+	m.due(0, 105)
+	if !sameInput(m.pending[0], in(-1)) || len(m.queue[0]) != 0 {
+		t.Fatalf("on 105: %v %+v", m.pending[0], m.queue[0])
+	}
+	for i := 0; i < MaxQueued+10; i++ {
+		m.input(0, 200, in(0))
+	}
+	if len(m.queue[0]) != MaxQueued {
+		t.Fatalf("queue: %d", len(m.queue[0]))
+	}
+}

@@ -3,7 +3,7 @@
 
 import { createWorld, stepWorld, TICK } from '../sim/world.js';
 import { VERSION } from '../version.js';
-import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, restore, hashWorld, cleanName } from './sync.js';
+import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, snapshot, restore, hashWorld, cleanName } from './sync.js';
 
 const STORE_KEY = 'biplanes2026.pilot';
 
@@ -70,7 +70,7 @@ export function loginText(m) {
  */
 export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
   const pilot = loadPilot();
-  let ws = null, welcomed = false, helloName = null, queue = [], pinger = 0, rtt = 0, lastIn = null;
+  let ws = null, welcomed = false, helloName = null, queue = [], pinger = 0, rtt = 0;
   const raw = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
   // the session goes with the name it reserved, and only with that one
   const mine = () => !!pilot.session && nameKey(pilot.name) === nameKey(pilot.reserved);
@@ -143,14 +143,8 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     leave: () => { if (welcomed) raw({ t: 'leave' }); },
     again: () => send({ t: 'again' }),
     desync: () => raw({ t: 'desync' }),
-    /** Our controls, sent only when they change. */
-    input(i) {
-      const e = encodeInput(i);
-      if (lastIn && e.every((v, k) => v === lastIn[k])) return;
-      lastIn = e;
-      raw({ t: 'in', i: e });
-    },
-    resetInput() { lastIn = null; },
+    /** Our controls (encoded), for tick `k`. Playback sends them only when they change. */
+    input: (i, k) => raw({ t: 'in', i, k }),
     async scoreboard(period = 'week', mode = '') {
       if (!server) throw new Error('no server');
       const q = new URLSearchParams({ period });
@@ -164,70 +158,152 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
   };
 }
 
+/** How far ahead of the server's last word our game may play (ticks): two seconds. */
+const MAX_AHEAD = 240;
+
 /**
- * Plays the server's stream back into our own world, a little behind the server (just enough
- * to ride out the network's jitter), checking the server's hashes as it goes. `start` is the
- * server's start message; `net` asks for the server's world when ours drifts.
+ * Online play with prediction. We keep two worlds:
+ *  - the **confirmed** one, played from the server's stream, every input on the tick the server
+ *    gave it, as far as the server has got (its hashes are checked against this one);
+ *  - the **predicted** one, the one shown, played ahead of the server by about the trip there
+ *    and back. Our own controls go into it at once and are sent stamped with the tick they went
+ *    in on, so they land on the server on that same tick; the other pilot is guessed to go on
+ *    doing what they last did.
+ * When the server's word for a tick differs from what the prediction took (the other pilot
+ * moved, or our input came late), the predicted world starts again from the confirmed one and
+ * plays the ticks since then once more. The simulation is cheap, so this is quick.
+ * `start` is the server's start message; `net` sends inputs and asks for the server's world
+ * when ours drifts.
  */
 export function makePlayback(start, net) {
   const cfg = onlineConfig(start.mode, start.target);
-  let world = createWorld(cfg, { players: 2, seed: start.seed });
-  let inputs = [encodeInput({}), encodeInput({})];
-  let serverTick = 0, playT = 0, asked = 0, drifts = 0;
-  const changes = [], hashes = [], arrivals = [];
+  const me = start.me, them = 1 - me;
+  const idle = encodeInput({});
+  const clone = (w) => restore(snapshot(w), cfg);
+  // the confirmed world, and the inputs in it
+  let conf = createWorld(cfg, { players: 2, seed: start.seed });
+  let inputs = [idle, idle];
+  // the predicted world (shown), and what it took for each tick ahead of the confirmed one
+  let pred = clone(conf);
+  const took = new Map(); // tick → [our input, theirs]
+  const mine = new Map(); // tick → our input put in on that tick
+  let dirty = false;
+  // events already shown, so that playing ticks again doesn't show them twice
+  const shown = new Map(); // tick → Set of keys
+  const evKey = (e) => `${e.type}|${e.id ?? ''}|${e.by ?? ''}|${e.kind ?? ''}`;
+  let serverTick = 0, playT = 0, asked = 0, drifts = 0, rollbacks = 0, sent = null, lead = 0, early = null;
+  const changes = [], hashes = [], offs = [];
+  const nowT = () => performance.now() / 1000 / TICK;
+  const same = (a, b) => a === b || (a.length === b.length && a.every((v, i) => v === b[i]));
 
-  // how far behind the server to play, in ticks: the spread of recent arrival times, plus a bit
-  const buffer = () => {
-    if (arrivals.length < 2) return 6;
-    let lo = Infinity, hi = -Infinity;
-    for (const d of arrivals) { lo = Math.min(lo, d); hi = Math.max(hi, d); }
-    return Math.max(3, Math.min(40, Math.ceil(hi - lo) + 2));
-  };
+  /** Play the confirmed world on to what the server has said, noticing where the prediction erred. */
+  function confirm() {
+    let n = 0;
+    while (conf.tick < serverTick && !conf.over && n++ < 900) {
+      const k = conf.tick + 1;
+      while (changes.length && changes[0][0] <= k) { const [, s, i] = changes.shift(); inputs[s] = i; }
+      const t = took.get(k);
+      if (t && !(same(t[0], inputs[me]) && same(t[1], inputs[them]))) dirty = true;
+      took.delete(k); mine.delete(k); shown.delete(k);
+      stepWorld(conf, inputs.map(decodeInput), TICK);
+      while (hashes.length && hashes[0][0] < conf.tick) hashes.shift();
+      if (hashes.length && hashes[0][0] === conf.tick) {
+        const [, h] = hashes.shift();
+        if (hashWorld(conf) !== h && performance.now() - asked > 2000) { drifts++; asked = performance.now(); net.desync(); }
+      }
+    }
+    if (pred.tick < conf.tick) dirty = true;
+  }
+
+  /** Play the predicted world one tick on. Events go to `each` the first time a tick is seen. */
+  function predict(each) {
+    const k = pred.tick + 1;
+    const t = [mine.get(k) ?? sent ?? inputs[me], inputs[them]];
+    took.set(k, t);
+    const pair = [];
+    pair[me] = decodeInput(t[0]); pair[them] = decodeInput(t[1]);
+    stepWorld(pred, pair, TICK);
+    if (!pred.events.length) return;
+    let seen = shown.get(k);
+    if (!seen) shown.set(k, seen = new Set());
+    const fresh = pred.events.filter((e) => { const key = evKey(e); if (seen.has(key)) return false; seen.add(key); return true; });
+    if (fresh.length) each({ ...pred, events: fresh });
+  }
 
   return {
-    me: start.me,
+    me,
     names: start.names,
     mode: start.mode,
     cfg,
-    get world() { return world; },
+    /** The world to show: the prediction, or the confirmed one once the match is over. */
+    get world() { return conf.over ? conf : pred; },
+    get over() { return conf.over; },
     get drifts() { return drifts; },
-    get lag() { return serverTick - world.tick; },
+    /** How often the prediction was put right. */
+    get rollbacks() { return rollbacks; },
+    /** How many ticks ahead of the server's last word we play. */
+    get lag() { return pred.tick - conf.tick; },
+    get lead() { return lead; },
     /** A frame from the server: the tick it has reached, input changes, maybe a hash. */
     feed(f) {
       serverTick = Math.max(serverTick, f.k);
-      for (const c of f.c) if (c[0] > world.tick) changes.push(c);
-      if (f.h && f.h[0] > world.tick) hashes.push(f.h);
-      arrivals.push(f.k - performance.now() / 1000 / TICK);
-      if (arrivals.length > 120) arrivals.shift();
+      for (const c of f.c) if (c[0] > conf.tick) changes.push(c);
+      if (f.h && f.h[0] > conf.tick) hashes.push(f.h);
+      if (f.e && typeof f.e[me] === 'number') early = f.e[me];
+      offs.push(f.k - nowT());
+      if (offs.length > 240) offs.shift();
     },
     /** The server's whole world, after ours drifted (or fell too far behind). */
     snap(m) {
-      world = restore(m.s, cfg);
+      conf = restore(m.s, cfg);
       inputs = m.in;
       serverTick = Math.max(serverTick, m.k);
-      playT = m.k;
       while (changes.length && changes[0][0] <= m.k) changes.shift();
       while (hashes.length && hashes[0][0] <= m.k) hashes.shift();
+      for (const k of [...took.keys()]) if (k <= m.k) { took.delete(k); mine.delete(k); shown.delete(k); }
+      dirty = true;
     },
-    /** Play on by `dt` seconds of real time; `each(world)` runs after every tick. */
-    step(dt, each) {
-      const lag = serverTick - world.tick, b = buffer();
-      // a long way behind (the tab was hidden): ask for the server's world, and hurry meanwhile
-      if (lag > 6 / TICK && performance.now() - asked > 3000) { asked = performance.now(); net.desync(); }
-      if (lag > b + 60) playT = serverTick - b;
-      else playT += (dt / TICK) * (1 + Math.max(-0.25, Math.min(0.5, (lag - b) / 60)));
-      playT = Math.max(world.tick, Math.min(serverTick, playT));
+    /** The other pilot left: we win. */
+    walkover() {
+      if (conf.over) return;
+      conf.over = true; conf.winner = me; conf.events = [{ type: 'win', id: me }];
+    },
+    /**
+     * Play on by `dt` seconds of real time with our controls `input` (null: none), sending them
+     * when they change. `each(world)` hears the events of each tick played.
+     */
+    step(dt, input, each) {
+      // far behind the server (the tab was hidden): ask for its world, and hurry meanwhile
+      if (serverTick - conf.tick > 6 / TICK && performance.now() - asked > 3000) { asked = performance.now(); net.desync(); }
+      confirm();
+      if (conf.over) return;
+      // how far ahead to play: about the trip to the server and back, kept right by how early
+      // the server says our inputs come (aim for a couple of ticks, more on a jittery line)
+      let hi = -Infinity, lo = Infinity;
+      for (const o of offs) { hi = Math.max(hi, o); lo = Math.min(lo, o); }
+      const jitter = offs.length > 1 ? Math.min(20, hi - lo) : 4;
+      if (!lead) lead = Math.max(6, (net.rtt || 150) / 1000 / TICK + 4);
+      if (early != null) { lead = Math.max(2, Math.min(MAX_AHEAD, lead + (2 + jitter / 2 - early) * 0.3)); early = null; }
+      const target = offs.length ? nowT() + hi + lead : conf.tick + lead;
+      if (Math.abs(target - playT) > 60) playT = target;
+      else playT += (dt / TICK) * (1 + Math.max(-0.2, Math.min(0.2, (target - playT) / 60)));
+      playT = Math.max(conf.tick, Math.min(serverTick + MAX_AHEAD, playT));
+      // the server put something differently: start again from what it said
+      if (dirty) {
+        dirty = false; rollbacks++;
+        const to = pred.tick;
+        pred = clone(conf);
+        while (pred.tick < to && pred.tick < conf.tick + MAX_AHEAD) predict(each);
+      }
       let n = 0;
-      while (world.tick < Math.floor(playT) && !world.over && n++ < 900) {
-        const k = world.tick + 1;
-        while (changes.length && changes[0][0] <= k) { const [, s, i] = changes.shift(); inputs[s] = i; }
-        stepWorld(world, inputs.map(decodeInput), TICK);
-        while (hashes.length && hashes[0][0] < world.tick) hashes.shift();
-        if (hashes.length && hashes[0][0] === world.tick) {
-          const [, h] = hashes.shift();
-          if (hashWorld(world) !== h && performance.now() - asked > 2000) { drifts++; asked = performance.now(); net.desync(); }
+      while (pred.tick < Math.floor(playT) && n++ < 900) {
+        const k = pred.tick + 1;
+        if (input) {
+          const e = encodeInput(input);
+          mine.set(k, e);
+          if (!sent || !same(e, sent)) { sent = e; net.input(e, k); }
         }
-        each(world);
+        predict(each);
       }
     },
   };

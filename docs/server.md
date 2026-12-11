@@ -36,9 +36,15 @@ flowchart LR
 - **The server runs every match.** It runs the game's own simulation (`src/sim/`, bundled by
   `scripts/build-sim.js` into `pilot-server/internal/sim/sim.js`) in [goja](https://github.com/dop251/goja),
   a JavaScript engine written in Go, one engine per match, at 120 ticks a second. Players only
-  send their controls. The server stamps each change with the tick it lands on and sends the
-  stream to both players, whose copies of the game play it back a few hundredths of a second
-  behind. Nobody can cheat their score, and it costs very little bandwidth.
+  send their controls, and the server sends the stream of everyone's controls, each on the tick
+  it landed, to both players. Nobody can cheat their score, and it costs very little bandwidth.
+- **No waiting for the server.** Each player's game plays a little ahead of the server, by about
+  the trip there and back, so their own plane answers the controls at once. It sends each change
+  stamped with the tick it went in on; the server takes it on that tick (or the next one, if it
+  came late) and says how early it came, so the game knows how far ahead to play. The other
+  plane is guessed to go on doing what it last did. When the server's word for a tick differs
+  from the guess, the game starts again from the server's world and plays the ticks since then
+  once more (it's cheap: about 0.02 ms a tick on a laptop). This is "prediction with rollback".
 - **Staying in step.** Both copies must match the server exactly, so the simulation does its
   maths with `src/sim/dmath.js` (JavaScript engines disagree in the last digit of `Math.sin` and
   friends). Every second the server sends a hash of its world. If a player's world ever drifts,
@@ -283,8 +289,9 @@ pilot (`reserved`) or by someone else (`taken`: they can't play under it until t
   carries both pilots' taunt words.
 - Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
   which are reserved), then `f` frames from the server (the tick it has reached, input changes
-  `[tick, plane, [turn, throttle, fire, alt, cycle]]` and now and then a hash), and `over` at the
-  end. Players send `in` when their controls change, `desync` to get the server's world
+  `[tick, plane, [turn, throttle, fire, alt, cycle]]`, now and then a hash, and `e`: how many
+  ticks early each pilot's last input came, below 0 if late), and `over` at the end. Players
+  send `in` (controls `i`, and `k`, the tick they're meant for) when their controls change, `desync` to get the server's world
   (`snap`), `again` for a rematch and `leave`.
 - `ping` (with the last round trip, for the admin page) → `pong`; `notice` is a message from
   the admin.
