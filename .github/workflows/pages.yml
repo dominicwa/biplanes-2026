@@ -25,10 +25,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      # online play: the server's address, from the repo variable PILOT_SERVER (none: no Online button)
+      # the copy on Pages is local play only: online play is in the copy a Pilot Server serves
       - run: npm run build
-        env:
-          PILOT_SERVER: ${{ vars.PILOT_SERVER }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -61,10 +59,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run zip
-        env:
-          PILOT_SERVER: ${{ vars.PILOT_SERVER }}
-      # the package a Pilot Server installs (built without PILOT_SERVER: a server points the game
-      # at itself)
+      # the package a Pilot Server installs (the server points the game it serves at itself)
       - run: npm run package
       - name: Create the release if this version is new
         env:

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { zip } from './ziplib.js';
+import { gameHtml } from './build.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
@@ -18,7 +19,9 @@ const sim = await build({
   entryPoints: [root + 'src/net/engine.js'],
   bundle: true, format: 'iife', target: 'es2015', minify: false, write: false, logLevel: 'warning',
 });
-if (!existsSync(root + 'dist/index.html')) throw new Error('no dist/index.html: npm run build first');
+if (!existsSync(root + 'dist/icons')) throw new Error('no dist/icons: npm run build first');
+// the game with online play (dist/index.html, for GitHub Pages, is local play only)
+const html = await gameHtml({ online: true });
 
 const manifest = {
   format: 1, // the package format the Pilot Server reads
@@ -31,7 +34,7 @@ const manifest = {
 const files = [
   ['manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n')],
   ['sim.js', Buffer.from(sim.outputFiles[0].text)],
-  ['web/index.html', readFileSync(root + 'dist/index.html')],
+  ['web/index.html', Buffer.from(html)],
   ['web/manifest.webmanifest', readFileSync(root + 'dist/manifest.webmanifest')],
   ...readdirSync(root + 'dist/icons').map((f) => ['web/icons/' + f, readFileSync(root + 'dist/icons/' + f)]),
 ];

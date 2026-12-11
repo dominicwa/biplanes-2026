@@ -1,6 +1,6 @@
 {
   "name": "biplanes-2026",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "A two-player biplane dogfight for the browser.",
