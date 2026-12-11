@@ -48,7 +48,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - Auto Pilot: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
-- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time. A reserved name gets Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match.
+- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time. A reserved name gets Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match. Your plane answers the controls at once, the two browsers link up directly when they can, and a meter shows how good the connection is.
 
 ### Rules
 
