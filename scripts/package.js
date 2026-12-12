@@ -30,6 +30,8 @@ const manifest = {
   // the <meta> the server puts in the page it serves, so the game finds its way back
   serverMeta: 'biplanes-server',
   players: 2,
+  // pictures the server's arcade page can use as its background (drawn by npm run art)
+  gallery: 'gallery',
 };
 const files = [
   ['manifest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n')],
@@ -37,6 +39,7 @@ const files = [
   ['web/index.html', Buffer.from(html)],
   ['web/manifest.webmanifest', readFileSync(root + 'dist/manifest.webmanifest')],
   ...readdirSync(root + 'dist/icons').map((f) => ['web/icons/' + f, readFileSync(root + 'dist/icons/' + f)]),
+  ...readdirSync(root + 'art').filter((f) => f.endsWith('.webp')).map((f) => ['gallery/' + f, readFileSync(root + 'art/' + f)]),
 ];
 const dir = `dist/games/${kind}/${version}/`;
 for (const [name, data] of files) {
