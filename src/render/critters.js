@@ -78,7 +78,7 @@ export function drawChick(ctx, { phase = 0, soot = false, red = false } = {}) {
  * A big fat cow, udders dragging along the ground. mode: 'walk' | 'eat' | 'chew'
  * ('chew' turns her head to look straight out at you, chewing, entirely unimpressed).
  */
-export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = false, red = false } = {}) {
+export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = false, red = false, udder = 1 } = {}) {
   const c = soot ? { hide: SOOT.a, patch: SOOT.c, pink: SOOT.d, hoof: SOOT.c, horn: SOOT.b, eye: SOOT.c } :
     reddened(red, { hide: '#f4f1ea', patch: '#26221f', pink: '#eda3a8', hoof: '#3b302a', horn: '#e7dcc0', eye: '#1b1715' }, ['eye', 'hoof']);
   const swing = mode === 'walk' ? Math.sin(phase * 0.8) * 0.35 : 0;
@@ -102,8 +102,10 @@ export function drawCow(ctx, { phase = 0, mode = 'walk', soot = false, wide = fa
   ellipse(ctx, -6.4, -7.2, 1.1, 1.4); ctx.fill();
   // udders, dragging on the grass
   ctx.fillStyle = c.pink;
+  ctx.save(); ctx.translate(0.6, -0.4); ctx.scale(udder, udder); ctx.translate(-0.6, 0.4); // `udder` makes them bigger (art for the arcade)
   ellipse(ctx, 0.6, -2.6, 2.6, 2.4); ctx.fill();
   for (const x of [-0.9, 0.4, 1.7]) { ellipse(ctx, x, -0.35, 0.45, 0.6); ctx.fill(); }
+  ctx.restore();
   // tail
   ctx.strokeStyle = c.hide; ctx.lineWidth = 0.6;
   line(ctx, [[-7.8, -12], [-9.2 + Math.sin(phase * 0.7) * 0.6, -7.5]]); ctx.stroke();

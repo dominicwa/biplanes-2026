@@ -15,7 +15,7 @@ Plans and priorities live in [PLAN.md](PLAN.md).
   (`scripts/package.js`) builds this game's: `src/net/engine.js` (the simulation's face for the
   server) bundled into `sim.js`, the built game in `web/`, and a `manifest.json`; unpacked in
   `dist/games/` and zipped as `dist/biplanes-2026-<version>.pilot.zip`, attached to every
-  release. The server runs every match itself, and its tests play this game's package (at the
+  release. The package's `gallery/` holds `art/`, pictures the server's arcade page can use as its background. The server runs every match itself, and its tests play this game's package (at the
   version or commit it pins). How it fits from the game's side is in [docs/online.md](docs/online.md).
 - The game mounts with `start(container)` in `src/game.js`, which returns `{ stop }`. It creates
   no globals (apart from `window.biplanes` in `src/main.js`, a console handle for tuning) and
@@ -32,7 +32,8 @@ Plans and priorities live in [PLAN.md](PLAN.md).
 | `src/audio/voice.js` | Recording Mid-Air Taunt sounds (8 kHz mu-law, 2 seconds at most) and playing them back |
 | `src/input/` | Keyboard (its keys can be changed: `settings.controls` holds what differs from `KEY_SETS`), gamepad, touch |
 | `src/ui/` | Menus (`menu.js`), the visitor on the title menu, one per mode (`mascot.js`), Advanced settings (`devpanel.js`), DOM helper (`dom.js`) |
-| `scripts/` | Build, dev server, zip, icons, Barbara's SVG for the README, smoke test and screenshots |
+| `scripts/` | Build, dev server, zip, icons, Barbara's SVG for the README, the arcade art, smoke test and screenshots |
+| `art/` | Pictures for a Pilot Server's arcade page background (`npm run art` draws them with the game's renderer; the package carries them in `gallery/`) |
 | `icons/` | Favicon (inlined by the build), home-screen and manifest icons, drawn from the plane art |
 | `test/` | `node:test` tests of the simulation and the computer pilot |
 
@@ -109,6 +110,7 @@ npm run screenshots  # refresh docs/screenshots/ (needs playwright)
 npm run gallery      # 10 staged shots of this release in docs/gallery/v<version>/ (needs playwright)
 npm run zip          # dist/biplanes-2026-v<version>.zip
 npm run icons        # redraw icons/ from the plane art (needs playwright)
+npm run art          # redraw art/, the arcade page backgrounds the package carries (needs playwright)
 npm run package      # dist/games/biplanes-2026/<version>/ and dist/biplanes-2026-<version>.pilot.zip, for the Pilot Server
                      # (run a Pilot Server with PILOT_GAMES=<this repo>/dist/games, and add ?server=http://localhost:8787 to npm run dev's URL)
 ```
