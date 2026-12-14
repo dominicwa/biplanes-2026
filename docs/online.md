@@ -66,7 +66,8 @@ at a server. How to run and deploy the server is in its own repo.
 from that address on its admin page, or with `PILOT_INSTALL`.
 
 ```
-manifest.json   kind biplanes-2026, title, version, NET_PROTOCOL, and the <meta> it gets (biplanes-server)
+manifest.json   kind biplanes-2026, title, version, NET_PROTOCOL, the <meta> it gets (biplanes-server),
+                and its labels (Pilots Online, Matches in the Air) for the server's pages
 sim.js          src/net/engine.js and the simulation, bundled for goja (ES2015): globalThis.PilotSim
 web/            the built game (index.html, the web manifest and icons), which a server can serve
 ```
