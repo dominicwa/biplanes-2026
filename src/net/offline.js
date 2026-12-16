@@ -14,3 +14,5 @@ export const makePlayback = () => { throw new Error('no online play in this buil
 export const makePeer = makePlayback;
 export const errorText = () => '';
 export const loginText = () => '';
+// no Pilot Server: no Exit Game, and the game fills the window
+export const pageSettings = () => ({ exit: null, shape: 0, frame: null });

@@ -90,7 +90,9 @@ export function makeSky() {
   const bodies = []; // where the sun and moon were last drawn, for clicks
 
   /** Sky, stars, sun and moon. Returns how dark it is, for the rest of the scene. */
-  function drawBack(ctx, w, frameT) {
+  /** The sky. `ext` (world units) is the area to cover when it's more than the play area: around
+   *  it when the game fills the window, where the stars repeat. */
+  function drawBack(ctx, w, frameT, ext = null) {
     const wx = w.weather || { dark: 0 };
     const phase = timeOfDay(w);
     const night = w.cfg.dayNight ? nightOf(phase) : 0;
@@ -99,14 +101,23 @@ export function makeSky() {
     top = mix(top, STORM[0], d); mid = mix(mid, STORM[1], d); low = mix(low, STORM[2], d);
     const sky = ctx.createLinearGradient(0, 0, 0, G);
     sky.addColorStop(0, rgb(top)); sky.addColorStop(0.55, rgb(mid)); sky.addColorStop(1, rgb(low));
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, WORLD.w, G);
+    ctx.fillStyle = sky;
+    if (ext) ctx.fillRect(ext.x0, ext.y0, ext.x1 - ext.x0, G - ext.y0); else ctx.fillRect(0, 0, WORLD.w, G);
     // stars, twinkling, hidden by cloud
     const sa = night * (1 - wx.dark * 0.95);
     if (sa > 0.01) {
-      for (const s of stars) {
-        ctx.globalAlpha = sa * (0.55 + 0.45 * Math.sin(frameT * s.tw + s.ph));
-        ctx.fillStyle = '#fff8e8';
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      const tiles = [];
+      if (ext) {
+        for (let dx = Math.floor(ext.x0 / WORLD.w) * WORLD.w; dx < ext.x1; dx += WORLD.w) {
+          for (let dy = 0; dy > ext.y0 - 130; dy -= 130) tiles.push([dx, dy]);
+        }
+      } else tiles.push([0, 0]);
+      for (const [dx, dy] of tiles) {
+        for (const s of stars) {
+          ctx.globalAlpha = sa * (0.55 + 0.45 * Math.sin(frameT * s.tw + s.ph));
+          ctx.fillStyle = '#fff8e8';
+          ctx.beginPath(); ctx.arc(s.x + dx, s.y + dy, s.r, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
     }
@@ -134,26 +145,28 @@ export function makeSky() {
   }
 
   /** Shade the landscape for night and storm, from the hills down. */
-  function shadeLand(ctx, light, ridge) {
+  function shadeLand(ctx, light, ridge, bottom = WORLD.h) {
     const a = light.night * 0.55 + light.dark * 0.3;
     if (a < 0.01) return;
     // follow the line of the far hills, so the sky above them isn't shaded
     ctx.fillStyle = `rgba(6,12,38,${a})`;
-    ctx.beginPath(); ctx.moveTo(-10, WORLD.h);
+    ctx.beginPath(); ctx.moveTo(ridge[0][0], bottom);
     for (const [x, y] of ridge) ctx.lineTo(x, y);
-    ctx.lineTo(WORLD.w + 10, WORLD.h); ctx.closePath(); ctx.fill();
+    ctx.lineTo(ridge[ridge.length - 1][0], bottom); ctx.closePath(); ctx.fill();
   }
 
   /** Settled snow on the ground, the trees and the hangar roof. */
-  function drawSnow(ctx, trees, hut) {
+  function drawSnow(ctx, trees, hut, x0 = 0, x1 = WORLD.w) {
     const d = st.depth;
     if (d < 0.05) return;
     ctx.fillStyle = 'rgba(246,249,252,0.95)';
-    ctx.beginPath(); ctx.moveTo(0, G + 1);
-    for (let x = 0; x <= WORLD.w; x += 4) ctx.lineTo(x, G - d * (0.55 + 0.25 * Math.sin(x * 0.37)));
-    ctx.lineTo(WORLD.w, G + 1); ctx.closePath(); ctx.fill();
+    x0 = Math.floor(x0 / 4) * 4;
+    ctx.beginPath(); ctx.moveTo(x0, G + 1);
+    for (let x = x0; x <= x1 + 4; x += 4) ctx.lineTo(x, G - d * (0.55 + 0.25 * Math.sin(x * 0.37)));
+    ctx.lineTo(x1 + 4, G + 1); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = Math.min(1, d / 1.2);
     for (const [x, hgt] of trees) { ctx.beginPath(); ctx.ellipse(x, G - hgt * 1.25, 2.4, 1 + d * 0.3, 0, Math.PI, 0); ctx.fill(); }
+    if (!hut) { ctx.globalAlpha = 1; return; }
     ctx.beginPath();
     ctx.moveTo(hut.x - 13.5, G - 10.5);
     ctx.quadraticCurveTo(hut.x, G - 23 - d * 0.8, hut.x + 13.5, G - 10.5);

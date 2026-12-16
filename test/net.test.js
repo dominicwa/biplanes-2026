@@ -123,3 +123,25 @@ test('the build for GitHub Pages has no online code; the Pilot Server package ha
     assert.ok(online.includes(s), `online build lacks ${s}`);
   }
 });
+
+test("a Pilot Server's settings in the page: Exit Game's address, the shape and the frame", async () => {
+  const { pageSettings } = await import('../src/net/page.js');
+  const doc = (tags) => ({
+    location: { href: 'https://games.example/play/biplanes/' },
+    querySelector: (q) => { const n = q.match(/name="([^"]+)"/)[1]; return n in tags ? { getAttribute: () => tags[n] } : null; },
+  });
+  const none = pageSettings(doc({}));
+  assert.equal(none.exit, null);
+  assert.equal(none.shape, 0);
+  assert.equal(none.frame.kind, 'barn');
+  const set = pageSettings(doc({ 'pilot-exit': '../../', 'pilot-screen': '4:3', 'pilot-frame': 'gradient', 'pilot-frame-colours': '#112233 #445566', 'pilot-frame-image': 'https://x.example/a.png' }));
+  assert.equal(set.exit, 'https://games.example/');
+  assert.equal(set.shape, 4 / 3);
+  assert.deepEqual(set.frame, { kind: 'gradient', colours: ['#112233', '#445566'], image: 'https://x.example/a.png' });
+  // anything it doesn't know: fill the window, the barn doors, the usual colours
+  const odd = pageSettings(doc({ 'pilot-exit': '', 'pilot-screen': '7:1', 'pilot-frame': 'castle', 'pilot-frame-colours': 'red' }));
+  assert.equal(odd.exit, 'https://games.example/');
+  assert.equal(odd.shape, 0);
+  assert.equal(odd.frame.kind, 'barn');
+  assert.deepEqual(odd.frame.colours, ['#2a3d52', '#0d1620']);
+});

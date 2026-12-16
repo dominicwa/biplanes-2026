@@ -6,6 +6,7 @@ import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
 import { makeRenderer } from './render/render.js';
+import { makeFrame } from './render/frame.js';
 import { makeFinale } from './render/finale.js';
 import { makeAudio } from './audio/synth.js';
 import { makeKeyboard } from './input/keyboard.js';
@@ -15,7 +16,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
-import { makeNet, makePlayback, errorText, loginText, makePeer } from './net/online.js';
+import { makeNet, makePlayback, errorText, loginText, makePeer, pageSettings } from './net/online.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -31,11 +32,15 @@ const saveSettings = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringi
 export function start(container, opts = {}) {
   const root = h('div', { class: 'bp-root' });
   const canvas = h('canvas', { class: 'bp-canvas' });
+  // a Pilot Server's settings for its game: Exit Game, and a fixed shape with a frame around it
+  const page = pageSettings();
+  const frameCanvas = page.shape ? h('canvas', { class: 'bp-canvas bp-frame', 'aria-hidden': 'true' }) : null;
   const pauseBtn = h('button', { class: 'bp-pause hidden', 'aria-label': 'Pause' }, '❚❚');
   const rotate = h('div', { class: 'bp-rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
   const modeTag = h('div', { class: 'bp-modetag hidden' });
   const notice = h('div', { class: 'bp-notice hidden', role: 'status' });
   const meter = h('div', { class: 'bp-meter hidden', role: 'status' });
+  if (frameCanvas) root.append(frameCanvas);
   root.append(canvas, modeTag, notice, meter, pauseBtn, rotate);
   container.appendChild(root);
 
@@ -62,7 +67,8 @@ export function start(container, opts = {}) {
     audio.setVolume('music', settings.volMusic);
   };
 
-  const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3 });
+  const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3, shape: page.shape });
+  const border = frameCanvas && makeFrame(frameCanvas, page.frame);
   const audio = makeAudio();
   const keyboard = makeKeyboard(window, settings.controls);
   const touch = makeTouch(root);
@@ -296,6 +302,7 @@ export function start(container, opts = {}) {
   const menu = makeMenu(root, {
     settings,
     net,
+    exit: page.exit,
     online: () => mode === 'online',
     lobby: () => lobby,
     netStatus: () => netStatus,
@@ -416,9 +423,10 @@ export function start(container, opts = {}) {
   window.addEventListener('keydown', onKey);
   const onVis = () => { if (document.hidden && screen === 'play' && mode !== 'online') togglePause(); };
   document.addEventListener('visibilitychange', onVis);
-  const ro = new ResizeObserver(() => renderer.resize());
+  const resize = () => { renderer.resize(); border?.draw(renderer.view); };
+  const ro = new ResizeObserver(resize);
   ro.observe(canvas);
-  renderer.resize();
+  resize();
 
   titleMatch();
   menu.show('main');

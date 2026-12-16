@@ -47,7 +47,12 @@ const mixHex = (a, b, t) => {
 };
 const wrapDx = (a, b) => { let d = b - a; if (d > WORLD.w / 2) d -= WORLD.w; if (d < -WORLD.w / 2) d += WORLD.w; return d; };
 
-export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
+/**
+ * `shape`: 0 fills the canvas, the play area in the middle and more sky and ground around it;
+ * a width / height ratio keeps to a box of that shape in the middle, and leaves the rest of the
+ * canvas clear for a frame behind it. Either way the play area itself is the same for everyone.
+ */
+export function makeRenderer(canvas, { maxDpr = 3, shape = 0 } = {}) {
   const ctx = canvas.getContext('2d');
   const fx = { parts: [], stains: [], texts: [], rays: [], cracks: [], halves: [], sips: [], banners: [], beams: [], plucks: {}, bonks: {}, vhs: null, dome: 0, shake: 0, flash: 0, flashCol: '255,255,255' };
   const sky = makeSky();
@@ -56,22 +61,42 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   const flaps = new Map();
   const flap = (a, step) => { const v = (flaps.get(a.id) || 0) + step; flaps.set(a.id, v); return v; };
   const props = [];
-  let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };
-  let hills = null;
+  // s, ox, oy: where the play area is; box: the part of the canvas the game covers (in pixels);
+  // ext: that box in world units, if it's more than the play area
+  let view = { s: 1, ox: 0, oy: 0, w: 0, h: 0, box: [0, 0, 0, 0], ext: null };
+  let hills = null, wide = null;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const r = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width * dpr)), hgt = Math.max(1, Math.round(r.height * dpr));
     if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
-    const s = Math.min(w / WORLD.w, hgt / WORLD.h);
-    view = { s, ox: (w - WORLD.w * s) / 2, oy: (hgt - WORLD.h * s) / 2, w, h: hgt };
+    let bw = w, bh = hgt;
+    if (shape) { bw = Math.min(w, hgt * shape); bh = Math.min(hgt, w / shape); }
+    const bx = (w - bw) / 2, by = (hgt - bh) / 2;
+    const s = Math.min(bw / WORLD.w, bh / WORLD.h);
+    const ox = bx + (bw - WORLD.w * s) / 2, oy = by + (bh - WORLD.h * s) / 2;
+    // a pixel to spare, and room for the shake
+    const m = 6;
+    const ext = ox - bx > 1 || oy - by > 1 ? { x0: (bx - ox) / s - m, y0: (by - oy) / s - m, x1: (bx + bw - ox) / s + m, y1: (by + bh - oy) / s + m } : null;
+    view = { s, ox, oy, w, h: hgt, box: [bx, by, bw, bh], ext };
+    wide = ext && { hills: makeHills(ext.x0, ext.x1), trees: treesIn(ext.x0, ext.x1) };
   }
 
-  function makeHills() {
+  // trees along the field edge (from x0 to x1: beyond the play area when the game fills the window)
+  function treesIn(x0 = 0, x1 = WORLD.w) {
+    const trees = [];
+    for (let x = 6 + Math.ceil((x0 - 6) / 23) * 23; x < x1; x += 23) {
+      if (Math.abs(x - HUT.x) < 26) continue;
+      trees.push([x, 5 + ((((x * 7) % 5) + 5) % 5)]);
+    }
+    return trees;
+  }
+
+  function makeHills(x0 = -10, x1 = WORLD.w + 10) {
     const layer = (base, amp, seed, freq) => {
       const pts = [];
-      for (let x = -10; x <= WORLD.w + 10; x += 4) {
+      for (let x = x0; x <= x1; x += 4) {
         const y = base - amp * (0.55 * Math.sin(x * freq + seed) + 0.3 * Math.sin(x * freq * 2.3 + seed * 2) + 0.15 * Math.sin(x * freq * 5.1 + seed * 3));
         pts.push([x, y]);
       }
@@ -443,10 +468,11 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
   let w0 = null; // the world being drawn, for the helpers below
   function draw(w, frameT) {
     w0 = w;
-    const { s, ox, oy } = view;
+    const { s, ox, oy, box } = view;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (shape) ctx.clearRect(0, 0, view.w, view.h); // the frame behind shows around the box
     ctx.fillStyle = '#10202e';
-    ctx.fillRect(0, 0, view.w, view.h);
+    ctx.fillRect(box[0], box[1], box[2], box[3]);
     const sx = (Math.random() - 0.5) * fx.shake, sy = (Math.random() - 0.5) * fx.shake;
     ctx.setTransform(s, 0, 0, s, ox + sx * s, oy + sy * s);
     ctx.save();
@@ -478,13 +504,8 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     });
     // trees along the field edge
     ctx.fillStyle = '#4b8653';
-    const trees = [];
-    for (let x = 6; x < WORLD.w; x += 23) {
-      if (Math.abs(x - HUT.x) < 26) continue;
-      const hgt = 5 + ((x * 7) % 5);
-      trees.push([x, hgt]);
-      ctx.beginPath(); ctx.ellipse(x, G - hgt * 0.7, 3.2, hgt * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-    }
+    const trees = treesIn();
+    for (const [x, hgt] of trees) { ctx.beginPath(); ctx.ellipse(x, G - hgt * 0.7, 3.2, hgt * 0.7, 0, 0, Math.PI * 2); ctx.fill(); }
 
     // clouds (behind everything that flies), fainter at night
     const cl = Math.round(255 * (1 - light.night * 0.55 - light.dark * 0.35));
@@ -805,6 +826,57 @@ export function makeRenderer(canvas, { maxDpr = 3 } = {}) {
     }
 
     if (fx.flash > 0) { ctx.fillStyle = `rgba(${fx.flashCol},${Math.min(0.8, fx.flash * 2)})`; ctx.fillRect(0, 0, WORLD.w, WORLD.h); }
+    ctx.restore();
+
+    if (view.ext) drawAround(w, frameT, living, light, hillCols, cloudCol, sx, sy);
+  }
+
+  /** Around the play area, when the game fills more than it: the same sky, hills, trees and
+   *  ground going on, at the same time of day and in the same weather (nothing flies there). */
+  function drawAround(w, frameT, living, light, hillCols, cloudCol, sx, sy) {
+    const { s, ox, oy, box, ext } = view, { x0, y0, x1, y1 } = ext;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath(); ctx.rect(box[0], box[1], box[2], box[3]); ctx.clip();
+    ctx.setTransform(s, 0, 0, s, ox + sx * s, oy + sy * s);
+    // a pixel over the play area's edge, so no seam shows between the two
+    const e = 1 / s;
+    ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.rect(e, e, WORLD.w - 2 * e, WORLD.h - 2 * e); ctx.clip('evenodd');
+    if (living) sky.drawBack(ctx, w, frameT, ext);
+    else {
+      const grad = ctx.createLinearGradient(0, 0, 0, G);
+      grad.addColorStop(0, '#3d7fc9'); grad.addColorStop(0.55, '#8cc3ea'); grad.addColorStop(1, '#f6e4c3');
+      ctx.fillStyle = grad; ctx.fillRect(x0, y0, x1 - x0, G - y0);
+    }
+    wide.hills.forEach((pts, i) => {
+      ctx.fillStyle = hillCols[i];
+      ctx.beginPath(); ctx.moveTo(x0, G);
+      for (const [x, y] of pts) ctx.lineTo(x, y);
+      ctx.lineTo(x1, G); ctx.closePath(); ctx.fill();
+    });
+    ctx.fillStyle = '#4b8653';
+    for (const [x, hgt] of wide.trees) { ctx.beginPath(); ctx.ellipse(x, G - hgt * 0.7, 3.2, hgt * 0.7, 0, 0, Math.PI * 2); ctx.fill(); }
+    // the clouds go round every WORLD.w + 80 (see the simulation): repeat them that far apart, so
+    // one leaving the play area carries on, and none jumps where it wraps
+    const lap = WORLD.w + 80;
+    ctx.globalAlpha = 1 - light.night * 0.4;
+    for (const c of w.clouds) {
+      for (let x = c.x + Math.floor((x0 - 40 - c.x) / lap) * lap; x < x1 + 40; x += lap) {
+        ctx.save(); ctx.translate(x, c.y); ctx.scale(c.s, c.s); drawCloud(ctx, c.seed, cloudCol); ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#5c9a45';
+    ctx.fillRect(x0, G, x1 - x0, y1 - G);
+    ctx.fillStyle = '#4b833a';
+    ctx.fillRect(x0, G, x1 - x0, 1.2);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let x = 4 + Math.floor((x0 - 4) / 12) * 12; x < x1; x += 12) ctx.fillRect(x, G + 4, 6, 0.8);
+    if (living) {
+      sky.drawSnow(ctx, wide.trees, null, x0, x1);
+      sky.shadeLand(ctx, light, wide.hills[0], y1);
+      if (light.night > 0.01) { ctx.fillStyle = `rgba(6,12,38,${light.night * 0.18})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    }
     ctx.restore();
   }
 

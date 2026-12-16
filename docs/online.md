@@ -87,6 +87,21 @@ the same names doing nothing. `npm run package` builds the game with it.
 For development, `?server=http://localhost:8787` on the address of a page served from this
 machine (`localhost` or `127.0.0.1`, as with `npm run dev`) points it at a server.
 
+The server's page carries the port's other settings for the game in `<meta>` tags too, read by
+`src/net/page.js` (`offline.js` has its stand-in):
+
+- `pilot-exit`: where **Exit Game** on the title menu goes, relative to the page (`../../`, the
+  Pilot Arcade). It's only there when the player came from the Pilot Arcade and the port shows
+  Exit Game, so there's no Exit Game anywhere else.
+- `pilot-screen`: `fill` (the whole window: the play area in the middle and more sky and ground
+  around it), or a fixed shape (`16:10`, `4:3`, `16:9`). The play area itself never changes, so
+  everyone plays the same game whatever their window.
+- `pilot-frame`, `pilot-frame-colours`, `pilot-frame-image`: what goes around a fixed shape
+  (`src/render/frame.js`): `barn`, `arcade`, `window` or `handheld`, drawn in code, or `colour`,
+  `gradient` or `image`.
+
+With no tags (every other copy) the game fills the window.
+
 ## The protocol
 
 JSON over the WebSocket at `/ws` (`NET_PROTOCOL` 3). The game says `hello` (version, protocol,

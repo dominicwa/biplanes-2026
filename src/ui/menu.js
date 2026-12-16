@@ -205,6 +205,8 @@ export function makeMenu(root, api) {
         api.net?.available ? button('Online', () => { api.net.connect(); show('online'); }, '', 'Human vs Human, Anywhere') : null,
         button('Auto Pilot', () => api.onStart('demo'), '', 'Computer vs Computer')),
       h('div', { class: 'bp-split' }, button('How to Play', () => show('howto')), button('Settings', () => show('settings'))),
+      // only in the copy a Pilot Server serves, when the player came from its Pilot Arcade
+      api.exit ? button('Exit Game', () => { location.href = api.exit; }, 'bp-exit') : null,
     ],
     pause: () => [
       h('h2', {}, 'Paused'),
