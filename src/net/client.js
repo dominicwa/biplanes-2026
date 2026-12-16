@@ -1,12 +1,13 @@
-// Online play in the browser: the connection to the server, the pilot's name, and playing back
+// Online play in the browser: the connection to the server, who's playing, and playing back
 // the server's stream of inputs into a world of our own (see sync.js for how it fits together).
 
 import { createWorld, stepWorld, TICK } from '../sim/world.js';
 import { WORLD } from '../config.js';
 import { VERSION } from '../version.js';
-import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, snapshot, restore, hashWorld, cleanName } from './sync.js';
+import { NET_PROTOCOL, onlineConfig, encodeInput, decodeInput, snapshot, restore, hashWorld } from './sync.js';
 
-const STORE_KEY = 'biplanes2026.pilot';
+// what this game kept before the Pilot Arcade signed players in (forgotten now)
+const OLD_KEY = 'biplanes2026.pilot';
 
 /**
  * Where the server is, if there is one: the `<meta name="biplanes-server">` a Pilot Server puts
@@ -29,61 +30,49 @@ export function findServer(loc = location, doc = document) {
   return { ws: `${secure ? 'wss' : 'ws'}://${host}${path}/ws`, http: `${secure ? 'https' : 'http'}://${host}${path}` };
 }
 
-/** The pilot on this device: their name, and the session that proves a reserved one is theirs. */
-function loadPilot() {
-  let p = {};
-  try { p = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* storage unavailable */ }
-  return {
-    name: typeof p.name === 'string' ? p.name : '',
-    session: typeof p.session === 'string' ? p.session : '',
-    reserved: typeof p.reserved === 'string' ? p.reserved : '',
-  };
+/**
+ * Who's playing: the player the Pilot Arcade logged in, from the `<meta name="pilot-player">`
+ * and `<meta name="pilot-token">` it puts in the page of a game launched from it. Without them
+ * (a guest, or a copy reached any other way) it's a guest, who can play but has nothing kept.
+ */
+export function findPlayer(doc = document) {
+  const meta = (n) => doc.querySelector(`meta[name="${n}"]`)?.getAttribute('content') || '';
+  const name = meta('pilot-player').trim(), token = meta('pilot-token').trim();
+  return name && token ? { name, token } : null;
 }
-const nameKey = (s) => cleanName(s).toLowerCase();
-const savePilot = (p) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } };
 
 /** What the server's error codes mean, for the player. */
 export function errorText(m) {
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   if (m.code === 'version') return newer(m.server, VERSION) ? `The server has v${m.server}. Reload the page to update the game.` : `The server is still on v${m.server}. Try again once it's been updated.`;
   if (m.code === 'nocode') return 'No match is waiting with that code.';
-  if (m.code === 'reserved') return 'That name is reserved. Type its Pilot Code, or pick another name.';
+  if (m.code === 'reserved') return 'Log in on the Pilot Arcade to play under that name.';
+  if (m.code === 'full') return "That won't fit: you're keeping as much here as the server allows.";
   if (m.code === 'full') return 'The server is full just now. Try again in a minute.';
   if (m.code === 'closed') return 'Lost the connection to the server.';
   if (m.code === 'offline') return "Can't reach the server just now.";
   return 'Something went wrong. Try again.';
 }
 
-/** What a try at a Pilot Code came to, for the player. */
-export function loginText(m) {
-  if (m.state === 'new') return 'Reserved! Nobody else can fly as you now.';
-  if (m.state === 'ok') return 'Welcome back!';
-  if (m.state === 'wrong') return "That isn't the name's Pilot Code.";
-  if (m.state === 'locked') { const min = Math.max(1, Math.ceil((m.until - Date.now()) / 60000)); return `Too many wrong codes. Try again in ${min} minute${min === 1 ? '' : 's'}.`; }
-  if (m.state === 'short') return 'A Pilot Code needs at least 4 characters.';
-  if (m.state === 'noname') return 'Pick a Pilot Name first.';
-  if (m.state === 'slow') return 'Hold on a moment and try again.';
-  return '';
-}
-
 /**
  * The connection. `onMessage(msg)` hears everything the server says, plus `{ t: 'closed' }`
  * when the connection drops. Messages wait until the server has said welcome.
  */
-export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
-  const pilot = loadPilot();
-  let ws = null, welcomed = false, helloName = null, queue = [], pinger = 0, rtt = 0;
+export function makeNet({ onMessage = () => {}, server = findServer(), player = server ? findPlayer() : null } = {}) {
+  try { localStorage.removeItem(OLD_KEY); } catch { /* storage unavailable */ }
+  // the arcade's token, until the server says it no longer knows it
+  let me = player;
+  let ws = null, welcomed = false, queue = [], pinger = 0, rtt = 0;
   const raw = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
-  // the session goes with the name it reserved, and only with that one
-  const mine = () => !!pilot.session && nameKey(pilot.name) === nameKey(pilot.reserved);
-  const hello = () => { helloName = cleanName(pilot.name); raw({ t: 'hello', v: VERSION, p: NET_PROTOCOL, token: mine() ? pilot.session : '', name: helloName }); };
+  // a guest sends no name: the server calls them Guest
+  const hello = () => raw({ t: 'hello', v: VERSION, p: NET_PROTOCOL, token: me ? me.token : '', name: me ? me.name : '' });
 
   function connect() {
     if (!server) return;
     if (ws && ws.readyState <= 1) return;
     welcomed = false;
     try { ws = new WebSocket(server.ws); } catch { onMessage({ t: 'error', code: 'offline' }); return; }
-    const me = ws;
+    const sock = ws;
     ws.onopen = () => {
       hello();
       pinger = setInterval(() => raw({ t: 'ping', c: performance.now(), r: Math.round(rtt) }), 2000);
@@ -94,19 +83,16 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
       if (m.t === 'pong') { rtt = performance.now() - m.c; return; }
       if (m.t === 'welcome') {
         welcomed = true;
-        // a session the server no longer knows is forgotten
-        if (mine() && !m.reserved) { pilot.session = ''; pilot.reserved = ''; savePilot(pilot); }
+        // logged out on the arcade since, or kept off this port: a guest here
+        if (me && !m.reserved) me = null;
+        if (me) me.name = m.name;
         const q = queue; queue = []; q.forEach(send);
-      }
-      if (m.t === 'login') {
-        if (m.state === 'new' || m.state === 'ok') { pilot.session = m.token; pilot.reserved = m.name; helloName = cleanName(pilot.name); savePilot(pilot); }
-        if (m.state === 'out') { pilot.session = ''; pilot.reserved = ''; savePilot(pilot); }
       }
       onMessage(m);
     };
     ws.onclose = () => {
       clearInterval(pinger);
-      if (ws !== me) return;
+      if (ws !== sock) return;
       const was = welcomed;
       ws = null; welcomed = false; queue = [];
       onMessage({ t: 'closed', code: was ? 'closed' : 'offline' });
@@ -114,7 +100,6 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
   }
   function send(m) {
     if (!welcomed) { queue.push(m); connect(); return; }
-    if (cleanName(pilot.name) !== helloName) hello();
     raw(m);
   }
 
@@ -124,16 +109,11 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
     connect,
     get connected() { return welcomed; },
     get rtt() { return rtt; },
-    get name() { return pilot.name; },
-    set name(v) { pilot.name = String(v).slice(0, 24); savePilot(pilot); },
-    /** Whether the name typed is one this device has reserved. */
-    get mine() { return mine(); },
-    /** Is a name free, reserved, or ours? The answer comes back as `{ t: 'name' }`. */
-    checkName: (name) => send({ t: 'checkName', name }),
-    /** Reserve the name with a code, or prove it's ours. The answer comes back as `{ t: 'login' }`. */
-    login: (code) => send({ t: 'login', name: pilot.name, code }),
-    logout() { if (welcomed) raw({ t: 'logout' }); pilot.session = ''; pilot.reserved = ''; savePilot(pilot); },
-    /** The pilot's data kept on the server (a reserved name only): comes back as `{ t: 'data' }`. */
+    /** The player's name ('' for a guest). */
+    get name() { return me ? me.name : ''; },
+    /** Whether a player the Pilot Arcade logged in is playing (not a guest). */
+    get signedIn() { return !!me; },
+    /** The player's data kept on the server (logged in only): comes back as `{ t: 'data' }`. */
     getData: (scope) => send({ t: 'getData', scope }),
     setData: (scope, key, value) => send({ t: 'setData', scope, key, value }),
     /** Say Mid-Air Taunt `n` (0..2) in the match. */
@@ -153,7 +133,7 @@ export function makeNet({ onMessage = () => {}, server = findServer() } = {}) {
       if (!server) throw new Error('no server');
       const q = new URLSearchParams({ period });
       if (mode) q.set('mode', mode);
-      if (mine()) q.set('me', pilot.reserved);
+      if (me) q.set('me', me.name);
       const r = await fetch(`${server.http}/api/scoreboard?${q}`);
       if (!r.ok) throw new Error('scoreboard ' + r.status);
       return r.json();
