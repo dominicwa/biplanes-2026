@@ -3,7 +3,7 @@
 
 import { WORLD } from '../config.js';
 import { makeRng } from './rng.js';
-import { makePlane, placeOnRunway, stepPlane, crash, inHut, HUT, PLANE_RADIUS } from './plane.js';
+import { makePlane, placeOnRunway, stepPlane, crash, inHut, HUT, PLANE_RADIUS, useWidth } from './plane.js';
 import { stepAnimals, animalAt, splat, deadly, pointsFor, placeAnimal, RUNWAYS } from './animals.js';
 import { stepEagles, eagleAt, eagleAlive, shootEagle } from './eagle.js';
 import { stepHooks, stepMouseHook } from './hook.js';
@@ -34,6 +34,7 @@ export function spawnPoints(n) {
 }
 
 export function createWorld(cfg, { players = 2, seed = 1 } = {}) {
+  useWidth(cfg.width);
   const rng = makeRng(seed);
   const planes = spawnPoints(players).map((s, i) => makePlane(i, s));
   planes.forEach((p) => { placeOnRunway(p, cfg); p.tool = cfg.tools[0] || null; });
@@ -91,7 +92,7 @@ export function liven(w) {
   const folk = ['sausage', 'jayel', 'geordie', 'sancho'].filter((k) => cfg[k]);
   if (folk.length) {
     const kind = folk[Math.floor(rng() * folk.length)];
-    const at = { sausage: [30, 110], jayel: [HUT.x + 30, HUT.x + 60], geordie: [HUT.x - 70, HUT.x - 50], sancho: [220, 290] }[kind];
+    const at = { sausage: [30, 110], jayel: [HUT.x + 30, HUT.x + 60], geordie: [HUT.x - 70, HUT.x - 50], sancho: [WORLD.w - 100, WORLD.w - 30] }[kind];
     placeAnimal(w, kind, on(at[0], at[1]), { dir: kind === 'geordie' ? 1 : -1 });
     w.lastFolk = kind;
   }
@@ -150,6 +151,7 @@ function creditFor(w, p) {
 /** Advance the world by one tick. `inputs[i]` drives plane i. */
 export function stepWorld(w, inputs, dt = TICK) {
   const { cfg, rng } = w;
+  useWidth(cfg.width);
   w.events = [];
   w.t += dt; w.tick++;
   if (w.over) return;

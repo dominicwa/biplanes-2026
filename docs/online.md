@@ -93,9 +93,13 @@ The server's page carries the port's other settings for the game in `<meta>` tag
 - `pilot-exit`: where **Exit Game** on the title menu goes, relative to the page (`../../`, the
   Pilot Arcade). It's only there when the player came from the Pilot Arcade and the port shows
   Exit Game, so there's no Exit Game anywhere else.
-- `pilot-screen`: `fill` (the whole window: the play area in the middle and more sky and ground
-  around it), or a fixed shape (`16:10`, `4:3`, `16:9`). The play area itself never changes, so
-  everyone plays the same game whatever their window.
+- `pilot-screen`: `fill` (the whole window), or a fixed shape (`16:10`, `4:3`, `16:9`, `21:9`).
+  A game played here is as wide as the window, or that shape (`widthFor` in config.js: 320 to
+  480 across, 200 high).
+  Online both players need the same play area, so the server picks its width from the port's
+  shape (fill plays 16:9) and sends it as `width` in its start message; the game makes its match
+  that wide (`onlineConfig`), and a window of another shape shows sky and ground around it. A
+  server that sends none plays 320, the original.
 - `pilot-frame`, `pilot-frame-colours`, `pilot-frame-image`: what goes around a fixed shape
   (`src/render/frame.js`): `barn`, `arcade`, `window` or `handheld`, drawn in code, or `colour`,
   `gradient` or `image`.

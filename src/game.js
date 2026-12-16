@@ -1,7 +1,7 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById, TOOLS } from './config.js';
+import { WORLD, modeById, TOOLS, widthFor } from './config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
@@ -81,8 +81,14 @@ export function start(container, opts = {}) {
   const solo = () => mode === '1p' || mode === 'online';
   const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
 
+  // how wide a match here plays: the port's fixed shape, or the window's
+  const fitWidth = () => {
+    const r = canvas.getBoundingClientRect();
+    return widthFor(page.shape || r.width / Math.max(1, r.height));
+  };
   function newMatch(m) {
     mode = m;
+    cfg.width = fitWidth();
     world = createWorld(cfg, { players: 2, seed: (Date.now() & 0xffff) + 1 });
     world.noPlayers = m === 'demo'; // the pointer has the toy box (the HUD shows its toy)
     const rng = makeRng(world.rng.state() ^ 0x9e3779b9);
@@ -423,7 +429,12 @@ export function start(container, opts = {}) {
   window.addEventListener('keydown', onKey);
   const onVis = () => { if (document.hidden && screen === 'play' && mode !== 'online') togglePause(); };
   document.addEventListener('visibilitychange', onVis);
-  const resize = () => { renderer.resize(); border?.draw(renderer.view); };
+  const resize = () => {
+    // behind the title, the demo match starts again to fit a window of another shape (a match
+    // being played keeps its width, with the scenery carried on around it)
+    if (world && screen === 'menu' && mode === 'demo' && fitWidth() !== world.cfg.width) titleMatch();
+    renderer.resize(); border?.draw(renderer.view);
+  };
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();

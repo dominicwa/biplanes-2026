@@ -145,3 +145,29 @@ test("a Pilot Server's settings in the page: Exit Game's address, the shape and 
   assert.equal(odd.frame.kind, 'barn');
   assert.deepEqual(odd.frame.colours, ['#2a3d52', '#0d1620']);
 });
+
+test('a wider play area: the server picks the width, two of them interleaved never mix, and it plays the same every time', () => {
+  assert.equal(onlineConfig('classic', 10).width, 320);
+  assert.equal(onlineConfig('classic', 10, 400).width, 400);
+  assert.equal(onlineConfig('classic', 10, 9999).width, 320); // nonsense: the original
+  const run = () => {
+    // a wide match and a narrow one stepped turn about, as a server or a browser might
+    const ws = [createWorld(onlineConfig('se', 15, 467), { seed: 7 }), createWorld(onlineConfig('se', 15), { seed: 7 })];
+    const drivers = ws.map((w, i) => driver(w, 11 + i));
+    let wideX = 0;
+    for (let t = 0; t < 60 / TICK; t++) {
+      ws.forEach((w, i) => stepWorld(w, drivers[i](), TICK));
+      for (const p of ws[0].planes) { assert.ok(p.x >= 0 && p.x < 467, `x ${p.x}`); wideX = Math.max(wideX, p.x); }
+      for (const p of ws[1].planes) assert.ok(p.x >= 0 && p.x < 320, `x ${p.x}`);
+    }
+    return { hashes: ws.map(hashWorld), wideX };
+  };
+  const a = run(), b = run();
+  assert.deepEqual(a.hashes, b.hashes);
+  assert.ok(a.wideX > 330, 'the planes use the wider space');
+  // and the wide one apart is the same as the wide one interleaved
+  const solo = createWorld(onlineConfig('se', 15, 467), { seed: 7 });
+  const d = driver(solo, 11);
+  for (let t = 0; t < 60 / TICK; t++) stepWorld(solo, d(), TICK);
+  assert.equal(hashWorld(solo), a.hashes[0]);
+});

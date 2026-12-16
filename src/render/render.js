@@ -2,7 +2,7 @@
 // scaled to fit, so it stays sharp at any resolution.
 
 import { WORLD } from '../config.js';
-import { HUT, pitchOf } from '../sim/plane.js';
+import { HUT, pitchOf, useWidth } from '../sim/plane.js';
 import { drawPlane, drawHangar, drawWindsock, drawBalloon, drawCloud, drawGoat, PLAYER_COLORS } from './shapes.js';
 import { drawChicken, drawChick, drawCow, drawEagle, drawSinger, drawSingerHead, drawHook, drawFeedBag, drawTeacup, drawUnionFlag } from './critters.js';
 import { KINDS } from '../sim/animals.js';
@@ -78,8 +78,9 @@ export function makeRenderer(canvas, { maxDpr = 3, shape = 0 } = {}) {
     const ox = bx + (bw - WORLD.w * s) / 2, oy = by + (bh - WORLD.h * s) / 2;
     // a pixel to spare, and room for the shake
     const m = 6;
-    const ext = ox - bx > 1 || oy - by > 1 ? { x0: (bx - ox) / s - m, y0: (by - oy) / s - m, x1: (bx + bw - ox) / s + m, y1: (by + bh - oy) / s + m } : null;
-    view = { s, ox, oy, w, h: hgt, box: [bx, by, bw, bh], ext };
+    const ext = ox - bx > 0.01 || oy - by > 0.01 ? { x0: (bx - ox) / s - m, y0: (by - oy) / s - m, x1: (bx + bw - ox) / s + m, y1: (by + bh - oy) / s + m } : null;
+    view = { s, ox, oy, w, h: hgt, box: [bx, by, bw, bh], ext, width: WORLD.w };
+    hills = null;
     wide = ext && { hills: makeHills(ext.x0, ext.x1), trees: treesIn(ext.x0, ext.x1) };
   }
 
@@ -468,6 +469,9 @@ export function makeRenderer(canvas, { maxDpr = 3, shape = 0 } = {}) {
   let w0 = null; // the world being drawn, for the helpers below
   function draw(w, frameT) {
     w0 = w;
+    // the match's width: a new one (or a window of another shape) places the play area afresh
+    useWidth(w.cfg.width);
+    if (view.width !== WORLD.w) resize();
     const { s, ox, oy, box } = view;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (shape) ctx.clearRect(0, 0, view.w, view.h); // the frame behind shows around the box
@@ -487,9 +491,9 @@ export function makeRenderer(canvas, { maxDpr = 3, shape = 0 } = {}) {
       grad.addColorStop(0, '#3d7fc9'); grad.addColorStop(0.55, '#8cc3ea'); grad.addColorStop(1, '#f6e4c3');
       ctx.fillStyle = grad; ctx.fillRect(0, 0, WORLD.w, G);
       ctx.fillStyle = 'rgba(255,248,220,0.9)';
-      ctx.beginPath(); ctx.arc(262, 44, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(WORLD.w - 58, 44, 9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,248,220,0.18)';
-      ctx.beginPath(); ctx.arc(262, 44, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(WORLD.w - 58, 44, 16, 0, Math.PI * 2); ctx.fill();
     }
 
     // hills, whitened by settled snow

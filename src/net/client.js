@@ -198,7 +198,7 @@ const CONFIRMED_EVENTS = new Set(['pop', 'score', 'win']);
  */
 export function makePlayback(start, net, { tau = NET_SMOOTH.tau, inputDelay = 'auto', confirmed = start.confirm !== false } = {}) {
   const sure = (e) => confirmed && CONFIRMED_EVENTS.has(e.type);
-  const cfg = onlineConfig(start.mode, start.target);
+  const cfg = onlineConfig(start.mode, start.target, start.width);
   const me = start.me, them = 1 - me;
   const idle = encodeInput({});
   const clone = (w) => restore(snapshot(w), cfg);

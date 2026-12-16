@@ -3,7 +3,7 @@
 // Each think it simulates a few control choices ahead and avoids any that crash.
 
 import { WORLD } from '../config.js';
-import { stepPlane, clonePlane, angleDiff, pitchOf, DEG, HUT } from '../sim/plane.js';
+import { stepPlane, clonePlane, angleDiff, pitchOf, DEG, HUT, useWidth } from '../sim/plane.js';
 
 const LEVELS = [
   { react: 0.22, aimErr: 10 * DEG, cone: 8 * DEG, lookahead: 0.9, strainUse: 0.45, fireChance: 0.5 },
@@ -64,6 +64,7 @@ function pickTarget(w, me) {
 
 /** Decide this tick's controls for plane `me`. */
 export function think(pilot, w) {
+  useWidth(w.cfg.width);
   const me = w.planes[pilot.id];
   const cfg = w.cfg;
   const L = LEVELS[Math.max(0, Math.min(2, cfg.aiLevel | 0))];

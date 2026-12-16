@@ -143,7 +143,7 @@ export function stepWeather(w, dt, { burnPlane }) {
   if (!s && cfg.singer && wx.kind === 'storm' && wx.storm > 0.85 && !wx.sang && wx.t > 18) {
     wx.sang = true;
     const left = rng() < 0.5;
-    w.singer = { x: left ? -8 : WORLD.w + 8, y: G, dir: left ? 1 : -1, tx: left ? rng.range(70, 110) : rng.range(210, 250), state: 'run', t: 0, age: 0 };
+    w.singer = { x: left ? -8 : WORLD.w + 8, y: G, dir: left ? 1 : -1, tx: left ? rng.range(70, 110) : rng.range(WORLD.w - 110, WORLD.w - 70), state: 'run', t: 0, age: 0 };
     w.events.push({ type: 'singerOn' });
   }
   if (s) {
