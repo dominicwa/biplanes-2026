@@ -5,6 +5,13 @@ as plans change, and tick them off when they ship.
 
 ## Current
 
+**v0.10.0: logged in on the Pilot Arcade**
+
+- [x] Players log in (and register) on the Pilot Arcade, not in the game: the game reads who's playing from the page the arcade launches (`pilot-player`, `pilot-token`) and uses that for online play, the scoreboards and Pilot Settings
+- [x] Guests play online too (as Guest), with nothing kept; the Online screen points them to the arcade to log in
+- [x] The Pilot Name and Pilot Code fields are gone from the Online screen
+- [x] No "null" on the scoreboards (checked with and without recent matches)
+
 **v0.9.1: online play only where the server is**
 
 - [x] The copy on GitHub Pages (and the release zip) is local play only, with the online code left out (12 KB smaller); online play is in the copy a Pilot Server serves, and `PILOT_SERVER` is gone

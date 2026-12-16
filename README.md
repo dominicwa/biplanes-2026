@@ -48,7 +48,7 @@ There's also day and night cycles and weather effects... watch out for Barbara!
 - One Player: human vs computer
 - Two Players: human vs human, on one keyboard, one tablet or with two gamepads
 - Auto Pilot: computer vs computer... WAIT!... it's more fun than it sounds! Whilst the computer flies circles around itself... you can click and tap and drag things!
-- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Add a Pilot Code to keep your Pilot Name for yourself, and your matches go on the Scoreboards: This Week, This Month and All Time. A reserved name gets Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match. Your plane answers the controls at once, the two browsers link up directly when they can, and a meter shows how good the connection is. Online play is in the copy of the game a Pilot Server serves; the one on GitHub Pages is for playing on one device.
+- Online: human vs human, anywhere. Quick Match flies you against whoever else is waiting in the same mode, or host a private match and give a friend the four-letter code. Log in on the Pilot Arcade (or play as a guest) and your matches go on the Scoreboards: This Week, This Month and All Time. Logged in, you get Pilot Settings too: up to three Mid-Air Taunts, with a sound you record, to say over your plane mid-match. Your plane answers the controls at once, the two browsers link up directly when they can, and a meter shows how good the connection is. Online play is in the copy of the game a Pilot Server serves; the one on GitHub Pages is for playing on one device.
 
 ### Rules
 
@@ -138,7 +138,7 @@ npm run package    # dist/biplanes-2026-<version>.pilot.zip, the game for a Pilo
 
 ### The Server
 
-Online play, reserved pilot names and the scoreboards run on the Pilot Server, a separate project: one small Go program with a SQLite file, and an admin page to change its settings, watch how it's doing and message everyone playing. The game comes to it as a package (`npm run package`, and attached to every release) holding the game's own simulation, so the server runs every match itself and the players' browsers play along. How online play works on the game's side is in [docs/online.md](docs/online.md).
+Online play, players' accounts and the scoreboards run on the Pilot Server, a separate project: one small Go program with a SQLite file, and an admin page to change its settings, watch how it's doing and message everyone playing. The game comes to it as a package (`npm run package`, and attached to every release) holding the game's own simulation, so the server runs every match itself and the players' browsers play along. How online play works on the game's side is in [docs/online.md](docs/online.md).
 
 ### Files
 

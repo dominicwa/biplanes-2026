@@ -1,6 +1,6 @@
 # Online Play
 
-Online play (Human vs Human, anywhere), reserved pilot names and the scoreboards run on the
+Online play (Human vs Human, anywhere), players' accounts and the scoreboards run on the
 **Pilot Server**, a separate project: one Go program that runs games given to it as packages.
 This page is the game's side: how a match works, the package, and pointing a copy of the game
 at a server. How to run and deploy the server is in its own repo.
@@ -43,14 +43,15 @@ at a server. How to run and deploy the server is in its own repo.
   friends). Every second the server sends a hash of its world. If a player's world ever drifts,
   it asks for the server's whole world and carries on from that. The Pilot Server's tests play
   matches of this game through it and check every hash.
-- **Pilots.** A name is free to use until someone reserves it with a **Pilot Code** (4 or more
-  characters). The code is stored only as an argon2id hash. Get it right and the browser keeps a
-  session, so it's remembered next time. There's no email and no recovery: a forgotten code
-  means a lost name. Guessing is slowed right down: 5 wrong codes for a name lock it for 15
-  minutes, doubling each time (up to a day); 20 wrong codes from one address lock that address
-  for an hour. Pilots can keep data on the server, for every game (`pilot`) or for one
-  (`biplanes-2026`): settings, taunts, and later achievements and friends.
-- **Scoreboards.** Only matches with at least one reserved name count. **This Week** (from Monday,
+- **Pilots.** Players log in, and register, on the server's **Pilot Arcade**, not in the game.
+  When they launch the game from it, the page carries who they are: `<meta name="pilot-player">`
+  (their name) and `<meta name="pilot-token">` (their session), which the game sends in its
+  `hello` (`findPlayer` in `src/net/client.js`). Anyone else is a **guest**: they can play online
+  too, as `Guest`, but nothing is kept for them (no scoreboards, no Pilot Settings), and the
+  Online screen points them to the arcade to log in. Logged in, pilots can keep data on the
+  server, for every game (`pilot`) or for one (`biplanes-2026`): settings, taunts, and later
+  achievements and friends, up to what the server lets each player keep.
+- **Scoreboards.** Only matches with at least one logged-in pilot count. **This Week** (from Monday,
   UTC, and the one shown first) and **This Month** start afresh each period, so newer pilots
   get a look in. They rank by wins, then win rate, then points, among pilots with at least 3
   matches in the period. **All Time** ranks by an Elo rating (everyone starts at 1000; beating a
@@ -109,20 +110,21 @@ With no tags (every other copy) the game fills the window, unless the player pic
 ## The protocol
 
 JSON over the WebSocket at `/ws` (`NET_PROTOCOL` 3). The game says `hello` (version, protocol,
-its session if it has one, and a name). `welcome` says whether the name is reserved by this
-pilot (`reserved`) or by someone else (`taken`: they can't play under it until they log in).
+and for a logged-in pilot the token and name from the page; a guest sends neither). `welcome`
+says whether it's a logged-in pilot (`reserved`) and the name they play under (`Guest` for a
+guest). A token the server no longer knows (they logged out on the arcade since) makes them a
+guest. The server still answers the `checkName`, `login` and `logout` messages older versions of
+the game sent; this one doesn't send them.
 
-- Names: `checkName` → `name` (`free`, `reserved` or `yours`); `login` (name and code) → `login`
-  (`new`, `ok`, `wrong`, `locked` with `until`, `short`, `noname`; with a `token` to keep);
-  `logout`.
-- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 24 KB) → `saved`.
+- Pilot data: `getData` (scope) → `data`; `setData` (scope, key, JSON value up to 24 KB) → `saved`,
+  or `error` with code `full` when the pilot keeps as much as the server allows.
   Biplanes 2026 keeps `taunts` (up to 3, 20 characters each), `sound1`..`sound3` (base64, 8 kHz
   mono mu-law, 2 seconds at most) and `controls` (the keys).
 - Mid-Air Taunts: `taunt` (n, 0 to 2) in a match → `taunt` to both pilots (slot, n, text, and the
   sound unless the port's **Taunt sounds** setting is off); one every 2 seconds at most. `start`
   carries both pilots' taunt words.
 - Matches: `quick`, `host` or `join`, then `start` (mode, seed, which plane is yours, names,
-  which are reserved, `p2p`: the ICE servers when peer to peer is on (maybe none), else null,
+  which are logged in (`reserved`), `p2p`: the ICE servers when peer to peer is on (maybe none), else null,
   and `confirm`: whether pops and scores wait for the server), then `f` frames from the server (the tick it has reached, input changes
   `[tick, plane, [turn, throttle, fire, alt, cycle]]`, now and then a hash, and `e`: how many
   ticks early each pilot's last input came, below 0 if late), and `over` at the end. Players

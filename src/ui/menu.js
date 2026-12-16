@@ -3,7 +3,6 @@
 
 import { h } from './dom.js';
 import { VERSION } from '../version.js';
-import { cleanName } from '../net/sync.js';
 import { listPads } from '../input/gamepad.js';
 import { ACTIONS, bindKey, keyName } from '../input/keyboard.js';
 import { recordVoice } from '../audio/voice.js';
@@ -224,38 +223,18 @@ export function makeMenu(root, api) {
         api.online() ? button('Rematch', () => api.onOnline('again'), 'primary') : button('Play Again', () => api.onPlayAgain(), 'primary'),
         button('Back to Title Screen', () => api.onQuit())),
     ],
-    // online: the pilot's name (and the code that keeps it theirs), then Quick Match, or a
+    // online: who's playing (logged in on the Pilot Arcade, or a guest), then Quick Match, or a
     // private match (host one, or join with a code)
     online: () => {
-      let checking = 0;
-      const name = h('input', {
-        type: 'text', class: 'bp-text', maxlength: 16, placeholder: 'Pilot', autocomplete: 'username', spellcheck: 'false', 'aria-label': 'Pilot Name',
-        oninput: () => {
-          api.net.name = name.value;
-          clearTimeout(checking);
-          if (api.net.mine) nameState('yours');
-          else if (!name.value.trim()) nameState(null);
-          else { nameState('checking'); checking = setTimeout(() => api.onOnline('check'), 350); }
-        },
-      });
-      name.value = api.net.name;
-      const pin = h('input', { type: 'password', class: 'bp-text', maxlength: 64, placeholder: 'Optional', autocomplete: 'current-password', 'aria-label': 'Pilot Code' });
-      pin.onenter = () => { if (pin.value) api.onOnline('login', pin.value); };
-      // with a code typed, try it first, then carry on
-      const go = (what, arg) => { if (pin.value && !api.net.mine) api.onOnline('login', pin.value, { what, arg }); else api.onOnline(what, arg); };
+      const go = (what, arg) => api.onOnline(what, arg);
       const code = h('input', { type: 'text', class: 'bp-text bp-code', maxlength: 4, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Match Code', oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); } });
       const join = () => { if (code.value.length === 4) go('join', code.value); else { status('Type the 4-letter code your friend was given.'); code.focus(); } };
       code.dataset.enter = 'join';
       code.onenter = join;
-      const out = button('Log Out', () => api.onOnline('logout'), 'bp-small');
-      const mySettings = button('Pilot Settings', () => show('pilot', 'online'), 'bp-small');
-      const screen = [
+      return [
         h('h2', {}, 'Play Online'),
         api.netMessage() ? h('p', { class: 'bp-note bp-netmsg' }, api.netMessage()) : h('p', { class: 'bp-note bp-netmsg hidden' }),
-        h('label', { class: 'bp-row' }, h('span', {}, 'Pilot Name'), name),
-        h('label', { class: 'bp-row bp-pin' }, h('span', {}, 'Pilot Code'), pin),
-        h('div', { class: 'bp-row bp-mine hidden' }, h('span', { class: 'bp-hint' }, 'This name is yours.'), h('span', { class: 'bp-mine-btns' }, mySettings, out)),
-        h('p', { class: 'bp-hint bp-namehint' }),
+        h('div', { class: 'bp-who' }),
         button('Quick Match', () => go('quick'), 'primary', `Anyone Playing ${md().name}`),
         h('p', { class: 'bp-sub' }, 'Private Match'),
         h('div', { class: 'bp-split' },
@@ -265,12 +244,6 @@ export function makeMenu(root, api) {
         h('p', { class: 'bp-status', 'aria-live': 'polite' }, api.netStatus()),
         h('div', { class: 'bp-split' }, button('Scoreboard', () => show('scores', 'online')), button('Back', back)),
       ];
-      queueMicrotask(() => {
-        if (api.net.mine) nameState('yours');
-        else if (name.value.trim() && api.net.connected) api.onOnline('check');
-        else nameState(null);
-      });
-      return screen;
     },
     // waiting for an opponent, or for a friend to type the code
     lobby: () => {
@@ -309,7 +282,7 @@ export function makeMenu(root, api) {
               b.top.map(row),
               b.me && !b.top.some((r) => r.me) ? [h('tr', { class: 'gap' }, h('td', { colspan: 5 }, '...')), row(b.me)] : null)
               : h('p', { class: 'bp-note' }, `Nobody on the board ${when || 'yet'}. Be the first!`),
-            h('p', { class: 'bp-hint' }, `Pilots with a reserved name who've played ${b.minPlayed} match${b.minPlayed === 1 ? '' : 'es'}${when ? ' ' + when : ''}. ${all ? 'Ranked by rating: beat strong pilots to climb.' : 'Ranked by wins, then win rate.'}`),
+            h('p', { class: 'bp-hint' }, `Logged-in pilots who've played ${b.minPlayed} match${b.minPlayed === 1 ? '' : 'es'}${when ? ' ' + when : ''}. ${all ? 'Ranked by rating: beat strong pilots to climb.' : 'Ranked by wins, then win rate.'}`),
             b.recent.length ? h('h3', { class: 'bp-h3' }, 'Latest Matches') : null,
             b.recent.length ? h('ul', { class: 'bp-recent' }, b.recent.slice(0, 8).map((m) => h('li', {},
               h('b', { class: m.winner === 0 ? 'won' : '' }, m.name1), ` ${m.score1} – ${m.score2} `, h('b', { class: m.winner === 1 ? 'won' : '' }, m.name2),
@@ -397,7 +370,7 @@ export function makeMenu(root, api) {
         h('div', { class: 'bp-split' }, button('Reset to Defaults', () => { api.onControls(null); show('controls'); }), button('Back', () => show(controlsFrom), 'primary')),
       ];
     },
-    // a reserved pilot's own settings: their Mid-Air Taunts (and a way to their controls)
+    // a logged-in pilot's own settings: their Mid-Air Taunts (and a way to their controls)
     pilot: () => {
       const d = api.pilotData() || {};
       const words = Array.isArray(d.taunts) ? d.taunts : [];
@@ -460,25 +433,21 @@ export function makeMenu(root, api) {
   /** The server's own message on the Online screen. */
   function netMessage(text) { const el = box.querySelector('.bp-netmsg'); if (el) { el.textContent = text || ''; el.classList.toggle('hidden', !text); } }
   /**
-   * Whether the name typed is free, reserved by someone, or this device's own (`state`), as the
-   * Online screen shows it. `forName` drops an answer about a name since changed.
+   * Who's playing, on the Online screen: the player the Pilot Arcade logged in (with their own
+   * settings), or a guest, who plays with nothing kept (and is pointed to the arcade to log in).
    */
-  function nameState(state, forName) {
-    const hint = box.querySelector('.bp-namehint'), pin = box.querySelector('.bp-pin'), mine = box.querySelector('.bp-mine');
-    if (!hint) return;
-    const typed = box.querySelector('input[aria-label="Pilot Name"]')?.value.trim() || '';
-    if (forName != null && forName.toLowerCase() !== cleanName(typed).toLowerCase()) return;
-    const yours = state === 'yours';
-    pin.classList.toggle('hidden', yours);
-    mine.classList.toggle('hidden', !yours);
-    hint.classList.toggle('hidden', yours);
-    hint.textContent = {
-      free: 'Nobody has this name. Add a Pilot Code to keep it yours.',
-      reserved: 'This name is reserved. Type its Pilot Code to fly as it.',
-      checking: '',
-    }[state] ?? 'Add a Pilot Code to stop anyone else using your name.';
-    hint.dataset.state = state || '';
+  function who() {
+    const el = box.querySelector('.bp-who');
+    if (!el) return;
+    if (api.net.signedIn) {
+      el.replaceChildren(h('span', { class: 'bp-hint' }, 'Flying as ', h('b', {}, api.net.name)),
+        button('Pilot Settings', () => show('pilot', 'online'), 'bp-small'));
+    } else {
+      el.replaceChildren(...[h('span', { class: 'bp-hint' }, 'Flying as a ', h('b', {}, 'Guest'), `. ${api.exit ? 'Log in on the Pilot Arcade' : 'Log in on the Pilot Arcade you came from'} to get on the scoreboards and keep your taunts.`),
+        api.exit ? button('Log In', () => { location.href = api.exit; }, 'bp-small') : null].filter((x) => x != null));
+    }
   }
+
 
   let backTo = 'main', capture = null, controlsFrom = 'settings';
   function back() { show(backTo === current || (current === 'online' && backTo === 'online') ? 'main' : backTo); }
@@ -490,6 +459,7 @@ export function makeMenu(root, api) {
     current = name;
     // a screen leaves out what doesn't apply as null (replaceChildren would write "null")
     box.replaceChildren(...screens[name]().filter((el) => el != null));
+    if (name === 'online') who();
     box.dataset.screen = name;
     box.dataset.mode = modeById(settings.mode).id;
     overlay.dataset.screen = name;
@@ -601,7 +571,7 @@ export function makeMenu(root, api) {
   const mascot = makeMascot(overlay, box, { onSplat: (kind) => api.onMascotSplat?.(kind), onSound: (type) => api.onMascotSound?.(type) });
 
   return {
-    show, hide, pollPad, status, netMessage, nameState,
+    show, hide, pollPad, status, netMessage, who,
     /** The pilot's data arrived: Pilot Settings shows it. */
     pilotData() { if (current === 'pilot' && !box.querySelector('.bp-rec.on')) show('pilot'); },
     mascot: (kind, script) => mascot.show(kind, script),

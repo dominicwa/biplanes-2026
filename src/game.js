@@ -16,7 +16,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
-import { makeNet, makePlayback, errorText, loginText, makePeer, pageSettings } from './net/online.js';
+import { makeNet, makePlayback, errorText, makePeer, pageSettings } from './net/online.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -168,7 +168,7 @@ export function start(container, opts = {}) {
   function resume() { screen = 'play'; menu.hide(); audio.unlock(); humans.forEach((hu) => { hu.held = true; }); }
 
   // Online: the connection, what we're waiting for, and the match being played back
-  let lobby = { kind: 'connect' }, netStatus = '', netMessage = '', online = null, afterLogin = null, noticeTimer = 0;
+  let lobby = { kind: 'connect' }, netStatus = '', netMessage = '', online = null, noticeTimer = 0;
   // Mid-Air Taunts: speech bubbles over the planes (and the pilot's own data, with their words)
   const GAME = 'biplanes-2026';
   let bubbles = [], pilotData = null, lastTaunt = 0, padTaunt = -1;
@@ -220,16 +220,8 @@ export function start(container, opts = {}) {
     if (m.t === 'welcome') {
       netStatus = m.online > 1 ? `${m.online - 1} other pilot${m.online === 2 ? '' : 's'} online` : 'Connected';
       netMessage = m.message || '';
-      if (menu.screen === 'online') { menu.status(netStatus); menu.netMessage(netMessage); menu.nameState(m.reserved ? 'yours' : m.taken ? 'reserved' : net.name.trim() ? 'free' : null); }
+      if (menu.screen === 'online') { menu.status(netStatus); menu.netMessage(netMessage); menu.who(); }
       if (m.reserved) net.getData(GAME); else pilotData = null;
-    } else if (m.t === 'name') { if (menu.screen === 'online') menu.nameState(m.state, m.name); }
-    else if (m.t === 'login') {
-      const ok = m.state === 'new' || m.state === 'ok';
-      if (menu.screen === 'online') { menu.status(loginText(m)); if (ok) menu.nameState('yours'); }
-      if (ok) net.getData(GAME); else if (m.state === 'out') pilotData = null;
-      const next = afterLogin;
-      afterLogin = null;
-      if (ok && next) onlineAction(next.what, next.arg);
     } else if (m.t === 'notice') { showNotice(m.text); }
     else if (m.t === 'data') { if (m.scope === GAME) useData(m.data); }
     else if (m.t === 'saved') { if (menu.screen === 'pilot' || menu.screen === 'controls') menu.status('Saved.'); }
@@ -305,11 +297,8 @@ export function start(container, opts = {}) {
     screen = 'play';
     menu.hide();
   }
-  function onlineAction(what, arg, then) {
+  function onlineAction(what, arg) {
     const id = modeById(settings.mode).id;
-    if (what === 'check') { net.checkName(net.name); return; }
-    if (what === 'login') { afterLogin = then || null; menu.status('Checking the code...'); net.login(arg); return; }
-    if (what === 'logout') { net.logout(); menu.nameState('reserved'); menu.status('Logged out. The name stays reserved.'); return; }
     if (what === 'quick') { lobby = { kind: 'quick', mode: id }; menu.show('lobby'); net.quick(id); }
     else if (what === 'host') { lobby = { kind: 'connect' }; menu.show('lobby'); net.host(id, settings.onlineTarget || 10); }
     else if (what === 'join') { menu.status('Joining...'); net.join(arg); }
@@ -337,7 +326,7 @@ export function start(container, opts = {}) {
     onControls(c) {
       if (c) settings.controls = c; else delete settings.controls;
       keyboard.setControls(settings.controls); saveSettings(settings);
-      if (net.mine) net.setData(GAME, 'controls', settings.controls || null);
+      if (net.signedIn) net.setData(GAME, 'controls', settings.controls || null);
     },
     /** Pilot Settings saved: the taunts' words, and any sounds changed (base64, or null to drop one). */
     onPilotSave(taunts, sounds) {

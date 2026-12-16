@@ -224,14 +224,14 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .bp-tab { padding: 7px 4px; font-size: 13.5px; }
 .bp-tab.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-/* a reserved name: the code that keeps it, and what the server says about the name typed */
+/* who's playing online: a pilot logged in on the Pilot Arcade, or a guest */
 .bp-hint { margin: -2px 0 0; font-size: 12px; line-height: 1.4; opacity: 0.7; }
-.bp-namehint[data-state=reserved] { color: #f2c14e; opacity: 0.95; }
-.bp-mine .bp-hint { margin: 0; font-size: 13px; opacity: 0.85; }
+.bp-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
+.bp-who .bp-hint { margin: 0; font-size: 13px; opacity: 0.85; }
+.bp-who .bp-btn { flex: none; white-space: nowrap; }
 .bp-small { width: auto; padding: 6px 12px; font-size: 13px; }
 .bp-netmsg { text-align: center; color: #f2c14e; }
 /* Pilot Settings and Controls */
-.bp-mine-btns { display: flex; gap: 6px; }
 .bp-menu[data-screen=controls], .bp-menu[data-screen=pilot] { width: min(560px, 100%); }
 .bp-controls td { padding: 3px 4px; }
 .bp-key { width: 100%; padding: 5px 8px; font-size: 13px; min-height: 0; }
