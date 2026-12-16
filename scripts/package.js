@@ -30,6 +30,8 @@ const manifest = {
   // the <meta> the server puts in the page it serves, so the game finds its way back
   serverMeta: 'biplanes-server',
   players: 2,
+  // what the server calls its players online and its matches in play, for this game
+  labels: { online: 'Pilots Online', matches: 'Matches in the Air' },
   // pictures the server's arcade page can use as its background (drawn by npm run art)
   gallery: 'gallery',
 };
