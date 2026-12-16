@@ -303,7 +303,7 @@ export function makeMenu(root, api) {
           const all = per === 'all';
           const row = (r) => h('tr', { class: r.me ? 'me' : '' }, [r.rank, r.name, all ? Math.round(r.rating) : r.won, all ? r.won : pct(r), r.played].map((t) => h('td', {}, String(t))));
           const when = per === 'all' ? '' : per === 'week' ? 'this week' : 'this month';
-          body.replaceChildren(
+          body.replaceChildren(...[
             b.top.length ? h('table', { class: 'bp-keys bp-board' },
               h('tr', {}, ['', 'Pilot', all ? 'Rating' : 'Won', all ? 'Won' : 'Win Rate', 'Played'].map((t) => h('th', {}, t))),
               b.top.map(row),
@@ -313,7 +313,8 @@ export function makeMenu(root, api) {
             b.recent.length ? h('h3', { class: 'bp-h3' }, 'Latest Matches') : null,
             b.recent.length ? h('ul', { class: 'bp-recent' }, b.recent.slice(0, 8).map((m) => h('li', {},
               h('b', { class: m.winner === 0 ? 'won' : '' }, m.name1), ` ${m.score1} – ${m.score2} `, h('b', { class: m.winner === 1 ? 'won' : '' }, m.name2),
-              h('span', {}, [mode ? '' : modeById(m.mode).name, m.ending === 'left' ? 'Walkover' : '', ago(m.at)].filter(Boolean).join(' · '))))) : null);
+              h('span', {}, [mode ? '' : modeById(m.mode).name, m.ending === 'left' ? 'Walkover' : '', ago(m.at)].filter(Boolean).join(' · '))))) : null,
+          ].filter((el) => el != null));
         } catch {
           if (which.value + period === ask) body.replaceChildren(h('p', { class: 'bp-note' }, "Can't reach the scoreboard just now."));
         }
@@ -487,7 +488,8 @@ export function makeMenu(root, api) {
     // Controls is reached from Settings or Pilot Settings, and goes back there
     if (name === 'controls') { if (from) controlsFrom = from; } else if (from) backTo = from; else if (name === 'main' || name === 'pause' || name === 'netpause' || name === 'online') backTo = name;
     current = name;
-    box.replaceChildren(...screens[name]());
+    // a screen leaves out what doesn't apply as null (replaceChildren would write "null")
+    box.replaceChildren(...screens[name]().filter((el) => el != null));
     box.dataset.screen = name;
     box.dataset.mode = modeById(settings.mode).id;
     overlay.dataset.screen = name;
