@@ -1296,7 +1296,10 @@ export function makeRenderer(canvas, { maxDpr = 3, shape = 0 } = {}) {
     return icons.some(([ix, iy]) => Math.abs(x - ix - 4) < 4 * k + 1 && Math.abs(y - iy - 4) < 4 * k + 1);
   };
 
-  return { resize, draw, onEvents, stepFx, toScreen, toWorld, toolIconAt, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
+  /** Keep to another shape (0: fill the canvas). */
+  const setShape = (k) => { shape = k; resize(); };
+
+  return { resize, setShape, draw, onEvents, stepFx, toScreen, toWorld, toolIconAt, skyBodyAt: (x, y, k) => sky.bodyAt(x, y, k), fx, get view() { return view; } };
 }
 
 /** A tool's little picture, centred on (x, y), about 6 units across at scale 1. */

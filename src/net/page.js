@@ -2,9 +2,7 @@
 // (only when the player came from the server's Pilot Arcade), and how the game fills the
 // window (the port's settings). Only the copy a Pilot Server serves reads them.
 
-/** Fixed shapes a port can pick, as width / height; "fill" (or nothing) is 0: the whole window. */
-export const SHAPES = { '16:10': 16 / 10, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
-export const FRAMES = ['barn', 'arcade', 'window', 'handheld', 'colour', 'gradient', 'image'];
+import { SHAPES, FRAMES } from '../config.js';
 
 export function pageSettings(doc = globalThis.document) {
   const meta = (name) => doc?.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? null;

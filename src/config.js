@@ -7,6 +7,11 @@
 export const WORLD = { w: 320, h: 200, groundY: 182 };
 /** The narrowest and widest a match's play area can be (320 is the original 16:10). */
 export const WIDTHS = { min: 320, max: 480 };
+/** Fixed shapes the screen can keep to, as width / height (a Pilot Server port's setting, or the
+ *  Screen setting in a copy of the game no server serves); "fill" (or nothing) is 0. */
+export const SHAPES = { '16:10': 16 / 10, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
+/** What can go around a fixed shape (render/frame.js). */
+export const FRAMES = ['barn', 'arcade', 'window', 'handheld', 'colour', 'gradient', 'image'];
 /** A width for a window of this shape (width / height). */
 export const widthFor = (aspect) => Math.round(Math.max(WIDTHS.min, Math.min(WIDTHS.max, WORLD.h * (aspect || 0))));
 

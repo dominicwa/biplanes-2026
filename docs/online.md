@@ -104,7 +104,7 @@ The server's page carries the port's other settings for the game in `<meta>` tag
   (`src/render/frame.js`): `barn`, `arcade`, `window` or `handheld`, drawn in code, or `colour`,
   `gradient` or `image`.
 
-With no tags (every other copy) the game fills the window.
+With no tags (every other copy) the game fills the window, unless the player picks a shape and a frame in Settings (Screen and Around It), which a served copy doesn't show.
 
 ## The protocol
 
