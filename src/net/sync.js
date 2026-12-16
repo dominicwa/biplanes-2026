@@ -4,11 +4,11 @@
 // a hash of its world; if a player's world has drifted (a browser's Math.sin can differ in the
 // last bit), the server sends its whole world and the player carries on from that.
 
-import { modeById } from '../config.js';
+import { modeById, WIDTHS } from '../config.js';
 import { makeRng } from '../sim/rng.js';
 
 /** The protocol version: the game and the server must agree on it (and on VERSION). */
-export const NET_PROTOCOL = 3;
+export const NET_PROTOCOL = 4;
 /** Game lengths an online match can have (no Endless online: a match has to end to score). */
 export const ONLINE_TARGETS = [5, 10, 15];
 export const ONLINE_TARGET = 10;
@@ -16,9 +16,11 @@ export const ONLINE_TARGET = 10;
 export const NAME_MAX = 16;
 
 /** The config of an online match: the mode's preset, as it comes, to the agreed game length. */
-export function onlineConfig(mode, target) {
+export function onlineConfig(mode, target, width) {
   const cfg = modeById(mode).config();
   cfg.targetScore = ONLINE_TARGETS.includes(target) ? target : ONLINE_TARGET;
+  // the server's width for its matches (WIDTHS); one that sends none plays the original 320
+  cfg.width = Number.isInteger(width) && width >= WIDTHS.min && width <= WIDTHS.max ? width : WIDTHS.min;
   cfg.singer = true;
   return cfg;
 }

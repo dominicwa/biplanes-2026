@@ -11,6 +11,13 @@ export const WHEEL_DROP = 3; // centre of the plane sits this far above the grou
 
 export const HUT = { x: WORLD.w / 2, w: 26, h: 18 };
 
+/** Make WORLD the width of a match (its cfg.width): every step and draw of a world starts here,
+ *  so a world of another width (online, or after the window changed) is never stepped wrong. */
+export function useWidth(width) {
+  const W = width > 0 ? width : 320;
+  if (WORLD.w !== W) { WORLD.w = W; HUT.x = W / 2; }
+}
+
 export const wrapAngle = (a) => ((a % TAU) + TAU) % TAU;
 /** Signed shortest difference b - a, in (-π, π]. */
 export const angleDiff = (a, b) => {

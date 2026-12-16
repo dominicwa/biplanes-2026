@@ -1,11 +1,12 @@
 // The game shell: loop, players, menus. `start(container)` mounts everything
 // into one element and returns `stop()`, which removes it again.
 
-import { WORLD, modeById, TOOLS } from './config.js';
+import { WORLD, modeById, TOOLS, widthFor, SHAPES } from './config.js';
 import { createWorld, stepWorld, endGame, liven, TICK } from './sim/world.js';
 import { makePilot, think } from './ai/pilot.js';
 import { makeRng } from './sim/rng.js';
 import { makeRenderer } from './render/render.js';
+import { makeFrame } from './render/frame.js';
 import { makeFinale } from './render/finale.js';
 import { makeAudio } from './audio/synth.js';
 import { makeKeyboard } from './input/keyboard.js';
@@ -15,7 +16,7 @@ import { makeTouch } from './input/touch.js';
 import { makeMenu } from './ui/menu.js';
 import { makeDevPanel } from './ui/devpanel.js';
 import { h } from './ui/dom.js';
-import { makeNet, makePlayback, errorText, loginText, makePeer } from './net/online.js';
+import { makeNet, makePlayback, errorText, loginText, makePeer, pageSettings } from './net/online.js';
 
 const STORE_KEY = 'biplanes2026.settings';
 
@@ -31,12 +32,17 @@ const saveSettings = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringi
 export function start(container, opts = {}) {
   const root = h('div', { class: 'bp-root' });
   const canvas = h('canvas', { class: 'bp-canvas' });
+  // a Pilot Server's settings for its game: Exit Game, and a fixed shape with a frame around it.
+  // Its page decides the screen; any other copy has the Screen setting
+  const page = pageSettings();
+  const served = !!page.frame;
+  const frameCanvas = h('canvas', { class: 'bp-canvas bp-frame', 'aria-hidden': 'true' });
   const pauseBtn = h('button', { class: 'bp-pause hidden', 'aria-label': 'Pause' }, '❚❚');
   const rotate = h('div', { class: 'bp-rotate' }, h('div', {}, '↻'), 'Turn your device sideways to play');
   const modeTag = h('div', { class: 'bp-modetag hidden' });
   const notice = h('div', { class: 'bp-notice hidden', role: 'status' });
   const meter = h('div', { class: 'bp-meter hidden', role: 'status' });
-  root.append(canvas, modeTag, notice, meter, pauseBtn, rotate);
+  root.append(frameCanvas, canvas, modeTag, notice, meter, pauseBtn, rotate);
   container.appendChild(root);
 
   const settings = { volMaster: 0.7, volEngine: 0.55, volSfx: 0.8, volMusic: 0.6, ...loadSettings() };
@@ -62,7 +68,24 @@ export function start(container, opts = {}) {
     audio.setVolume('music', settings.volMusic);
   };
 
-  const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3 });
+  const screenNow = () => (served ? page : {
+    shape: SHAPES[settings.screen] || 0,
+    frame: { kind: settings.frame || 'barn', colours: ['#2a3d52', '#0d1620'], image: '' },
+  });
+  let scr = screenNow();
+  const renderer = makeRenderer(canvas, { maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 3, shape: scr.shape });
+  let border = makeFrame(frameCanvas, scr.frame);
+  frameCanvas.classList.toggle('hidden', !scr.shape);
+  /** The Screen settings changed: the new shape and frame, and the title's match to fit. */
+  const setScreen = () => {
+    const n = screenNow();
+    if (n.shape === scr.shape && n.frame.kind === scr.frame.kind) return;
+    scr = n;
+    renderer.setShape(n.shape);
+    border = makeFrame(frameCanvas, n.frame);
+    frameCanvas.classList.toggle('hidden', !n.shape);
+    resize();
+  };
   const audio = makeAudio();
   const keyboard = makeKeyboard(window, settings.controls);
   const touch = makeTouch(root);
@@ -75,8 +98,14 @@ export function start(container, opts = {}) {
   const solo = () => mode === '1p' || mode === 'online';
   const humans = [0, 1].map(() => ({ throttle: 0, lastPad: 0, lastTouch: 0, padStart: false }));
 
+  // how wide a match here plays: the port's fixed shape, or the window's
+  const fitWidth = () => {
+    const r = canvas.getBoundingClientRect();
+    return widthFor(scr.shape || r.width / Math.max(1, r.height));
+  };
   function newMatch(m) {
     mode = m;
+    cfg.width = fitWidth();
     world = createWorld(cfg, { players: 2, seed: (Date.now() & 0xffff) + 1 });
     world.noPlayers = m === 'demo'; // the pointer has the toy box (the HUD shows its toy)
     const rng = makeRng(world.rng.state() ^ 0x9e3779b9);
@@ -296,6 +325,8 @@ export function start(container, opts = {}) {
   const menu = makeMenu(root, {
     settings,
     net,
+    exit: page.exit,
+    served,
     online: () => mode === 'online',
     lobby: () => lobby,
     netStatus: () => netStatus,
@@ -333,7 +364,7 @@ export function start(container, opts = {}) {
     onPlayAgain() { const m = mode; newMatch(m); screen = 'play'; menu.hide(); audio.unlock(); },
     onMascotSplat(kind) { audio.onEvents([{ type: 'mascotSplat', kind, x: WORLD.w / 2 }]); },
     onMascotSound(type) { audio.onEvents([{ type, x: WORLD.w / 2 }]); },
-    onSettings() { applySettings(); saveSettings(settings); },
+    onSettings() { applySettings(); saveSettings(settings); setScreen(); },
     onTuning() { dev.toggle(true); },
     onMode(id) {
       settings.mode = id; applySettings(); saveSettings(settings);
@@ -416,9 +447,15 @@ export function start(container, opts = {}) {
   window.addEventListener('keydown', onKey);
   const onVis = () => { if (document.hidden && screen === 'play' && mode !== 'online') togglePause(); };
   document.addEventListener('visibilitychange', onVis);
-  const ro = new ResizeObserver(() => renderer.resize());
+  const resize = () => {
+    // behind the title, the demo match starts again to fit a window of another shape (a match
+    // being played keeps its width, with the scenery carried on around it)
+    if (world && screen === 'menu' && mode === 'demo' && fitWidth() !== world.cfg.width) titleMatch();
+    renderer.resize(); if (scr.shape) border.draw(renderer.view);
+  };
+  const ro = new ResizeObserver(resize);
   ro.observe(canvas);
-  renderer.resize();
+  resize();
 
   titleMatch();
   menu.show('main');

@@ -32,6 +32,12 @@ body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; co
 .bp-btn { appearance: none; font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: rgba(255,255,255,0.07); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; min-height: 44px; }
 .bp-btn:hover, .bp-btn:focus-visible, .bp-btn.sel { background: rgba(255,255,255,0.16); outline: none; border-color: rgba(246,239,220,0.5); }
 .bp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+/* Exit Game: back to the Pilot Arcade, tinted red like a power switch */
+.bp-btn.bp-exit { background: rgba(214,69,69,0.2); border-color: rgba(230,90,90,0.55); color: #ffd9d4; }
+.bp-btn.bp-exit:hover, .bp-btn.bp-exit:focus-visible, .bp-btn.bp-exit.sel { background: rgba(214,69,69,0.42); border-color: #ff8a80; color: #fff; }
+.bp-btn.bp-exit::before { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin: 0 0.45em -0.08em 0; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; position: relative; box-sizing: border-box;
+  background: linear-gradient(currentColor, currentColor) center -0.12em / 2px 0.5em no-repeat; }
+.bp-frame { pointer-events: none; }
 .bp-btn-title { display: block; }
 .bp-btn-sub { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; opacity: 0.6; margin-top: 1px; }
 .bp-h3 { text-align: center; margin: 6px 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #f2c14e; }

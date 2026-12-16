@@ -87,6 +87,25 @@ the same names doing nothing. `npm run package` builds the game with it.
 For development, `?server=http://localhost:8787` on the address of a page served from this
 machine (`localhost` or `127.0.0.1`, as with `npm run dev`) points it at a server.
 
+The server's page carries the port's other settings for the game in `<meta>` tags too, read by
+`src/net/page.js` (`offline.js` has its stand-in):
+
+- `pilot-exit`: where **Exit Game** on the title menu goes, relative to the page (`../../`, the
+  Pilot Arcade). It's only there when the player came from the Pilot Arcade and the port shows
+  Exit Game, so there's no Exit Game anywhere else.
+- `pilot-screen`: `fill` (the whole window), or a fixed shape (`16:10`, `4:3`, `16:9`, `21:9`).
+  A game played here is as wide as the window, or that shape (`widthFor` in config.js: 320 to
+  480 across, 200 high).
+  Online both players need the same play area, so the server picks its width from the port's
+  shape (fill plays 16:9) and sends it as `width` in its start message; the game makes its match
+  that wide (`onlineConfig`), and a window of another shape shows sky and ground around it. A
+  server that sends none plays 320, the original.
+- `pilot-frame`, `pilot-frame-colours`, `pilot-frame-image`: what goes around a fixed shape
+  (`src/render/frame.js`): `barn`, `arcade`, `window` or `handheld`, drawn in code, or `colour`,
+  `gradient` or `image`.
+
+With no tags (every other copy) the game fills the window, unless the player picks a shape and a frame in Settings (Screen and Around It), which a served copy doesn't show.
+
 ## The protocol
 
 JSON over the WebSocket at `/ws` (`NET_PROTOCOL` 3). The game says `hello` (version, protocol,

@@ -3,7 +3,7 @@
 // which calls `PilotSim.*`. The server runs every online match with exactly the code the game
 // plays back, so both agree to the last bit (see sync.js).
 
-import { MODES } from '../config.js';
+import { MODES, WIDTHS } from '../config.js';
 import { createWorld, stepWorld, TICK } from '../sim/world.js';
 import { VERSION } from '../version.js';
 import { NET_PROTOCOL, ONLINE_TARGETS, ONLINE_TARGET, NAME_MAX, onlineConfig, cleanName, encodeInput, decodeInput, snapshot, hashWorld } from './sync.js';
@@ -16,11 +16,13 @@ globalThis.PilotSim = {
   defaultTarget: ONLINE_TARGET,
   nameMax: NAME_MAX,
   modes: MODES.map((m) => m.id),
+  /** How wide a match's play area can be: the server picks one and sends it in its start message. */
+  widths: WIDTHS,
   cleanName,
   /** An input as the stream carries it (any junk becomes a sensible input). */
   input: (a) => encodeInput(decodeInput(a)),
-  /** A new match: the world, playing `mode` to `target`. */
-  create: (mode, target, seed) => createWorld(onlineConfig(mode, target), { players: 2, seed }),
+  /** A new match: the world, playing `mode` to `target`, `width` wide (none: 320). */
+  create: (mode, target, seed, width) => createWorld(onlineConfig(mode, target, width), { players: 2, seed }),
   /** One tick, with each plane's input (as arrays). Returns the tick, negative once it's over. */
   step: (w, a, b) => { stepWorld(w, [decodeInput(a), decodeInput(b)], TICK); return w.over ? -w.tick : w.tick; },
   /** Where the match is: tick, over, winner, scores, target. */

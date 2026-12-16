@@ -73,6 +73,8 @@ const PORTRAITS = {
 const TARGET = [[5, 'First to 5'], [10, 'First to 10'], [15, 'First to 15'], [0, 'Endless']];
 const ONLINE_TARGET = TARGET.filter(([n]) => n);
 const LEVEL = [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']];
+const SCREEN = [['fill', 'Fill the Window'], ['16:10', '16:10'], ['4:3', '4:3'], ['16:9', '16:9'], ['21:9', '21:9 (Ultrawide)']];
+const FRAME = [['barn', 'Barnyard Doors'], ['arcade', 'Arcade Cabinet'], ['window', 'Through a Window'], ['handheld', 'Handheld Games Machine']];
 
 /**
  * The rules, for the How to Play screen, for mode `id`: the same words as the Rules in README.md.
@@ -205,6 +207,8 @@ export function makeMenu(root, api) {
         api.net?.available ? button('Online', () => { api.net.connect(); show('online'); }, '', 'Human vs Human, Anywhere') : null,
         button('Auto Pilot', () => api.onStart('demo'), '', 'Computer vs Computer')),
       h('div', { class: 'bp-split' }, button('How to Play', () => show('howto')), button('Settings', () => show('settings'))),
+      // only in the copy a Pilot Server serves, when the player came from its Pilot Arcade
+      ...(api.exit ? [button('Exit Game', () => { location.href = api.exit; }, 'bp-exit')] : []),
     ],
     pause: () => [
       h('h2', {}, 'Paused'),
@@ -331,6 +335,9 @@ export function makeMenu(root, api) {
         select('Game Length', 'targetScore', TARGET, 10),
         toggle('Ceiling', 'ceiling', false),
         toggle('Balloons', 'balloons', true),
+        // a Pilot Server decides these for the game it serves
+        api.served ? null : select('Screen', 'screen', SCREEN, 'fill'),
+        api.served ? null : select('Around It', 'frame', FRAME, 'barn'),
         slider('Volume', 'volMaster'),
         slider('Engines', 'volEngine'),
         slider('Effects', 'volSfx'),

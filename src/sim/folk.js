@@ -51,8 +51,9 @@ export const UNTOUCHABLE = new Set(['beamin', 'beamout', 'hide', 'burrow', 'ko']
 /** States a golf ball can knock them dizzy in. */
 export const FOLK_BONKABLE = ['inch', 'pause', 'roll', 'look', 'scan', 'shake', 'facepalm', 'sip', 'dance', 'drink', 'rage', 'stagger', 'strut', 'shrug', 'offer', 'ask', 'play', 'enter', 'leave'];
 // the field either side of the hangar, where people like to stand
-const SPOTS = [[24, HUT.x - 26], [HUT.x + 26, WORLD.w - 24]];
-const spot = (w) => { const [a, b] = SPOTS[w.rng() < 0.5 ? 0 : 1]; return w.rng.range(a, b); };
+// where the folk stand: either side of the hangar, clear of the edges
+const spots = () => [[24, HUT.x - 26], [HUT.x + 26, WORLD.w - 24]];
+const spot = (w) => { const [a, b] = spots()[w.rng() < 0.5 ? 0 : 1]; return w.rng.range(a, b); };
 
 /** The starting state of each character, for placing one straight onto the field. */
 export function folkBase(w, kind) {
@@ -105,13 +106,13 @@ export function bringOn(w, add, kind) {
 
 function fromEdge(w, add, kind) {
   const left = w.rng() < 0.5;
-  const tx = kind === 'geordie' ? clubSpot(w, left) : left ? w.rng.range(SPOTS[0][0] + 10, SPOTS[0][1]) : w.rng.range(SPOTS[1][0], SPOTS[1][1] - 10);
+  const tx = kind === 'geordie' ? clubSpot(w, left) : left ? w.rng.range(spots()[0][0] + 10, spots()[0][1]) : w.rng.range(spots()[1][0], spots()[1][1] - 10);
   return add(w, { kind, x: left ? -8 : WORLD.w + 8, dir: left ? 1 : -1, ...folkBase(w, kind), state: 'enter', tx });
 }
 
 /** Somewhere with room for a nightclub round it (on the left of the hangar, or the right). */
 function clubSpot(w, left = w.rng() < 0.5) {
-  const [a, b] = SPOTS[left ? 0 : 1];
+  const [a, b] = spots()[left ? 0 : 1];
   return w.rng.range(a + 20, b - 20);
 }
 

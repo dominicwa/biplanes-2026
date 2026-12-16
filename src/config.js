@@ -1,12 +1,24 @@
 // Every gameplay number lives here. Modes are presets of these values, and the
 // tuning panel (press ` or add ?dev to the URL) edits them live.
 
-/** World size in world units. Everything scales from this to the screen. */
+/** World size in world units. Everything scales from this to the screen. The width is each
+ *  match's (`cfg.width`, set by `useWidth` in sim/plane.js as a match steps): the play area
+ *  is as wide as the window's shape, at least the original 320. */
 export const WORLD = { w: 320, h: 200, groundY: 182 };
+/** The narrowest and widest a match's play area can be (320 is the original 16:10). */
+export const WIDTHS = { min: 320, max: 480 };
+/** Fixed shapes the screen can keep to, as width / height (a Pilot Server port's setting, or the
+ *  Screen setting in a copy of the game no server serves); "fill" (or nothing) is 0. */
+export const SHAPES = { '16:10': 16 / 10, '4:3': 4 / 3, '16:9': 16 / 9, '21:9': 21 / 9 };
+/** What can go around a fixed shape (render/frame.js). */
+export const FRAMES = ['barn', 'arcade', 'window', 'handheld', 'colour', 'gradient', 'image'];
+/** A width for a window of this shape (width / height). */
+export const widthFor = (aspect) => Math.round(Math.max(WIDTHS.min, Math.min(WIDTHS.max, WORLD.h * (aspect || 0))));
 
 /** The Classic preset: what a match plays like out of the box. */
 export function classicConfig() {
   return {
+    width: WORLD.w,         // the play area's width (WIDTHS): a match takes it from the window's shape, or its server
     // Flight
     gravity: 62,            // units/s², always pulling down
     thrust: 72,             // units/s² at full throttle
